@@ -120,7 +120,7 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
 | 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
 
-Quality: Scribe has been checked against the 84 checks of the project's quality standard. It holds level 1, private build (17 of 19 pass, 2 do not apply) and no higher. `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the summary and what was fixed.
+Quality: Scribe has been checked against the 84 checks of the project's quality standard. It holds level 1, private build (17 of 19 pass, 2 do not apply) and no higher. Of the 47 checks level 2 adds, 25 pass, 5 do not apply and 17 do not pass; `quality/EVIDENCE.md` says what each of the 17 waits for (most wait for a model key or for the owner). `QUALITY-AUDIT.md` has the summary and what was fixed.
 
 ## Not proven
 

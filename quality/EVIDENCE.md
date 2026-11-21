@@ -94,3 +94,10 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 ## Where that leaves Scribe
 
 Level 1 (private build) needs 19 checks. Today: 17 pass and 2 do not apply (with reasons). **Every level 1 check passes or does not apply, so Scribe holds level 1 (private build) and no higher.** The automatic checks passed on the commit that completed it, `5119745`: https://github.com/ajayjetty/scribe-staging/actions/runs/44957870264 (a private repository). Level 2 has checks that fail or were not run, listed above; Scribe must not be described as holding level 2 or 3.
+
+Level 2 (public release) adds 47 checks. On 2026-11-21: 25 pass, 5 do not apply or not yet (D3, D7, F2, F6, K5), and 17 do not pass. **Scribe does not hold level 2.** The 17, by what they wait for:
+
+- **A model key, which only the owner can provide:** C6 and D2 (a real-model run), E2, E3 and D4 (evaluation cases that need a model), F1 and F7 (a model shown a transcript written to mislead it, and asked for its prompt), J3 (cost and time per task).
+- **The owner:** H4 (the name guard needs his list as a repository secret), C5 (the same), N3 (his read before a release).
+- **A real browser run:** M1 (colour contrast and phone width).
+- **Work the build session can still do:** B6 (a test for every known failure message), E4 (the check proves a line's words are in the transcript, not that the line reads them correctly), J5 (structured logs), N2 (how often each known issue happens), B2 (the count of type escapes is recorded once; it has to be recorded at each release).
