@@ -16,9 +16,8 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 - **No connection to any health record system.** Nothing is read from or written to one. Export is a Word file that a person handles.
 - **Sending.** Scribe does not fax, email or submit anything. That is on purpose for now.
 - **PDF output.** Documents are exported as Word files only.
-- **Password change and reset.** A person cannot change their own password. An admin has to remove the person and add them again. There is no second sign-in factor and no single sign-on.
-- **Editing a patient or a visit after it is saved**, and removing either.
-- **Editing a typed fact in place.** A fact (medication, vital, problem, plan item) can be removed and added again, not edited.
+- **Password reset.** A person can change their own password, which signs them out everywhere else. A forgotten password still needs an admin to remove the person and add them again. There is no second sign-in factor and no single sign-on.
+- **Removing a patient or a visit.** Details can be edited (a visit's until its note is signed), but nothing can be removed.
 - **CPT codes.** Not included: the code set is owned by the American Medical Association and needs a licence. Code suggestions use a short starter list of ICD-10-CM codes (`server/codes/icd10Starter.ts`), not the full set. Check every code against the current official release.
 - **Uploaded templates must use square brackets** for blanks. Blanks written as underscores or in other marks are not found. PDF forms cannot be filled.
 - **Languages.** English only.

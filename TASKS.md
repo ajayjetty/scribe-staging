@@ -19,9 +19,9 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 9. [x] Walk-through of the administrative angle: a referral coordinator's morning. Proof: `docs/use-cases/referral-coordinator.md` with example output.
 10. [x] For startups and for enterprises pages in `docs/`. Proof: two files linked from the README.
 11. [x] Draft launch post in the owner's voice (not published). Proof: `docs/launch-post-draft.md`.
-12. [ ] Password change for a signed-in person. Proof: HTTP test: old password stops working, other sessions end.
-13. [ ] Edit a patient and a visit's details before the note is signed. Proof: test: edit allowed before signing, refused after.
-14. [ ] Edit a typed fact in place. Proof: test: an edited fact is marked as the clinician's.
+12. [x] Password change for a signed-in person. Proof: HTTP test: old password stops working, other sessions end.
+13. [x] Edit a patient and a visit's details before the note is signed. Proof: test: edit allowed before signing, refused after.
+14. [x] Edit a typed fact in place. Proof: test: an edited fact is marked as the clinician's.
 15. [ ] Run `docker compose up` on a machine that has Docker, or in continuous integration. Proof: a green run recorded in `STATUS.md`; until then the README keeps saying it is unrun.
 16. [ ] Continuous integration file: type check, tests, PostgreSQL service. Proof: workflow file present; first green run recorded when the repo has CI minutes.
 17. [ ] Seed script for a larger made-up clinic (30 patients, 90 visits) for demos. Proof: `npm run seed:large` and a test that every recorded draft traces.

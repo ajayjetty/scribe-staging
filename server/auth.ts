@@ -34,7 +34,7 @@ const NOBODY = bcrypt.hashSync(randomBytes(24).toString("hex"), 10);
 
 export const hashPassword = (plain: string): Promise<string> => bcrypt.hash(plain, 10);
 
-export type Session = { uid: number; org: number; csrf: string };
+export type Session = { uid: number; org: number; csrf: string; epoch: number };
 declare module "express-serve-static-core" { interface Request { user?: User; session?: Session } }
 
 async function readSession(req: Request): Promise<Session | null> {
@@ -43,7 +43,7 @@ async function readSession(req: Request): Promise<Session | null> {
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
     if (typeof payload.uid !== "number" || typeof payload.org !== "number" || typeof payload.csrf !== "string") return null;
-    return { uid: payload.uid, org: payload.org, csrf: payload.csrf };
+    return { uid: payload.uid, org: payload.org, csrf: payload.csrf, epoch: typeof payload.epoch === "number" ? payload.epoch : 0 };
   } catch { return null; }
 }
 
@@ -54,15 +54,45 @@ export async function signIn(db: Db, req: Request, res: Response, emailRaw: stri
   const gate = loginGate(email, address);
   if (gate.blocked) return { ok: false, message: `Too many tries. Try again in ${gate.minutes} minute${gate.minutes === 1 ? "" : "s"}.` };
   countLoginTry(email, address);
-  const row = (await db.q("SELECT id, org_id, password_hash FROM users WHERE email = $1 AND removed_at IS NULL", [email]))[0];
+  const row = (await db.q("SELECT id, org_id, password_hash, session_epoch FROM users WHERE email = $1 AND removed_at IS NULL", [email]))[0];
   // The hash is compared even when there is no such person, so the answer takes the same time either way.
   const ok = await bcrypt.compare(String(password ?? ""), row?.password_hash ?? NOBODY);
   if (!row || !ok) return { ok: false, message: "That email and password do not match." };
   noteLoginSuccess(email, address);
-  const session: Session = { uid: row.id, org: row.org_id, csrf: randomBytes(18).toString("base64url") };
+  await startSession(req, res, { uid: row.id, org: row.org_id, epoch: row.session_epoch });
+  await inOrg(db, row.org_id, (q) => audit(q, { id: row.id, orgId: row.org_id, address }, "sign_in"));
+  return { ok: true };
+}
+
+/** Set the session cookie for a person. A new form token is made each time. */
+export async function startSession(req: Request, res: Response, who: { uid: number; org: number; epoch: number }): Promise<void> {
+  const session: Session = { ...who, csrf: randomBytes(18).toString("base64url") };
   const token = await new SignJWT(session).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime(`${SESSION_HOURS}h`).sign(secret!);
   res.cookie(COOKIE, token, { ...getSessionCookieOptions(req), sameSite: "lax", maxAge: SESSION_HOURS * 3600_000 });
-  await inOrg(db, row.org_id, (q) => audit(q, { id: row.id, orgId: row.org_id, address }, "sign_in"));
+}
+
+/**
+ * A signed-in person changes their own password. The current password is asked for again, the wrong-password
+ * limit applies, and every other session they have ends at once: this browser gets a fresh one.
+ */
+export async function changePassword(db: Db, req: Request, res: Response, current: string, next: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const user = req.user!;
+  const address = addressOf(req);
+  if (String(next ?? "").length < MIN_PASSWORD) return { ok: false, message: `The new password needs at least ${MIN_PASSWORD} characters.` };
+  const gate = loginGate(user.email, address);
+  if (gate.blocked) return { ok: false, message: `Too many tries. Try again in ${gate.minutes} minute${gate.minutes === 1 ? "" : "s"}.` };
+  countLoginTry(user.email, address);
+  const hash = await hashPassword(next);
+  const epoch = await inOrg(db, user.orgId, async (q) => {
+    const row = (await q("SELECT password_hash FROM users WHERE id = $1", [user.id]))[0];
+    if (!row || !(await bcrypt.compare(String(current ?? ""), row.password_hash))) return null;
+    const up = (await q("UPDATE users SET password_hash = $1, session_epoch = session_epoch + 1 WHERE id = $2 RETURNING session_epoch", [hash, user.id]))[0];
+    await audit(q, user, "change_password");
+    return up.session_epoch as number;
+  });
+  if (epoch === null) return { ok: false, message: "The current password is not right." };
+  noteLoginSuccess(user.email, address);
+  await startSession(req, res, { uid: user.id, org: user.orgId, epoch });
   return { ok: true };
 }
 
@@ -76,8 +106,8 @@ export function sessions(db: Db) {
     try {
       const s = await readSession(req);
       if (s) {
-        const u = (await inOrg(db, s.org, (q) => q("SELECT id, org_id, email, name, role, credentials FROM users WHERE id = $1 AND removed_at IS NULL", [s.uid])))[0];
-        if (u) {
+        const u = (await inOrg(db, s.org, (q) => q("SELECT id, org_id, email, name, role, credentials, session_epoch FROM users WHERE id = $1 AND removed_at IS NULL", [s.uid])))[0];
+        if (u && u.session_epoch === s.epoch) {
           req.session = s;
           req.user = { id: u.id, orgId: u.org_id, email: u.email, name: u.name, role: u.role, credentials: u.credentials, address: addressOf(req) };
         }

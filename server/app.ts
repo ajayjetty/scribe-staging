@@ -6,13 +6,13 @@ import type { Db, Q } from "./db";
 import { env } from "./env";
 import { audit } from "./audit";
 import { Refused } from "./approvals";
-import { hashPassword, MIN_PASSWORD, requireCsrf, requireUser, sessions, signIn, signOut } from "./auth";
+import { changePassword, hashPassword, MIN_PASSWORD, requireCsrf, requireUser, sessions, signIn, signOut } from "./auth";
 import { catalog, codeSourceLines, decideCode, storeSuggestions, suggestionsOf } from "./codes";
 import { DEMO_ORGS, DEMO_PASSWORD } from "./demo/seed";
 import { extractText, MAX_FILE_MB } from "./engine/readFile";
 import { insertSql, NOTE_FORMATS, NotValid, parseKind, type NoteFormat } from "./kinds";
 import { getModel } from "./model";
-import { addFact, addItem, amendNote, editItem, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
+import { addFact, addItem, amendNote, editFact, editItem, editVisit, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
 import { addTemplate, approveDocument, createDocument, editField, exportDocument, FIELDS, getDocument, getTemplate, loadContext, mapTemplate, plainSourceLines, type TemplateKind } from "./paperwork";
 import { demoRecording, DEMO_RECORDING_KEYS } from "./demo/recordings";
 import { CannotTranscribe, getTranscriber, isAudio, MAX_AUDIO_MB } from "./transcribe";
@@ -81,6 +81,12 @@ export function createApp(db: Db): express.Express {
     res.redirect("/login");
   });
 
+  get("/account", async (req, res) => { await show(req, res, "Your account", pages.accountPage(req.user!, req.session!.csrf, MIN_PASSWORD)); });
+  post("/account/password", async (req, res) => {
+    const r = await changePassword(db, req, res, req.body.current, req.body.next);
+    if (r.ok) flashTo(res, "/account", "Password changed. Any other device you were signed in on has been signed out."); else flashTo(res, "/account", r.message, true);
+  });
+
   // Made-up demo recordings (a plain tone each, not speech), so the audio path can be tried with no key. Demo mode only.
   get("/demo/recordings/:key.wav", async (req, res) => {
     if (!env.demoMode || !DEMO_RECORDING_KEYS.includes(req.params.key)) throw new NotFound("Not found.");
@@ -119,7 +125,24 @@ export function createApp(db: Db): express.Express {
       await audit(q, u, "view_patient", { kind: "patient", id: pid });
       return { p, visits: await q("SELECT id, visit_date::text AS visit_date, reason, visit_type FROM visits WHERE patient_id = $1 ORDER BY visit_date DESC, id DESC", [pid]) };
     });
-    await show(req, res, `${p.given_name} ${p.family_name}`, pages.patientPage(p, visits));
+    await show(req, res, `${p.given_name} ${p.family_name}`, pages.patientPage(p, visits, req.user!, req.session!.csrf));
+  });
+  post("/patients/:id", async (req, res) => {
+    only(req.user!, "clinician", "staff");
+    const pid = id(req.params.id);
+    await walled(req, async (q, u) => {
+      const cols = parseKind("patient", req.body);
+      const names = Object.keys(cols);
+      const done = await q(`UPDATE patients SET ${names.map((n, i) => `${n} = $${i + 1}`).join(", ")} WHERE id = $${names.length + 1} RETURNING id`, [...names.map((n) => cols[n]), pid]);
+      if (!done.length) throw new NotFound("That patient was not found.");
+      await audit(q, u, "edit_patient", { kind: "patient", id: pid });
+    });
+    flashTo(res, `/patients/${pid}`, "Patient details saved. Documents already made keep the values they were filled with.");
+  });
+  post("/visits/:id/details", async (req, res) => {
+    const vid = id(req.params.id);
+    await walled(req, (q, u) => editVisit(q, u, vid, req.body));
+    flashTo(res, `/visits/${vid}`, "Visit details saved.");
   });
   get("/visits/new", async (req, res) => {
     only(req.user!, "clinician", "staff");
@@ -177,6 +200,7 @@ export function createApp(db: Db): express.Express {
         documents: full ? await q("SELECT id, title, status, created_at::text AS created_at FROM documents WHERE note_id = $1 ORDER BY id DESC", [full.note.id]) : [],
         templates: await q("SELECT id, name FROM form_templates ORDER BY id"),
         codes: full ? await suggestionsOf(q, full.note.id) : [],
+        clinicians: await q("SELECT id, name FROM users WHERE role = 'clinician' AND removed_at IS NULL ORDER BY name"),
       };
     });
     await show(req, res, "Visit", pages.visitPage({ ...data, user: req.user!, csrf: req.session!.csrf }));
@@ -212,6 +236,7 @@ export function createApp(db: Db): express.Express {
     await walled(req, (q, u) => addFact(q, u, nid, factKind(req.params.kind), req.body));
     await backToNote(req, res, nid);
   });
+  post("/facts/:kind/:id", async (req, res) => { await backToNote(req, res, await walled(req, (q, u) => editFact(q, u, factKind(req.params.kind), id(req.params.id), req.body))); });
   post("/facts/:kind/:id/remove", async (req, res) => { await backToNote(req, res, await walled(req, (q, u) => removeFact(q, u, factKind(req.params.kind), id(req.params.id)))); });
   post("/notes/:id/sign", async (req, res) => {
     const nid = id(req.params.id);

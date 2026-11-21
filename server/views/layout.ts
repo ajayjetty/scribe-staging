@@ -13,7 +13,7 @@ export function page(o: PageOpts, body: Html): Html {
   const nav = o.user ? `<nav>
       <a href="/">Visits</a><a href="/patients">Patients</a>
       ${o.user.role === "admin" ? `<a href="/templates">Templates</a><a href="/team">People</a><a href="/audit">Audit trail</a>` : ""}
-      <span class="who">${esc(o.user.name)} · ${esc(o.user.role)}${o.orgName ? ` · ${esc(o.orgName)}` : ""}</span>
+      <span class="who"><a href="/account">${esc(o.user.name)}</a> · ${esc(o.user.role)}${o.orgName ? ` · ${esc(o.orgName)}` : ""}</span>
       <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="${esc(o.csrf)}"><button class="link">Sign out</button></form>
     </nav>` : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

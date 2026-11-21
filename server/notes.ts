@@ -144,6 +144,39 @@ export async function addFact(q: Q, user: User, noteId: number, kind: FactKind, 
   await audit(q, user, "edit_note", { kind: "note", id: noteId }, `${KINDS[kind].label.toLowerCase()} added`);
 }
 
+/** Change a typed fact in place. From then on it is the clinician's own entry; the words first said stay beside it. */
+export async function editFact(q: Q, user: User, kind: FactKind, id: number, input: Record<string, unknown>): Promise<number> {
+  mayEdit(user);
+  const row = await one(q, `SELECT note_id FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
+  if (!row) throw new NotFound("That entry was not found.");
+  await draftNote(q, row.note_id);
+  const cols = parseKind(kind, input);
+  const names = Object.keys(cols);
+  await q(`UPDATE ${KINDS[kind].table} SET ${names.map((n, i) => `${n} = $${i + 1}`).join(", ")}, source = 'clinician', source_start = NULL, source_end = NULL WHERE id = $${names.length + 1}`,
+    [...names.map((n) => cols[n]), id]);
+  await audit(q, user, "edit_note", { kind: "note", id: row.note_id }, `${KINDS[kind].label.toLowerCase()} edited`);
+  return row.note_id;
+}
+
+/**
+ * Change a visit's details. The date, type, reason and clinician can change until a note is signed. The transcript
+ * can change only while no note exists, because every line of a note points at places in it.
+ */
+export async function editVisit(q: Q, user: User, visitId: number, input: Record<string, unknown>): Promise<void> {
+  if (user.role === "admin") throw new Refused("You may not do this.");
+  const visit = await getVisit(q, visitId);
+  const notes = await q("SELECT status FROM notes WHERE visit_id = $1", [visitId]);
+  if (notes.some((n) => n.status !== "draft")) throw new Refused("This visit has a signed note. Its details can no longer be changed.", 409);
+  const transcript = String(input.transcript ?? "").trim() || visit.transcript;
+  if (transcript !== visit.transcript && notes.length) throw new Refused("The transcript cannot be changed once a note has been drafted from it. Its lines point at places in the transcript.", 409);
+  const cols = parseKind("visit", { ...input, patientId: visit.patient_id, transcript });
+  const clinician = await one(q, "SELECT 1 FROM users WHERE id = $1 AND role = 'clinician' AND removed_at IS NULL", [cols.clinician_id]);
+  if (!clinician) throw new NotValid("Pick a clinician for the visit.");
+  await q("UPDATE visits SET clinician_id = $1, visit_date = $2, visit_type = $3, reason = $4, transcript = $5 WHERE id = $6",
+    [cols.clinician_id, cols.visit_date, cols.visit_type, cols.reason, cols.transcript, visitId]);
+  await audit(q, user, "edit_visit", { kind: "visit", id: visitId }, transcript !== visit.transcript ? "details and transcript" : "details");
+}
+
 export async function removeFact(q: Q, user: User, kind: FactKind, id: number): Promise<number> {
   mayEdit(user);
   const row = await one(q, `SELECT note_id FROM ${KINDS[kind].table} WHERE id = $1`, [id]);

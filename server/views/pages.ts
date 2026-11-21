@@ -27,9 +27,11 @@ export function visitsPage(visits: Row[], user: User): Html {
   </table></div>`;
 }
 
-function kindInputs(fields: Record<string, Field>, skip: string[] = [], values: Row = {}): Html {
+/** Inputs for a kind's fields. `row` is a stored record (keyed by column), to fill the inputs with what is on file. */
+function kindInputs(fields: Record<string, Field>, skip: string[] = [], row: Row = {}): Html {
   return Object.entries(fields).filter(([n]) => !skip.includes(n)).map(([name, f]) => {
-    const v = values[name] ?? "";
+    const raw = row[f.column];
+    const v = raw == null ? "" : f.type === "date" ? String(raw).slice(0, 10) : f.type === "number" ? String(Number(raw)) : String(raw);
     const input = f.type === "choice" ? `<select name="${name}">${f.required ? "" : option("", "not stated")}${f.of.map((o) => option(o, words(o), o === v)).join("")}</select>`
       : `<input name="${name}" value="${esc(v)}" ${f.type === "date" ? `type="date"` : f.type === "number" || f.type === "integer" ? `type="number" step="any"` : ""} ${f.required ? "required" : ""}>`;
     return `<div><label>${esc(f.label)}${f.required ? "" : " (optional)"}</label>${input}</div>`;
@@ -43,9 +45,10 @@ export function patientsPage(patients: Row[], csrf: string): Html {
   <div class="card"><h2>Add a patient</h2><form method="post" action="/patients">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS.patient.fields)}</div><p><button>Add patient</button></p></form></div>`;
 }
 
-export function patientPage(p: Row, visits: Row[]): Html {
+export function patientPage(p: Row, visits: Row[], user: User, csrf: string): Html {
   return `<h1>${esc(p.given_name)} ${esc(p.family_name)}</h1>
-  <div class="card"><div class="grid">${Object.values(KINDS.patient.fields).map((f) => `<div><div class="muted">${esc(f.label)}</div>${esc(f.type === "date" ? day(p[f.column]) : words(p[f.column])) || `<span class="muted">not stated</span>`}</div>`).join("")}</div></div>
+  <div class="card"><div class="grid">${Object.values(KINDS.patient.fields).map((f) => `<div><div class="muted">${esc(f.label)}</div>${esc(f.type === "date" ? day(p[f.column]) : words(p[f.column])) || `<span class="muted">not stated</span>`}</div>`).join("")}</div>
+  ${user.role !== "admin" ? `<details style="margin-top:10px"><summary>Edit details</summary><form method="post" action="/patients/${p.id}">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS.patient.fields, [], p)}</div><p><button class="quiet">Save details</button></p></form></details>` : ""}</div>
   <div class="row" style="justify-content:space-between"><h2>Visits</h2><a class="btn" href="/visits/new?patient=${p.id}">New visit</a></div>
   <div class="card"><table class="stack">${visits.map((v) => `<tr><td>${esc(day(v.visit_date))}</td><td><a href="/visits/${v.id}">${esc(v.reason || words(v.visit_type))}</a></td></tr>`).join("") || `<tr><td class="muted">No visits yet.</td></tr>`}</table></div>`;
 }
@@ -77,7 +80,7 @@ const sayFact: Record<FactKind, (r: Row) => string> = {
   planItem: (r) => `${words(r.kind)}: ${r.description}${r.target ? ` (${r.target})` : ""}`,
 };
 
-export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[]; documents: Row[]; templates: Row[]; codes: Row[]; user: User; csrf: string }): Html {
+export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[]; documents: Row[]; templates: Row[]; codes: Row[]; clinicians: Row[]; user: User; csrf: string }): Html {
   const { visit, full, user, csrf } = a;
   const isClinician = user.role === "clinician";
   const draft = full?.note.status === "draft";
@@ -104,6 +107,7 @@ export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[
     const facts = FACT_KINDS.map((k) => `<h3>${esc(KINDS[k].label)}s</h3>
       ${full.facts[k].map((r) => `<div class="item ${r.source === "untraced" ? "untraced" : ""}"><div class="row"><span${r.source === "transcript" ? ` data-start="${r.source_start}" data-end="${r.source_end}" style="cursor:pointer"` : ""}>${esc(sayFact[k](r))}</span>
         ${editable ? `<form class="inline" method="post" action="/facts/${k}/${r.id}/remove">${csrfField(csrf)}<button class="small quiet">Remove</button></form>` : ""}</div>
+        ${editable ? `<details><summary>Edit</summary><form method="post" action="/facts/${k}/${r.id}">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS[k].fields, [], r)}</div><p><button class="small quiet">Save</button></p></form></details>` : ""}
         <div class="src">${r.source === "transcript" ? `${tag("transcript", "from the transcript")} <q>${esc(r.as_said)}</q>` : r.source === "untraced" ? `${tag("untraced", "not found in the transcript")} <q>${esc(r.as_said)}</q>` : tag("clinician", "typed by a clinician")}</div></div>`).join("") || `<p class="muted">None stated.</p>`}
       ${editable ? `<details><summary>Add a ${esc(KINDS[k].label.toLowerCase())}</summary><form method="post" action="/notes/${full.note.id}/facts/${k}">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS[k].fields)}</div><p><button class="small quiet">Add</button></p></form></details>` : ""}`).join("");
 
@@ -132,7 +136,16 @@ export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[
     : full?.note.status === "replaced" ? `<div class="card"><p class="muted">This version was replaced by a correction. Its documents are out of date.</p>
       <table class="stack">${a.documents.map((d) => `<tr><td><a href="/documents/${d.id}">${esc(d.title)}</a></td><td>${tag(d.status)}</td></tr>`).join("")}</table></div>` : "";
 
-  return `${head}<div class="two"><div><div class="card sticky"><h2 style="margin-top:0">Transcript</h2><div id="transcript" class="transcript">${esc(visit.transcript)}</div></div></div>
+  const signedOnce = a.versions.some((v) => v.status !== "draft");
+  const editVisit = user.role !== "admin" && !signedOnce ? `<details style="margin-top:10px"><summary>Edit visit details</summary><form method="post" action="/visits/${visit.id}/details">${csrfField(csrf)}
+    <div class="grid"><div><label>Clinician</label><select name="clinicianId">${a.clinicians.map((c) => option(String(c.id), c.name, c.id === visit.clinician_id)).join("")}</select></div>
+    <div><label>Visit date</label><input type="date" name="visitDate" value="${esc(day(visit.visit_date))}" required></div>
+    <div><label>Visit type</label><select name="visitType">${VISIT_TYPES.map((t) => option(t, words(t), t === visit.visit_type)).join("")}</select></div>
+    <div><label>Reason for visit (optional)</label><input name="reason" value="${esc(visit.reason)}"></div></div>
+    ${a.versions.length ? `<p class="muted">The transcript cannot be changed once a note has been drafted from it.</p>` : `<label>Transcript</label><textarea name="transcript" rows="10">${esc(visit.transcript)}</textarea>`}
+    <p><button class="quiet">Save details</button></p></form></details>` : "";
+  const how = visit.transcript_source === "audio" ? `From a recording, transcribed by ${esc(visit.transcribed_by)}.` : visit.transcript_source === "file" ? "From an uploaded file." : "Typed or pasted.";
+  return `${head}<div class="two"><div><div class="card sticky"><h2 style="margin-top:0">Transcript</h2><p class="muted" style="margin-top:0">${how}</p><div id="transcript" class="transcript">${esc(visit.transcript)}</div>${editVisit}</div></div>
     <div>${noteHtml}${paperwork}${versions}</div></div><script src="/app.js"></script>`;
 }
 
@@ -183,6 +196,14 @@ export function teamPage(people: Row[], me: User, csrf: string, minPassword: num
   <div><label>Email</label><input name="email" type="email" required></div>
   <div><label>Role</label><select name="role">${["clinician", "staff", "admin"].map((r) => option(r, r)).join("")}</select></div>
   <div><label>First password (at least ${minPassword} characters)</label><input name="password" type="password" minlength="${minPassword}" required></div></div><p><button>Add person</button></p></form></div>`;
+}
+
+export function accountPage(user: User, csrf: string, minPassword: number): Html {
+  return `<h1>Your account</h1><div class="card"><div class="grid"><div><div class="muted">Name</div>${esc(user.name)}${user.credentials ? `, ${esc(user.credentials)}` : ""}</div><div><div class="muted">Email</div>${esc(user.email)}</div><div><div class="muted">Role</div>${esc(user.role)}</div></div></div>
+  <div class="card" style="max-width:480px"><h2 style="margin-top:0">Change your password</h2><form method="post" action="/account/password">${csrfField(csrf)}
+  <label>Current password</label><input type="password" name="current" required autocomplete="current-password" style="width:100%">
+  <label>New password (at least ${minPassword} characters)</label><input type="password" name="next" minlength="${minPassword}" required autocomplete="new-password" style="width:100%">
+  <p><button>Change password</button></p><p class="muted">Changing it signs you out on every other device.</p></form></div>`;
 }
 
 export function auditPage(events: Row[]): Html {
