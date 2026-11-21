@@ -106,10 +106,10 @@ export function sessions(db: Db) {
     try {
       const s = await readSession(req);
       if (s) {
-        const u = (await inOrg(db, s.org, (q) => q("SELECT id, org_id, email, name, role, credentials, session_epoch FROM users WHERE id = $1 AND removed_at IS NULL", [s.uid])))[0];
+        const u = (await inOrg(db, s.org, (q) => q("SELECT id, org_id, email, name, role, credentials, session_epoch, note_style, note_length FROM users WHERE id = $1 AND removed_at IS NULL", [s.uid])))[0];
         if (u && u.session_epoch === s.epoch) {
           req.session = s;
-          req.user = { id: u.id, orgId: u.org_id, email: u.email, name: u.name, role: u.role, credentials: u.credentials, address: addressOf(req) };
+          req.user = { id: u.id, orgId: u.org_id, email: u.email, name: u.name, role: u.role, credentials: u.credentials, address: addressOf(req), style: { style: u.note_style, length: u.note_length } };
         }
       }
       next();

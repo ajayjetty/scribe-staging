@@ -7,7 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { FORMATS, type NoteFormat } from "../kinds";
-import { codesSchema, draftSchema, ModelDeclined, ModelUnreadable, plainSchema, type CatalogCode, type Model } from "./types";
+import { codesSchema, draftSchema, ModelDeclined, ModelUnreadable, plainSchema, type CatalogCode, type Model, type Style } from "./types";
 
 type Ask = <S extends z.ZodTypeAny>(system: string, user: string, schema: S) => Promise<z.infer<S>>;
 
@@ -18,8 +18,17 @@ Rules that always hold:
 - Every item carries "quote": the exact words copied from the source that it came from, character for character, one continuous run. Code will look for those words; an item whose words are not found is flagged to the clinician.
 - If something was not said, leave it out or use null. Never guess.`;
 
-export function draftPrompt(transcript: string, format: NoteFormat): { system: string; user: string } {
+const STYLE_SAYS = {
+  bullets: "Write each line as a short clinical phrase.",
+  prose: "Write each line as one full plain sentence.",
+  brief: "Keep the note brief: only what a clinician needs to act on.",
+  standard: "",
+  detailed: "Be thorough: keep relevant detail, negatives and the patient's own descriptions.",
+} as const;
+
+export function draftPrompt(transcript: string, format: NoteFormat, style?: Style): { system: string; user: string } {
   const f = FORMATS[format];
+  const how = style ? [STYLE_SAYS[style.style], STYLE_SAYS[style.length]].filter(Boolean).join(" ") : "";
   return {
     system: RULES,
     user: `Draft a ${f.label} note from the visit transcript below.
@@ -27,7 +36,7 @@ export function draftPrompt(transcript: string, format: NoteFormat): { system: s
 Sections (use the key):
 ${f.sections.map((s) => `- ${s.key}: ${s.label}`).join("\n")}
 
-Write each section as short separate lines in "items", one fact per line. Also list, each with its quote:
+Write each section as short separate lines in "items", one fact per line.${how ? ` ${how} How a line is worded never changes the rule: every line still carries its exact source words.` : ""} Also list, each with its quote:
 - medications mentioned as current, started, changed or stopped (dose as a number and a unit when said)
 - vitals that were said aloud (blood pressure: value is the first number, value2 the second)
 - problems the clinician named as their assessment
@@ -37,6 +46,26 @@ Write each section as short separate lines in "items", one fact per line. Also l
 ${transcript}
 </transcript>`,
   };
+}
+
+/** The most of a transcript sent in one call. Longer visits are drafted in parts. */
+export const PART_CHARS = 24_000;
+
+/**
+ * Cut a transcript into parts no longer than `max`, only ever between lines, so no speaker's turn is cut in
+ * two. A single line longer than `max` stays whole as its own part. Joined with line breaks, the parts are the transcript.
+ */
+export function splitByTurns(transcript: string, max: number): string[] {
+  if (transcript.length <= max) return [transcript];
+  const parts: string[] = [];
+  let now: string[] = [], size = 0;
+  for (const line of transcript.split("\n")) {
+    if (now.length && size + line.length + 1 > max) { parts.push(now.join("\n")); now = []; size = 0; }
+    now.push(line);
+    size += line.length + 1;
+  }
+  if (now.length) parts.push(now.join("\n"));
+  return parts;
 }
 
 /** How many times the last call was sent, for the call log. */
@@ -58,9 +87,20 @@ export function llmModel(name: string, leavesServer: boolean, rawAsk: Ask): Mode
   const ask = withRetry(rawAsk);
   return {
     name, leavesServer,
-    async draft(transcript, format) {
-      const p = draftPrompt(transcript, format);
-      return ask(p.system, p.user, draftSchema);
+    async draft(transcript, format, style) {
+      // A long visit is drafted in parts, one after another, and the parts are joined. Every quote is still
+      // looked for in the whole transcript afterwards, so each line keeps its true place.
+      const merged: z.infer<typeof draftSchema> = { items: [], medications: [], vitals: [], problems: [], planItems: [] };
+      const parts = splitByTurns(transcript, PART_CHARS);
+      for (const [n, part] of parts.entries()) {
+        const p = draftPrompt(part, format, style);
+        const d = await ask(p.system, parts.length > 1 ? `${p.user}\n\nThis is part ${n + 1} of ${parts.length} of one visit. Draft only what this part says.` : p.user, draftSchema);
+        merged.items.push(...d.items);
+        for (const k of ["medications", "vitals", "problems", "planItems"] as const) {
+          for (const row of d[k]) if (!merged[k].some((have) => JSON.stringify({ ...have, quote: "" }) === JSON.stringify({ ...row, quote: "" }))) (merged[k] as unknown[]).push(row);
+        }
+      }
+      return merged;
     },
     async plain(noteLines) {
       const r = await ask(RULES, `Restate these lines of a signed clinical note for the patient, in plain everyday words, one sentence per line. Keep every number, name, dose and date exactly as written. Add nothing that is not in the note. For each sentence give "quote": the exact words of the note line it restates.

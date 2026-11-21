@@ -53,12 +53,15 @@ export type CodePick = z.infer<typeof codesSchema>["picks"][number];
 
 export type CatalogCode = { code: string; description: string; terms: string[] };
 
+export type Style = { style: "bullets" | "prose"; length: "brief" | "standard" | "detailed" };
+
 export interface Model {
   /** Shown on screen and stored on the note: which model drafted it. */
   name: string;
   /** True when the transcript is sent to a service outside this server. */
   leavesServer: boolean;
-  draft(transcript: string, format: NoteFormat): Promise<Draft>;
+  /** `style` changes only how lines are worded. It never loosens the rule that every line carries its source words. */
+  draft(transcript: string, format: NoteFormat, style?: Style): Promise<Draft>;
   /** A plain-language restating of signed note lines, for the patient's visit summary. */
   plain(noteLines: string[]): Promise<PlainLine[]>;
   /** Codes from the given list that the signed note may support. Suggestions only. */

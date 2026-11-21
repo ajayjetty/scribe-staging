@@ -39,6 +39,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 - A larger made-up clinic (`npm run seed:large`), a print view, a signed note as a Word file with the source of every line, first blog draft. Tasks 17 to 20.
 - Model failures handled with one retry and plain messages, a model call log that never holds content, a monthly ceiling an admin sets (tasks 25, 27, 28). Five specialty note formats, nine in all (task 29). A list of clinician statements the note did not use (task 34).
 - Evaluation set of 40 made-up visits and a runner (`npm run eval`); the stand-in's baseline is in `eval/results/` (tasks 23, 24).
+- Long visits drafted in parts (task 26). A clinician's drafting style, drafting one section again, and a view of what changed before signing (tasks 31 to 33). Blog draft 2 and the clinician review protocol (tasks 35, 36).
 - A stand-in model so everything runs with no key. Providers for Anthropic and for any OpenAI-compatible server.
 - `README.md`, `MANUAL_TEST.md`, `KNOWN_ISSUES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.
 
@@ -46,8 +47,8 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 101 tests pass on the in-process database | `npm test` | 2026-11-21 |
-| The same 79 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
+| 108 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| The same 108 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
 | `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |
@@ -68,7 +69,9 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## Next task
 
-Task 26 of `TASKS.md`: long transcripts drafted in parts. After that the unticked January tasks in order: 30, 31, 32, 33, 35, 36.
+Task 30 of `TASKS.md`: a custom note format an admin builds. Then February (audio) from task 37.
+
+Waiting on a person: the first clinician review (`docs/clinician-review.md`).
 
 Blocked until the owner acts: task 21 needs a model key put on file for this project (in `.env`, never committed); task 22 needs a model server to point at. No other project's key may be used.
 

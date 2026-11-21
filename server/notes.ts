@@ -10,7 +10,7 @@ import { locate } from "./provenance";
 import { makeDocx, type Para } from "./docxBuild";
 import type { Draft } from "./model/types";
 
-export type User = Actor & { name: string; role: Role; email: string; credentials: string | null };
+export type User = Actor & { name: string; role: Role; email: string; credentials: string | null; style?: { style: "bullets" | "prose"; length: "brief" | "standard" | "detailed" } };
 
 export const FACT_KINDS = ["medication", "vital", "problem", "planItem"] as const satisfies readonly KindName[];
 export type FactKind = (typeof FACT_KINDS)[number];
@@ -45,14 +45,18 @@ export async function storeDraft(q: Q, actor: Actor, visit: Row, format: NoteFor
   const transcript: string = visit.transcript;
   const fallback = FORMATS[format].sections[0].key;
   let untraced = 0, leftOut = 0, position = 0;
+  const snapshot: Array<{ section: string; text: string }> = [];
   for (const item of draft.items) {
     const text = (item.text ?? "").trim();
     if (!text) continue;
     const s = sourceOf(item.quote, transcript);
     if (s.source === "untraced") untraced++;
-    await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [actor.orgId, note.id, sectionOf(format, item.section) ? item.section : fallback, position++, text, s.source, s.source_start, s.source_end, s.words]);
+    const section = sectionOf(format, item.section) ? item.section : fallback;
+    await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, drafted_text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$5)`,
+      [actor.orgId, note.id, section, position++, text, s.source, s.source_start, s.source_end, s.words]);
+    snapshot.push({ section, text });
   }
+  await q("UPDATE notes SET draft_snapshot = ($1::text)::jsonb WHERE id = $2", [JSON.stringify(snapshot), note.id]);
   const facts: Array<[FactKind, Array<Record<string, unknown> & { quote: string }>]> = [
     ["medication", draft.medications], ["vital", draft.vitals], ["problem", draft.problems], ["planItem", draft.planItems],
   ];
@@ -188,6 +192,51 @@ export async function removeFact(q: Q, user: User, kind: FactKind, id: number): 
   return row.note_id;
 }
 
+/**
+ * Draft one section again and leave everything else alone: the other sections keep their lines, their ids and
+ * the clinician's edits. The section's own lines are replaced by the new ones, each checked against the transcript.
+ */
+export async function replaceSection(q: Q, user: User, noteId: number, section: string, draft: Draft): Promise<{ lines: number; untraced: number }> {
+  mayEdit(user);
+  const note = await draftNote(q, noteId);
+  if (!sectionOf(note.format, section)) throw new NotValid("That section is not part of this note format.");
+  const visit = await getVisit(q, note.visit_id);
+  await q("DELETE FROM note_items WHERE note_id = $1 AND section = $2", [noteId, section]);
+  let position = Number((await one(q, "SELECT coalesce(max(position), -1) + 1 AS p FROM note_items WHERE note_id = $1", [noteId]))!.p), lines = 0, untraced = 0;
+  for (const item of draft.items) {
+    const text = (item.text ?? "").trim();
+    if (item.section !== section || !text) continue;
+    const s = sourceOf(item.quote, visit.transcript);
+    if (s.source === "untraced") untraced++;
+    await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, drafted_text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$5)`,
+      [user.orgId, noteId, section, position++, text, s.source, s.source_start, s.source_end, s.words]);
+    lines++;
+  }
+  await audit(q, user, "edit_note", { kind: "note", id: noteId }, `section ${section} drafted again`);
+  return { lines, untraced };
+}
+
+export type Change = { section: string; kind: "kept" | "edited" | "removed" | "added"; before: string | null; after: string | null; by?: string | null };
+
+/** What changed between the draft as first written and the note as it stands: line by line, for the clinician and for review. */
+export function changesOf(full: FullNote): Change[] {
+  const snapshot: Array<{ section: string; text: string }> = full.note.draft_snapshot ?? [];
+  const out: Change[] = [];
+  const stillThere = new Map<string, number>();
+  for (const i of full.items) if (i.drafted_text != null) stillThere.set(`${i.section}\n${i.drafted_text}`, (stillThere.get(`${i.section}\n${i.drafted_text}`) ?? 0) + 1);
+  for (const s of snapshot) {
+    const key = `${s.section}\n${s.text}`;
+    const n = stillThere.get(key) ?? 0;
+    if (n > 0) stillThere.set(key, n - 1); else out.push({ section: s.section, kind: "removed", before: s.text, after: null });
+  }
+  for (const i of full.items) {
+    if (i.drafted_text == null) out.push({ section: i.section, kind: "added", before: null, after: i.text, by: i.edited_by_name });
+    else if (i.drafted_text !== i.text) out.push({ section: i.section, kind: "edited", before: i.drafted_text, after: i.text, by: i.edited_by_name });
+    else out.push({ section: i.section, kind: "kept", before: i.text, after: i.text });
+  }
+  return out;
+}
+
 /** What a signature covers: every line and every typed fact, in order. */
 export function noteFingerprint(full: FullNote): string {
   return fingerprint({
@@ -225,8 +274,10 @@ export async function amendNote(q: Q, user: User, noteId: number): Promise<numbe
   if ((await q("SELECT 1 FROM notes WHERE visit_id = $1 AND status = 'draft'", [full.note.visit_id])).length) throw new Refused("A correction is already in draft for this visit.", 409);
   const next = (await q("INSERT INTO notes (org_id, visit_id, format, version, drafted_by) VALUES ($1,$2,$3,$4,$5) RETURNING id",
     [user.orgId, full.note.visit_id, full.note.format, full.note.version + 1, full.note.drafted_by]))[0];
-  await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at)
-    SELECT org_id, $1, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at FROM note_items WHERE note_id = $2 ORDER BY position, id`, [next.id, noteId]);
+  // The correction starts from the signed lines, so "what changed" for it means: changed since the signed version.
+  await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, drafted_text)
+    SELECT org_id, $1, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, text FROM note_items WHERE note_id = $2 ORDER BY position, id`, [next.id, noteId]);
+  await q("UPDATE notes SET draft_snapshot = ($1::text)::jsonb WHERE id = $2", [JSON.stringify(full.items.map((i) => ({ section: i.section, text: i.text }))), next.id]);
   for (const kind of FACT_KINDS) {
     const cols = [...Object.values(KINDS[kind].fields).map((f) => f.column), "as_said", "source", "source_start", "source_end"].join(", ");
     await q(`INSERT INTO ${KINDS[kind].table} (org_id, note_id, ${cols}) SELECT org_id, $1, ${cols} FROM ${KINDS[kind].table} WHERE note_id = $2 ORDER BY id`, [next.id, noteId]);

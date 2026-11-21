@@ -2,7 +2,7 @@
 import type { Row } from "../db";
 import { APPROVALS } from "../approvals";
 import { FORMATS, KINDS, NOTE_FORMATS, SEXES, VISIT_TYPES, type Field, type NoteFormat } from "../kinds";
-import { FACT_KINDS, type FactKind, type FullNote, type User } from "../notes";
+import { FACT_KINDS, type Change, type FactKind, type FullNote, type User } from "../notes";
 import { unusedClinicianSentences } from "../provenance";
 import { FIELDS, sayMedication, sayVital, TEMPLATE_KIND_LABEL, TEMPLATE_KINDS, type FullDocument } from "../paperwork";
 import { csrfField, esc, option, SAFETY_LINE, words, type Html } from "./layout";
@@ -98,7 +98,7 @@ export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[
     const span = (i: Row): string => (i.source === "transcript" ? ` data-start="${i.source_start}" data-end="${i.source_end}" title="Show these words in the transcript" style="cursor:pointer"` : "");
     const sections = f.sections.map((s) => {
       const items = full.items.filter((i) => i.section === s.key);
-      return `<h3>${esc(s.label)}</h3>${items.map((i) => `<div class="item ${i.source === "untraced" ? "untraced" : ""}">
+      return `<h3>${esc(s.label)} ${editable ? `<form class="inline" method="post" action="/notes/${full.note.id}/sections/${s.key}/redraft">${csrfField(csrf)}<button class="small quiet" title="Replaces the lines of this section only">Draft this section again</button></form>` : ""}</h3>${items.map((i) => `<div class="item ${i.source === "untraced" ? "untraced" : ""}">
         ${editable ? `<form method="post" action="/items/${i.id}">${csrfField(csrf)}<textarea name="text" rows="2">${esc(i.text)}</textarea>
           <div class="row"><button class="small quiet">Save edit</button><button class="small quiet" formaction="/items/${i.id}/remove">Remove</button></div></form>`
           : `<div${span(i)}>${esc(i.text)}</div>`}
@@ -124,11 +124,12 @@ export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[
       : `<p class="muted">This note is a draft. A clinician must review and sign it before any paperwork can be made.</p>`) : "";
     const signed = full.note.status !== "draft" ? `<p>${tag(full.note.status)} Signed by <b>${esc(full.note.signed_by_name)}${full.note.signed_by_credentials ? `, ${esc(full.note.signed_by_credentials)}` : ""}</b> on ${esc(when(full.note.signed_at))}.
       <a class="btn quiet" style="padding:2px 8px;font-size:12px" href="/notes/${full.note.id}/print" target="_blank" rel="noopener">Print view</a>
+      <a class="btn quiet" style="padding:2px 8px;font-size:12px" href="/notes/${full.note.id}/changes">What changed before signing</a>
       ${full.note.status === "signed" && user.role !== "admin" ? `<a class="btn quiet" style="padding:2px 8px;font-size:12px" href="/notes/${full.note.id}/download">Download as Word</a>` : ""}
       ${full.note.status === "signed" && isClinician ? `<form class="inline" method="post" action="/notes/${full.note.id}/amend">${csrfField(csrf)}<button class="small quiet">Make a correction (new version)</button></form>` : ""}</p>` : "";
 
     noteHtml = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(f.label)} note <span class="muted">version ${full.note.version}</span> ${tag(full.note.status)}</h2>${draftForm}</div>
-      <p class="muted">Drafted by: ${esc(full.note.drafted_by)}. Click a line to see its words in the transcript.</p>${signed}${sections}<h2>Typed facts</h2>${facts}</div>${unusedBox}${signBox}`;
+      <p class="muted">Drafted by: ${esc(full.note.drafted_by)}. Click a line to see its words in the transcript.${draft ? ` <a href="/notes/${full.note.id}/changes">What you have changed so far</a>` : ""}</p>${signed}${sections}<h2>Typed facts</h2>${facts}</div>${unusedBox}${signBox}`;
   }
 
   const versions = a.versions.length > 1 ? `<div class="card"><h2>Versions</h2>${a.versions.map((v) => `<div><a href="/visits/${visit.id}?note=${v.id}">Version ${v.version}</a> ${tag(v.status)} ${esc(when(v.signed_at))}</div>`).join("")}</div>` : "";
@@ -221,6 +222,18 @@ ${signed ? `<p class="sig"><b>Signed by ${esc(full.note.signed_by_name)}${full.n
 <p class="small">Drafted by: ${esc(full.note.drafted_by)}. ${esc(SAFETY_LINE)}</p></body></html>`;
 }
 
+export function changesPage(full: FullNote, visit: Row, changes: Change[]): Html {
+  const f = FORMATS[full.note.format as NoteFormat];
+  const count = (k: Change["kind"]): number => changes.filter((c) => c.kind === k).length;
+  const start = full.note.version > 1 ? `signed version ${full.note.version - 1}` : `the draft as ${esc(full.note.drafted_by)} first wrote it`;
+  return `<p><a href="/visits/${visit.id}?note=${full.note.id}">Back to the visit</a></p><h1>What changed <span class="muted">· ${esc(f.label)} note version ${full.note.version} ${tag(full.note.status)}</span></h1>
+  <p class="muted">On the left, ${start}. On the right, the note as it stands${full.note.status !== "draft" ? " and was signed" : ""}. ${count("edited")} edited, ${count("removed")} removed, ${count("added")} added, ${count("kept")} kept as drafted.</p>
+  <div class="card">${f.sections.map((s) => `<h3>${esc(s.label)}</h3><table class="stack"><tr><th style="width:44%">Before</th><th style="width:44%">Now</th><th></th></tr>
+    ${changes.filter((c) => c.section === s.key).map((c) => `<tr><td>${c.before == null ? "" : c.kind === "kept" ? esc(c.before) : `<span style="${c.kind === "removed" ? "text-decoration:line-through;" : ""}color:var(--bad)">${esc(c.before)}</span>`}</td>
+      <td>${c.after == null ? "" : c.kind === "kept" ? esc(c.after) : `<span style="color:var(--ok)">${esc(c.after)}</span>`}</td>
+      <td>${c.kind === "kept" ? "" : tag(c.kind === "removed" ? "untraced" : c.kind === "added" ? "clinician" : "draft", c.kind)}${c.by ? `<div class="muted">${esc(c.by)}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">Nothing in this section.</td></tr>`}</table>`).join("")}</div>`;
+}
+
 export function modelUsePage(calls: Row[], a: { limit: number | null; used: number }, csrf: string): Html {
   return `<h1>Model use</h1><p class="muted">One row per call to a model: who, what for, which model, how big, how long. The content of a transcript, a note or an answer is never kept here.</p>
   <div class="card"><p><b>${a.used}</b> model call${a.used === 1 ? "" : "s"} this month${a.limit != null ? ` of a limit of <b>${a.limit}</b>` : ", with no limit set"}.</p>
@@ -235,7 +248,11 @@ export function accountPage(user: User, csrf: string, minPassword: number): Html
   <div class="card" style="max-width:480px"><h2 style="margin-top:0">Change your password</h2><form method="post" action="/account/password">${csrfField(csrf)}
   <label>Current password</label><input type="password" name="current" required autocomplete="current-password" style="width:100%">
   <label>New password (at least ${minPassword} characters)</label><input type="password" name="next" minlength="${minPassword}" required autocomplete="new-password" style="width:100%">
-  <p><button>Change password</button></p><p class="muted">Changing it signs you out on every other device.</p></form></div>`;
+  <p><button>Change password</button></p><p class="muted">Changing it signs you out on every other device.</p></form></div>
+  ${user.role === "clinician" ? `<div class="card" style="max-width:480px"><h2 style="margin-top:0">How your drafts are worded</h2><form method="post" action="/account/style">${csrfField(csrf)}
+  <label>Lines</label><select name="style">${option("bullets", "Short clinical phrases", user.style?.style === "bullets")}${option("prose", "Full sentences", user.style?.style === "prose")}</select>
+  <label>Length</label><select name="length">${["brief", "standard", "detailed"].map((l) => option(l, l, user.style?.length === l)).join("")}</select>
+  <p><button class="quiet">Save</button></p><p class="muted">This changes how a model is asked to word your drafts. It never changes the rule that every line shows the transcript words it came from. The stand-in ignores it.</p></form></div>` : ""}`;
 }
 
 export function auditPage(events: Row[]): Html {

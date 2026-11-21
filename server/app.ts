@@ -12,7 +12,7 @@ import { DEMO_ORGS, DEMO_PASSWORD } from "./demo/seed";
 import { extractText, MAX_FILE_MB } from "./engine/readFile";
 import { insertSql, NOTE_FORMATS, NotValid, parseKind, type NoteFormat } from "./kinds";
 import { getModel } from "./model";
-import { addFact, addItem, amendNote, editFact, editItem, editVisit, exportNote, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
+import { addFact, addItem, amendNote, changesOf, replaceSection, editFact, editItem, editVisit, exportNote, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
 import { addTemplate, approveDocument, createDocument, editField, exportDocument, FIELDS, getDocument, getTemplate, loadContext, mapTemplate, plainSourceLines, type TemplateKind } from "./paperwork";
 import { demoRecording, DEMO_RECORDING_KEYS } from "./demo/recordings";
 import { CannotTranscribe, getTranscriber, isAudio, MAX_AUDIO_MB } from "./transcribe";
@@ -85,6 +85,12 @@ export function createApp(db: Db): express.Express {
   });
 
   get("/account", async (req, res) => { await show(req, res, "Your account", pages.accountPage(req.user!, req.session!.csrf, MIN_PASSWORD)); });
+  post("/account/style", async (req, res) => {
+    const style = String(req.body.style), length = String(req.body.length);
+    if (!["bullets", "prose"].includes(style) || !["brief", "standard", "detailed"].includes(length)) throw new NotValid("Pick a style and a length.");
+    await walled(req, (q, u) => q("UPDATE users SET note_style = $1, note_length = $2 WHERE id = $3", [style, length, u.id]));
+    flashTo(res, "/account", "Saved. Your next drafts will be worded this way. Every line will still show its source.");
+  });
   post("/account/password", async (req, res) => {
     const r = await changePassword(db, req, res, req.body.current, req.body.next);
     if (r.ok) flashTo(res, "/account", "Password changed. Any other device you were signed in on has been signed out."); else flashTo(res, "/account", r.message, true);
@@ -218,7 +224,7 @@ export function createApp(db: Db): express.Express {
     // The model is called between two short transactions, never inside one.
     const visit = await walled(req, (q) => getVisit(q, vid));
     const model = getModel();
-    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, format));
+    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, format, req.user!.style));
     const r = await walled(req, (q, u) => storeDraft(q, u, visit, format, draft, model.name));
     flashTo(res, `/visits/${vid}`, `Draft ready. ${r.untraced ? `${r.untraced} line${r.untraced === 1 ? "" : "s"} could not be found in the transcript and ${r.untraced === 1 ? "is" : "are"} marked.` : "Every line was found in the transcript."}${r.leftOut ? ` ${r.leftOut} typed fact${r.leftOut === 1 ? "" : "s"} did not fit and ${r.leftOut === 1 ? "was" : "were"} left out.` : ""} Review it before signing.`);
   });
@@ -232,6 +238,20 @@ export function createApp(db: Db): express.Express {
     const nid = id(req.params.id);
     await walled(req, (q, u) => addItem(q, u, nid, String(req.body.section ?? ""), String(req.body.text ?? "")));
     await backToNote(req, res, nid);
+  });
+  post("/notes/:id/sections/:section/redraft", async (req, res) => {
+    only(req.user!, "clinician");
+    const nid = id(req.params.id);
+    const { note, visit } = await walled(req, async (q) => { const full = await getNote(q, nid); return { note: full.note, visit: await getVisit(q, full.note.visit_id) }; });
+    if (note.status !== "draft") throw new Refused("A signed note cannot be changed. Make a correction as a new version.", 409);
+    const model = getModel();
+    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, note.format, req.user!.style));
+    const r = await walled(req, (q, u) => replaceSection(q, u, nid, req.params.section, draft));
+    await backToNote(req, res, nid, `That section was drafted again: ${r.lines} line${r.lines === 1 ? "" : "s"}${r.untraced ? `, ${r.untraced} not found in the transcript` : ""}. The other sections were left as they were.`);
+  });
+  get("/notes/:id/changes", async (req, res) => {
+    const { full, visit } = await walled(req, async (q) => { const full = await getNote(q, id(req.params.id)); return { full, visit: await getVisit(q, full.note.visit_id) }; });
+    await show(req, res, "What changed", pages.changesPage(full, visit, changesOf(full)));
   });
   const factKind = (v: string): FactKind => { if (!(FACT_KINDS as readonly string[]).includes(v)) throw new NotFound("Not found."); return v as FactKind; };
   post("/notes/:id/facts/:kind", async (req, res) => {
