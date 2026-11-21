@@ -6,7 +6,7 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 
 | Check | Level | Verdict | Evidence |
 |---|---|---|---|
-| A1 | 2 | FAIL | No `ARCHITECTURE.md`. `DESIGN.md` and the README path table cover part of it; no check that the paths exist |
+| A1 | 2 | PASS | 2026-11-21. `ARCHITECTURE.md` says where a request enters, where data is stored and where the model is called. `node scripts/check-paths.mjs` prints `check-paths: 56 paths named in ARCHITECTURE.md, all exist`; in `npm run verify` and CI. Shown to fail: the first draft named five route files by short name and the check listed each as missing |
 | A2 | 1 | PASS | 2026-11-21. `npx vitest run tests/structure.test.ts` passes "module boundaries (A2)" (five tests); runs in CI. The test reads each file's run-time imports and fails on any that cross a boundary |
 | A3 | 2 | NOT RUN | `npx knip` not run. Unused locals are a compile error (`noUnusedLocals`), unused exports are not checked |
 | A4 | 1 | PASS | 2026-11-21, fixed in the commit that follows `b8cb819`. `node scripts/check-no-word-decisions.mjs` prints `check-no-word-decisions: 27 files with patterns, 309 patterns, all on the reviewed list as format only`, exit 0; runs in `npm run verify` and CI. The stand-in's word rules are gone: `git grep -c -E 'sortByRules\|sortDictation' -- server scripts tests eval` prints nothing. Limit of this check: the list is reviewed per file with an exact count, not per pattern, and browser scripts kept as text are not parsed |

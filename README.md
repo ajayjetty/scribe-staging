@@ -131,6 +131,7 @@ Node 22, TypeScript, Express, PostgreSQL with row level security, and server-ren
 | `migrations/001_init.sql` | The schema, the wall, and the guards that keep a signed note and an approved document fixed |
 | `server/app.ts`, `server/routes/` | What every request passes through, and the routes, one file per area |
 | `server/wall.ts` | How each request is tied to one organisation |
+| `ARCHITECTURE.md` | One page: where a request enters, where data is stored, where the model is called |
 | `server/kinds.ts` | The typed record contracts and the note formats |
 | `server/model/` | The stand-in, the Anthropic and OpenAI-compatible providers, the prompts |
 | `server/provenance.ts` | The check that a line's source words are really in the transcript |
