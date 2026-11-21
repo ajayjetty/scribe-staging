@@ -17,7 +17,7 @@ const documentText = (md: string): string => md.split("```text\n")[1].split("\n`
 
 describe("examples", () => {
   it("the files in docs/examples are exactly what the code produces today", () => {
-    expect(Object.keys(ex).sort()).toEqual(["billing-code-suggestions.md", "from-audio.md", "note-formats.md", "patient-visit-summary.md", "prior-authorization-letter.md", "referral-letter.md", "signed-note.md"]);
+    expect(Object.keys(ex).sort()).toEqual(["billing-code-suggestions.md", "from-audio.md", "more-documents.md", "note-formats.md", "patient-visit-summary.md", "prior-authorization-letter.md", "referral-letter.md", "signed-note.md"]);
     for (const [name, text] of Object.entries(ex)) expect(readFileSync(`docs/examples/${name}`, "utf8"), name).toBe(text);
   });
 
@@ -37,6 +37,18 @@ describe("examples", () => {
     expect(md).toContain("| Your blood pressure is 118 over 76. | objective | 1:12 |");
     expect(md).toContain("| Let us follow up in two weeks. | plan | 2:03 |");
     expect(md).toContain("| My ankle has hurt since Tuesday after a fall. | subjective | 0:05 |");
+  });
+
+  it("the other kinds of document: each filled from the signed note, with what is left for a person named", () => {
+    const md = ex["more-documents.md"];
+    for (const h of ["## Work or school note", "## Results letter", "## Medical equipment order", "## Lab requisition", "## Request for records"]) expect(md).toContain(h);
+    expect(md).toContain("Jordan Avery (demo) was seen at our office on 2026-11-20.");
+    expect(md).toContain("Left for a person to type: `[Return Date]`, `[Activity Limits]`.");
+    expect(md).toContain("Kidney function blood test before the next visit"); // the lab requisition's test, from the clinician's words
+    expect(md).toContain("A1c 7.1 percent on last week's lab."); // the results letter carries the exam and results lines
+    expect(md).toContain("Left for a person to type: `[Equipment Ordered]`, `[Length of Need]`.");
+    expect(md).toContain("Left for a person to type: `[Records Held By]`, `[Records Requested]`.");
+    expect(md.match(/Nothing is left for a person to type\./g)).toHaveLength(2);
   });
 
   it("the specialty formats: five of them, each with all four of its own sections filled", () => {

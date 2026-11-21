@@ -90,7 +90,7 @@ const sayFact: Record<FactKind, (r: Row) => string> = {
   planItem: (r) => `${words(r.kind)}: ${r.description}${r.target ? ` (${r.target})` : ""}`,
 };
 
-export function visitPage(a: { hasRecording: boolean; customFormats: Row[]; visit: Row; full: FullNote | null; versions: Row[]; documents: Row[]; templates: Row[]; codes: Row[]; clinicians: Row[]; user: User; csrf: string }): Html {
+export function visitPage(a: { calledFor: Array<{ label: string; why: string }>; hasRecording: boolean; customFormats: Row[]; visit: Row; full: FullNote | null; versions: Row[]; documents: Row[]; templates: Row[]; codes: Row[]; clinicians: Row[]; user: User; csrf: string }): Html {
   const { visit, full, user, csrf } = a;
   const isClinician = user.role === "clinician";
   const draft = full?.note.status === "draft";
@@ -146,6 +146,8 @@ export function visitPage(a: { hasRecording: boolean; customFormats: Row[]; visi
 
   const paperwork = full?.note.status === "signed" ? `<div class="card"><h2>Paperwork from this signed note</h2>
     <table class="stack">${a.documents.map((d) => `<tr><td><a href="/documents/${d.id}">${esc(d.title)}</a></td><td>${tag(d.status)}</td><td class="muted">made ${esc(when(d.created_at))}</td></tr>`).join("") || `<tr><td class="muted">No documents yet.</td></tr>`}</table>
+    ${a.calledFor.length ? `<div class="item"><b>This note calls for:</b> ${a.calledFor.map((c) => `${esc(c.label)} <span class="muted">(${c.why === "every signed visit" ? "every signed visit" : `the clinician said: "${esc(c.why)}"`})</span>`).join("; ")}.
+      <form class="inline" method="post" action="/notes/${full.note.id}/documents/all">${csrfField(csrf)}<button class="small">Fill all of these</button></form></div>` : ""}
     <form method="post" action="/notes/${full.note.id}/documents" class="row" style="margin-top:10px">${csrfField(csrf)}<select name="templateId">${a.templates.map((t) => option(String(t.id), t.name)).join("")}</select><button>Fill this document</button></form>
     <h2>Suggested billing codes</h2><p class="muted">Suggestions only, from a short starter list of ICD-10-CM codes. A person who is qualified to code decides. Each shows the words of the signed note it came from.</p>
     <table class="stack">${a.codes.map((c) => `<tr><td><b>${esc(c.code)}</b></td><td>${esc(c.description)}</td><td>from the note: <q>${esc(c.source_words)}</q><div class="muted">${esc(c.line_text)}</div></td><td>${tag(c.state)}${c.decided_by_name ? `<div class="muted">${esc(c.decided_by_name)}</div>` : ""}</td>
@@ -188,7 +190,7 @@ export function documentPage(d: FullDocument, user: User, csrf: string): Html {
       <p><button ${d.check.readyToApprove && d.current ? "" : "disabled"}>Approve as ${esc(user.name)}</button></p></form>
       <p class="muted">A document cannot be downloaded until a clinician approves it. Scribe sends nothing anywhere by itself.</p></div>`
       : `<p class="muted">A clinician must approve this document before it can be downloaded.</p>`) : "";
-  const status = d.doc.status === "approved" ? `<p>${tag("approved")} Approved by <b>${esc(d.doc.approved_by_name)}</b> on ${esc(when(d.doc.approved_at))}. ${d.current ? `<a class="btn" href="/documents/${d.doc.id}/download">Download ${d.fileType === "pdf" ? "PDF" : "Word file"}</a>` : ""}</p>`
+  const status = d.doc.status === "approved" ? `<p>${tag("approved")} Approved by <b>${esc(d.doc.approved_by_name)}</b> on ${esc(when(d.doc.approved_at))}. ${d.current ? `<a class="btn" href="/documents/${d.doc.id}/download">Download ${d.fileType === "pdf" ? "PDF" : "Word file"}</a>${d.fileType === "docx" ? ` <a class="btn quiet" href="/documents/${d.doc.id}/download?as=pdf">Download as plain PDF</a>` : ""}` : ""}</p>`
     : d.doc.status === "out_of_date" ? `<p class="flash bad">This document is out of date: the note was corrected after it was made. It cannot be approved or downloaded. Make it again from the current signed note.</p>` : "";
   return `<p><a href="/visits/${d.doc.visit_id}">Back to the visit</a></p><h1>${esc(d.doc.title)} ${tag(d.doc.status)}</h1>${status}
     <div class="flash ${d.check.problems ? "bad" : ""}">${esc(d.check.headline)}</div>

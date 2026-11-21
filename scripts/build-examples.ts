@@ -92,6 +92,16 @@ export async function buildExamples(): Promise<Record<string, string>> {
   }
   out["note-formats.md"] = formats;
 
+  // The other kinds of document, each filled from a signed made-up note. Blanks no field can fill are left for a person.
+  let more = `# Example: more kinds of document\n\n${MADE_UP}\n\nEach is a default Word template filled from a signed note. A blank that no field on file can fill is left standing, listed first, and blocks approval until a person types it: these examples show the documents before that step.\n`;
+  for (const [kind, note] of [["work_or_school_note", throat], ["results_letter", chronic], ["equipment_order", knee], ["lab_requisition", chronic], ["records_request", knee]] as const) {
+    const id = await inOrg(db, org, async (q) => createDocument(q, staff, await loadContext(q, note), (await q("SELECT id FROM form_templates WHERE kind = $1", [kind]))[0].id));
+    const d = await inOrg(db, org, (q) => getDocument(q, id));
+    const byHand = d.check.rows.filter((r) => r.state === "missing").map((r) => `\`${r.token}\``);
+    more += fix(`\n## ${d.doc.title}\n\n\`\`\`text\n${d.text}\n\`\`\`\n\n${d.check.headline}\n\n${byHand.length ? `Left for a person to type: ${byHand.join(", ")}.` : "Nothing is left for a person to type."}\n`);
+  }
+  out["more-documents.md"] = more;
+
   // From audio: a made-up demo recording through the stand-in transcriber, and a made-up caption file with times.
   const tr = standinTranscriber();
   const heard = await tr.transcribe(demoRecording("asthmaCheck"), "asthmaCheck.wav");

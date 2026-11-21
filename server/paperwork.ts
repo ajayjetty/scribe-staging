@@ -19,10 +19,11 @@ import { locate } from "./provenance";
 import { fillPdf, isPdf, pdfFields } from "./pdfForms";
 import type { PlainLine } from "./model/types";
 
-export const TEMPLATE_KINDS = ["referral_letter", "prior_authorization_letter", "patient_summary", "other"] as const;
+export const TEMPLATE_KINDS = ["referral_letter", "prior_authorization_letter", "patient_summary", "work_or_school_note", "results_letter", "equipment_order", "lab_requisition", "records_request", "other"] as const;
 export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
 export const TEMPLATE_KIND_LABEL: Record<TemplateKind, string> = {
-  referral_letter: "Referral letter", prior_authorization_letter: "Prior-authorization letter", patient_summary: "Visit summary for the patient", other: "Other",
+  referral_letter: "Referral letter", prior_authorization_letter: "Prior-authorization letter", patient_summary: "Visit summary for the patient", work_or_school_note: "Work or school note", results_letter: "Results letter",
+  equipment_order: "Medical equipment order", lab_requisition: "Lab requisition", records_request: "Request for records", other: "Other",
 };
 
 // ── The fields a blank can be mapped to ─────────────────────────────────────────────────────────
@@ -82,6 +83,8 @@ export const FIELDS: Record<string, { label: string; fill: (ctx: Context) => Fil
   "plan.priorAuth.service": { label: "Service needing authorization", fill: (c) => planOf(c, "prior_authorization", "target") },
   "plan.followUp": { label: "Follow up", fill: (c) => planOf(c, "follow_up", "description") },
   "plan.instructions": { label: "Instructions for the patient", fill: (c) => planOf(c, "instruction", "description") },
+  "plan.tests": { label: "Tests ordered", fill: (c) => planOf(c, "test", "description") },
+  "document.date": { label: "Date this document was made", fill: () => record("the day it was filled", new Date().toISOString().slice(0, 10)) },
   "summary.plain": {
     label: "Plain-language summary (rewritten from the note, each sentence checked against it)",
     fill: (c) => {
@@ -120,7 +123,7 @@ const STANDARD: Record<string, string> = {
   "[Clinical Summary]": "note.clinicalSummary", "[Problems]": "note.problems", "[Medications]": "note.medications", "[Vitals]": "note.vitals",
   "[Referred To]": "plan.referral.target", "[Reason for Referral]": "plan.referral.reason",
   "[Service Requested]": "plan.priorAuth.service", "[Follow Up]": "plan.followUp", "[Instructions]": "plan.instructions",
-  "[Plain Summary]": "summary.plain",
+  "[Plain Summary]": "summary.plain", "[Tests Ordered]": "plan.tests", "[Date Written]": "document.date", "[Patient Phone]": "patient.phone",
 };
 /** The field a blank is mapped to when its words are one of the standard blank names; the admin confirms or changes the map. */
 export const standardMap = (tokens: string[]): Record<string, string> => Object.fromEntries(tokens.filter((t) => STANDARD[t]).map((t) => [t, STANDARD[t]]));
@@ -161,7 +164,54 @@ export const DEFAULT_TEMPLATES: Array<{ name: string; kind: TemplateKind; paras:
     h("Follow up"), { text: "[Follow Up]" },
     { text: "This summary was prepared from the note your clinician signed. If anything here is unclear or looks wrong, call us at [Clinic Phone]." },
   ] },
+  { name: "Work or school note", kind: "work_or_school_note", paras: [
+    ...head, { text: "[Date Written]" }, { text: "To whom it may concern," },
+    { text: "[Patient Name] was seen at our office on [Visit Date]." },
+    h("May return on"), { text: "[Return Date]" }, h("Limits, if any"), { text: "[Activity Limits]" },
+    { text: "Please contact our office at [Clinic Phone] with any questions. No other health information is given in this note." }, ...sign,
+  ] },
+  { name: "Results letter", kind: "results_letter", paras: [
+    ...head, { text: "[Date Written]" }, { text: "Dear [Patient Name]," },
+    { text: "Here is what was found at your visit on [Visit Date], as recorded in the note your clinician signed." },
+    h("Findings and results"), { text: "[Exam Findings]" }, h("What your clinician recorded"), { text: "[Assessment]" }, h("What happens next"), { text: "[Plan]" },
+    { text: "If you have questions, call us at [Clinic Phone]." }, ...sign,
+  ] },
+  { name: "Medical equipment order", kind: "equipment_order", paras: [
+    ...head, { text: "Order for medical equipment", bold: true, size: 13 },
+    { text: "Patient: [Patient Name]    Date of birth: [Date of Birth]    Phone: [Patient Phone]" }, { text: "Insurer: [Insurer]    Member ID: [Member ID]" },
+    h("Equipment ordered"), { text: "[Equipment Ordered]" }, h("How long it is needed"), { text: "[Length of Need]" },
+    h("Assessment from the signed visit note of [Visit Date]"), { text: "[Assessment]" }, h("Exam findings"), { text: "[Exam Findings]" }, ...sign,
+  ] },
+  { name: "Lab requisition", kind: "lab_requisition", paras: [
+    ...head, { text: "Lab requisition", bold: true, size: 13 },
+    { text: "Patient: [Patient Name]    Date of birth: [Date of Birth]    Record number: [Record Number]" }, { text: "Insurer: [Insurer]    Member ID: [Member ID]" },
+    { text: "Ordered at the visit of [Visit Date] by [Clinician Name], [Clinician Credentials]" },
+    h("Tests ordered"), { text: "[Tests Ordered]" }, h("Assessment recorded at the visit"), { text: "[Assessment]" }, h("Current medications"), { text: "[Medications]" },
+    { text: "Note signed on [Date Signed]" },
+  ] },
+  { name: "Request for records", kind: "records_request", paras: [
+    ...head, { text: "[Date Written]" }, { text: "Request for records", bold: true, size: 13 },
+    { text: "To: [Records Held By]" }, { text: "Patient: [Patient Name]    Date of birth: [Date of Birth]" },
+    h("Records requested"), { text: "[Records Requested]" }, h("Reason"), { text: "[Reason for Visit]" },
+    { text: "Please send the records to [Clinic Name], [Clinic Address], or call [Clinic Phone]. The patient's signed authorization is attached separately." }, ...sign,
+  ] },
 ];
+
+/**
+ * WHICH DOCUMENTS A SIGNED NOTE CALLS FOR, from its typed plan items alone: a referral said aloud calls for a
+ * referral letter, a prior authorization for that letter, a test for a lab requisition, and every visit for a
+ * patient summary. A suggestion only: a person decides which to fill.
+ */
+export function documentsCalledFor(full: FullNote): Array<{ kind: TemplateKind; why: string }> {
+  const said = (kind: string): string | null => full.facts.planItem.find((p) => p.kind === kind)?.as_said ?? (full.facts.planItem.some((p) => p.kind === kind) ? "a plan item typed by the clinician" : null);
+  const out: Array<{ kind: TemplateKind; why: string }> = [];
+  for (const [plan, kind] of [["referral", "referral_letter"], ["prior_authorization", "prior_authorization_letter"], ["test", "lab_requisition"]] as const) {
+    const why = said(plan);
+    if (why) out.push({ kind, why });
+  }
+  out.push({ kind: "patient_summary", why: "every signed visit" });
+  return out;
+}
 
 export async function addTemplate(q: Q, user: User, name: string, kind: TemplateKind, file: Buffer, map?: Record<string, string>): Promise<number> {
   if (user.role !== "admin") throw new Refused("Only an admin can add templates.");
@@ -290,3 +340,18 @@ export const defaultTemplateFiles = (): Array<{ name: string; kind: TemplateKind
   DEFAULT_TEMPLATES.map((t) => ({ name: t.name, kind: t.kind, docx: makeDocx(t.paras) }));
 
 export { FACT_KINDS };
+
+/**
+ * Fill, in one step, every document the signed note calls for that has a template and is not already made
+ * from this version of the note. Each one is still a draft that a clinician must approve.
+ */
+export async function createCalledFor(q: Q, user: User, ctx: Context): Promise<Array<{ id: number; title: string }>> {
+  const made: Array<{ id: number; title: string }> = [];
+  for (const want of documentsCalledFor(ctx.full)) {
+    const t = (await q("SELECT id, name FROM form_templates WHERE kind = $1 ORDER BY id LIMIT 1", [want.kind]))[0];
+    if (!t) continue;
+    if ((await q("SELECT 1 FROM documents WHERE note_id = $1 AND template_id = $2 AND status <> 'out_of_date'", [ctx.full.note.id, t.id])).length) continue;
+    made.push({ id: await createDocument(q, user, ctx, t.id), title: t.name });
+  }
+  return made;
+}

@@ -106,7 +106,7 @@ Clinician: Your blood pressure is 118 over 76. I think this is a tension headach
 Sign in as `admin@harbor.demo`.
 
 - [ ] H1. Open "Audit trail". It lists sign-ins, views, the draft, the edits, the signature, the approval and the export, each with a name and a time. Nothing from the other organisation appears.
-- [ ] H2. Open "Templates". Three templates are listed. Open one: each blank is mapped to a field.
+- [ ] H2. Open "Templates". Eight templates are listed. Open one: each blank is mapped to a field.
 - [ ] H3. In Word, make a file that says `Patient: [Patient Name]` and `Fax to: [Fax Number]`. Upload it as a new template. `[Patient Name]` is mapped for you; `[Fax Number]` says "filled by hand".
 - [ ] H4. As staff, fill that template on a signed note. The fax blank is listed first as "still blank" and the headline says "Not ready to approve". Type a number and save: it now says "typed by a person".
 - [ ] H5. As admin, open "People" and add a person with a password of at least 10 characters. Sign in as them in a private window. Remove them: their next page load sends them to the sign-in page.

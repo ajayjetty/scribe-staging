@@ -14,6 +14,8 @@ import { formatOf, FORMATS, insertSql, NOTE_FORMATS, NotValid, parseFormat, pars
 import { getModel } from "./model";
 import { renameSpeakers } from "./speakers";
 import { addFact, addItem, amendNote, changesOf, replaceSection, editFact, editItem, editVisit, exportNote, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
+import { textToPdf } from "./pdfText";
+import { createCalledFor, documentsCalledFor, TEMPLATE_KIND_LABEL } from "./paperwork";
 import { addTemplate, approveDocument, createDocument, editField, exportDocument, FIELDS, getDocument, getTemplate, loadContext, mapTemplate, plainSourceLines, type TemplateKind } from "./paperwork";
 import { demoRecording, DEMO_RECORDING_KEYS } from "./demo/recordings";
 import { CannotTranscribe, getTranscriber, inTurn, isAudio, MAX_AUDIO_MB, transcriptionsWaiting } from "./transcribe";
@@ -261,6 +263,7 @@ export function createApp(db: Db): express.Express {
         clinicians: await q("SELECT id, name FROM users WHERE role = 'clinician' AND removed_at IS NULL ORDER BY name"),
         customFormats: await q("SELECT id, label FROM note_formats WHERE removed_at IS NULL ORDER BY label"),
         hasRecording: (await q("SELECT 1 FROM recordings WHERE visit_id = $1 LIMIT 1", [vid])).length > 0,
+        calledFor: full && full.note.status === "signed" ? documentsCalledFor(full).map((c) => ({ label: TEMPLATE_KIND_LABEL[c.kind], why: c.why })) : [],
       };
     });
     await show(req, res, "Visit", pages.visitPage({ ...data, user: req.user!, csrf: req.session!.csrf }));
@@ -357,6 +360,16 @@ export function createApp(db: Db): express.Express {
     const did = await walled(req, async (q, u) => createDocument(q, u, { ...(await loadContext(q, nid)), plain: ctx.plain }, tid));
     flashTo(res, `/documents/${did}`, "Document filled. Check each blank and its source.");
   });
+  post("/notes/:id/documents/all", async (req, res) => {
+    only(req.user!, "clinician", "staff");
+    const nid = id(req.params.id);
+    const first = await walled(req, (q) => loadContext(q, nid));
+    if (first.full.note.status !== "signed") throw new Refused("A document can only be made from the current signed note.", 409);
+    const lines = plainSourceLines(first.full);
+    const plain = await logged(db, req.user!, getModel(), "plain", lines.join("\n").length, () => getModel().plain(lines));
+    const made = await walled(req, async (q, u) => createCalledFor(q, u, { ...(await loadContext(q, nid)), plain }));
+    await backToNote(req, res, nid, made.length ? `Filled ${made.length} document${made.length === 1 ? "" : "s"}: ${made.map((m) => m.title).join(", ")}. Each still needs a clinician's approval.` : "Every document this note calls for is already made.");
+  });
   get("/documents/:id", async (req, res) => {
     const d = await walled(req, async (q, u) => {
       const d = await getDocument(q, id(req.params.id));
@@ -376,7 +389,15 @@ export function createApp(db: Db): express.Express {
     flashTo(res, `/documents/${did}`, "Document approved. It can now be downloaded.");
   });
   get("/documents/:id/download", async (req, res) => {
-    const f = await walled(req, (q, u) => exportDocument(q, u, id(req.params.id)));
+    const f = await walled(req, async (q, u) => {
+      const out = await exportDocument(q, u, id(req.params.id));
+      // A Word letter can also leave as a plain PDF of its text. The same approval and the same checks apply.
+      if (req.query.as === "pdf" && out.fileType === "docx") {
+        const d = await getDocument(q, id(req.params.id));
+        return { fileName: out.fileName.replace(/\.docx$/, ".pdf"), file: await textToPdf(d.doc.title, d.text), fileType: "pdf" as const };
+      }
+      return out;
+    });
     res.setHeader("Content-Type", f.fileType === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     res.setHeader("Content-Disposition", `attachment; filename="${f.fileName}"`);
     res.send(f.file);
