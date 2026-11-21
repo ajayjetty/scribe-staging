@@ -14,7 +14,7 @@ The standard is `QUALITY.md` in the private plan repository (84 checks, three le
 |---|---|---|---|
 | | None. Every level 1 failure found by the audit is in the table of fixes below | | |
 
-Next, level 2: the checks that fail or were not run are listed in `quality/EVIDENCE.md`. The largest are C6 and D2 (no real-model run), L1 (no claims file with a check), H4 (the name guard has not been run with a real list).
+Next, level 2: the checks that fail or were not run are listed in `quality/EVIDENCE.md`. The largest are C6 and D2 (no real-model run), H4 (the name guard has not been run with a real list).
 
 ## Fixed against the standard
 
@@ -70,29 +70,9 @@ Next, level 2: the checks that fail or were not run are listed in `quality/EVIDE
 
 ## README claims and their proof
 
-Every factual claim in `README.md`, checked on 2026-11-21. Three were reworded in this pass because the proof did not carry them.
+The table that stood here has moved to `quality/CLAIMS.md`, where a build check holds it to the README: every numbered step and bullet has a row, every file a row names exists, and every test it quotes is in the test file named. Eight rows say plainly that part of the claim is not proven.
 
-| Claim | Proof |
-|---|---|
-| Every line shows the transcript words it came from; a line whose words are not there blocks signing | `tests/notes.test.ts` "drafting" and "signing"; the database refuses too |
-| Clicking a line lights its words up in the transcript | By hand: `docs/manual-test-runs/2026-11-21.md` step B5. No automated browser test |
-| A signed note cannot be changed; a correction is a new signed version | `tests/notes.test.ts`: eight direct writes refused, as the app's role and as the owner's login |
-| A signed note changed behind the app's back is caught | `tests/quality.test.ts` |
-| Paperwork is filled into Word templates and PDF forms with a source on every blank | `tests/paperwork.test.ts`, `tests/pdf.test.ts`, `docs/examples/` |
-| Only an approved document can be downloaded | `tests/paperwork.test.ts`, `tests/http.test.ts` |
-| Scribe sends nothing anywhere by itself | `tests/quality.test.ts`: only the model and transcription providers can open a connection |
-| Codes are suggestions with the note's words; kept only if the code is in the list and the words are in the note | `tests/paperwork.test.ts` |
-| One organisation cannot read or write another's rows; no off switch | `tests/wall.test.ts` (ten tests) |
-| The audit trail cannot be changed by the role the app works as | `tests/http.test.ts`. **Reworded:** the README used to say rows are "never changed or removed"; the database owner's login can |
-| Signing and approval are enforced again by the database | `tests/notes.test.ts`, `tests/paperwork.test.ts` (direct SQL refused) |
-| The demo needs no model key | Every test runs with none; CI |
-| `docker compose up` works | CI job `compose` on every push. Never run by hand |
-| A fresh clone starts with `npm install` and `npm run demo` | Done once by hand on 2026-11-20; CI does `npm ci` and the tests, not `npm run demo` |
-| The same tests pass on a real PostgreSQL | CI job `test`; `npm run test:postgres` |
-| The page says which model and transcriber are in use and whether anything leaves | `tests/http.test.ts`, `tests/audio.test.ts` |
-| A real model or transcriber works | **No proof.** The README now says so where the providers are described |
-| "A fifteen minute walk through" | **Removed:** nobody timed it |
-| "Small enough to review" | **Reworded** to name the two short files a reviewer should read first |
+Three claims were changed in the first pass because the proof did not carry them: the audit trail "never changed or removed" became "cannot be changed by the role the app works as"; "a fifteen minute walk through" was removed because nobody timed it; "small enough to review" became the names of the two short files a reviewer should read first.
 
 ## What a reviewer can run
 
@@ -100,4 +80,4 @@ Every factual claim in `README.md`, checked on 2026-11-21. Three were reworded i
 npm run verify
 ```
 
-Format check, types, then 150-odd tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.
+Format check, types, ten build checks (each named `check:` in `package.json`), then 180 tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.

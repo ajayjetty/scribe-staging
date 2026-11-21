@@ -53,8 +53,8 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 176 tests pass on the in-process database | `npm test` | 2026-11-21 |
-| The same 170 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
+| 180 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| The same 180 tests pass on a real PostgreSQL server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
 | `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |
@@ -140,7 +140,7 @@ Quality before features. Level 1 holds: A4, K3, B5, J4, A2, B3, K1, J1, J2, M4, 
 
 How the code is laid out since A6, for whoever continues: each table is written from one file, named in `quality/write-paths.json` (`server/people.ts` for organisations and sign-ins, `server/visits.ts` for patients and visits, `server/notes.ts` for notes and their facts, `server/paperwork.ts` for templates and documents, `server/recordings.ts`, `server/formats.ts`, `server/codes.ts`, `server/audit.ts`, `server/modelCalls.ts`). Routes, seeds and scripts call functions there. A new table needs an owner on that list or `npm run verify` fails. When a change replaces a path, add the old text to `quality/replaced.json` in the same change.
 
-Now work the level 2 list in `quality/EVIDENCE.md`, largest first. Done: C4 (three deliberate breaks, `quality/BREAKS.md`), D1 (success criteria in `eval/README.md`, judged by `npm run eval`), L4 (settings check), L6 (code of conduct, changelog, maintainer), I2 (licence list and `THIRD_PARTY_NOTICES.md`), H1 (secret scan in CI), H4 (name guard written and in CI, not yet run with a real list). Also done: A1 (`ARCHITECTURE.md`, paths checked). A3 (no unused code, `npm run check:unused`). Next: L1 (`quality/CLAIMS.md` with a check), M1 (accessibility run). C6 and D2 (a real-model run) wait for a key. After that, feature tasks from 58.
+Now work the level 2 list in `quality/EVIDENCE.md`, largest first. Done: C4 (three deliberate breaks, `quality/BREAKS.md`), D1 (success criteria in `eval/README.md`, judged by `npm run eval`), L4 (settings check), L6 (code of conduct, changelog, maintainer), I2 (licence list and `THIRD_PARTY_NOTICES.md`), H1 (secret scan in CI), H4 (name guard written and in CI, not yet run with a real list). Also done: A1 (`ARCHITECTURE.md`, paths checked). A3 (no unused code, `npm run check:unused`). L1 (`quality/CLAIMS.md`, every README item held to a proof). Next: M1 (accessibility run), then the rest of level 2 in `quality/EVIDENCE.md`. C6 and D2 (a real-model run) wait for a key. After that, feature tasks from 58.
 
 Waiting on the owner (nothing here blocks the build session):
 

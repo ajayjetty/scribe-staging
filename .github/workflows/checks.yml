@@ -41,6 +41,7 @@ jobs:
       - run: npm run check:licences
       - run: npm run check:paths
       - run: npm run check:unused
+      - run: npm run check:claims
       - name: Name guard (says NOT RUN when the repository has no NAME_GUARD_WORDS secret)
         run: npm run check:names
         env:
