@@ -164,7 +164,7 @@ export async function addTemplate(q: Q, user: User, name: string, kind: Template
   let tokens: string[];
   try { tokens = blanksOf(docx); } catch { throw new NotValid("That file could not be read as a Word (.docx) file."); }
   if (!tokens.length) throw new NotValid("No blanks were found in that file. Write each blank in square brackets, like [Patient Name].");
-  const t = (await q("INSERT INTO form_templates (org_id, name, kind, docx, blank_map, created_by) VALUES ($1,$2,$3,$4,$5::jsonb,$6) RETURNING id",
+  const t = (await q("INSERT INTO form_templates (org_id, name, kind, docx, blank_map, created_by) VALUES ($1,$2,$3,$4,($5::text)::jsonb,$6) RETURNING id",
     [user.orgId, name.trim(), kind, docx, JSON.stringify(map ?? standardMap(tokens)), user.id]))[0];
   await audit(q, user, "upload_template", { kind: "template", id: t.id }, name.trim());
   return t.id;
@@ -187,7 +187,7 @@ export async function mapTemplate(q: Q, user: User, id: number, map: Record<stri
     if (!FIELDS[field]) throw new NotValid(`"${field}" is not a field.`);
     clean[token] = field;
   }
-  await q("UPDATE form_templates SET blank_map = $1::jsonb WHERE id = $2", [JSON.stringify(clean), id]);
+  await q("UPDATE form_templates SET blank_map = ($1::text)::jsonb WHERE id = $2", [JSON.stringify(clean), id]);
   await audit(q, user, "map_template", { kind: "template", id });
 }
 

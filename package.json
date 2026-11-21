@@ -12,6 +12,7 @@
     "start": "tsx server/index.ts",
     "demo": "DEMO_MODE=1 tsx server/index.ts",
     "test": "vitest run",
+    "test:postgres": "vitest run --poolOptions.forks.maxForks=1",
     "check": "tsc --noEmit",
     "create-admin": "tsx scripts/create-admin.ts",
     "build-templates": "tsx scripts/build-templates.ts"

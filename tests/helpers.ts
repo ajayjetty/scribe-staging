@@ -1,5 +1,6 @@
 /** A fresh in-memory database with the schema and the made-up demo data, and the stand-in model. No key, no network. */
-import { migrate, openPglite, type Db, type Q } from "../server/db";
+import { randomBytes } from "node:crypto";
+import { migrate, openPglite, openPostgres, type Db, type Q } from "../server/db";
 import { seedDemo } from "../server/demo/seed";
 import { setModel } from "../server/model";
 import { standinModel } from "../server/model/standin";
@@ -7,10 +8,26 @@ import { inOrg } from "../server/wall";
 import type { User } from "../server/notes";
 import type { Role } from "../server/approvals";
 
+/**
+ * In memory by default. With TEST_DATABASE_URL set (npm run test:postgres), each test file gets its own
+ * new database on that real PostgreSQL server, dropped again when the file is done.
+ */
+async function freshDb(): Promise<Db> {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) return openPglite();
+  const name = `scribe_test_${randomBytes(6).toString("hex")}`;
+  const admin = await openPostgres(url);
+  await admin.exec(`CREATE DATABASE ${name}`);
+  const target = new URL(url);
+  target.pathname = `/${name}`;
+  const db = await openPostgres(target.toString());
+  return { ...db, close: async () => { await db.close(); await admin.exec(`DROP DATABASE ${name} WITH (FORCE)`); await admin.close(); } };
+}
+
 export type World = { db: Db; orgA: number; orgB: number; user: (org: number, role: Role) => Promise<User> };
 
 export async function world(): Promise<World> {
-  const db = await openPglite();
+  const db = await freshDb();
   await migrate(db);
   await seedDemo(db);
   setModel(standinModel());

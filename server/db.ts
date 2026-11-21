@@ -12,8 +12,8 @@ export type Q = (text: string, params?: unknown[]) => Promise<Row[]>;
 export interface Db {
   /** A statement as the app's own login: OUTSIDE the wall. Use only for sign-in lookup, migrations and seeding. */
   q: Q;
-  /** One transaction. */
-  tx<T>(fn: (q: Q) => Promise<T>): Promise<T>;
+  /** One transaction. `exec` runs several statements at once, no parameters, inside it. */
+  tx<T>(fn: (q: Q, exec: (sql: string) => Promise<void>) => Promise<T>): Promise<T>;
   /** Several statements at once, no parameters (migrations). */
   exec(sql: string): Promise<void>;
   close(): Promise<void>;
@@ -25,7 +25,7 @@ export async function openPostgres(url: string): Promise<Db> {
   const run = (c: any): Q => async (text, params = []) => Array.from(await c.unsafe(text, params as any[])) as Row[];
   return {
     q: run(sql),
-    tx: (fn) => sql.begin((tx) => fn(run(tx))) as Promise<any>,
+    tx: (fn) => sql.begin((tx) => fn(run(tx), async (text) => { await tx.unsafe(text); })) as Promise<any>,
     exec: async (text) => { await sql.unsafe(text); },
     close: () => sql.end(),
   };
@@ -47,7 +47,7 @@ export async function openPglite(dir = ""): Promise<Db> {
   };
   return {
     q: (text, params) => queued(() => run(pg)(text, params)),
-    tx: (fn) => queued(() => pg.transaction((tx: any) => fn(run(tx))) as Promise<any>),
+    tx: (fn) => queued(() => pg.transaction((tx: any) => fn(run(tx), async (text) => { await tx.exec(text); })) as Promise<any>),
     exec: (text) => queued(async () => { await pg.exec(text); }),
     close: () => pg.close(),
   };
@@ -61,7 +61,10 @@ export async function migrate(db: Db, dir = "migrations"): Promise<string[]> {
   for (const name of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
     if (done.has(name)) continue;
     const body = readFileSync(join(dir, name), "utf8");
-    await db.exec(`BEGIN;\n${body}\n;INSERT INTO schema_migrations (name) VALUES ('${name.replace(/'/g, "")}');\nCOMMIT;`);
+    await db.tx(async (q, exec) => {
+      await exec(body);
+      await q("INSERT INTO schema_migrations (name) VALUES ($1)", [name]);
+    });
     ran.push(name);
   }
   return ran;
