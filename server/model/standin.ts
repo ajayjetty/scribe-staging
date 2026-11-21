@@ -42,6 +42,7 @@ export function standinModel(): Model {
   return {
     name: "stand-in (not a model)",
     leavesServer: false,
+    free: true,
     async draft(transcript, format) {
       const rec = DRAFTS.get(fingerprint(transcript));
       if (!rec) throw new StandinCannot("this transcript");

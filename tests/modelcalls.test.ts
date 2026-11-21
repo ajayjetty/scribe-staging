@@ -7,7 +7,9 @@ import { loadSecret } from "../server/auth";
 import { DEMO_PASSWORD } from "../server/demo/seed";
 import { DEMO_VISITS } from "../server/demo/visits";
 import { setModel } from "../server/model";
-import { llmModel } from "../server/model/llm";
+import { env, startupProblems } from "../server/env";
+import { llmModel, noteUsage } from "../server/model/llm";
+import { costOf, latestCalls } from "../server/modelCalls";
 import { standinModel } from "../server/model/standin";
 import { ModelDeclined, ModelUnreadable, type Draft } from "../server/model/types";
 
@@ -127,21 +129,17 @@ describe("a model call", () => {
         "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'model_calls' ORDER BY ordinal_position",
       )
     ).map((c) => `${c.column_name}:${c.data_type}`);
-    expect(cols).toEqual([
-      "id:integer",
-      "org_id:integer",
-      "user_id:integer",
-      "purpose:text",
-      "model:text",
-      "left_server:boolean",
-      "input_chars:integer",
-      "output_chars:integer",
-      "ok:boolean",
+    // The only columns that hold words are a checked choice, the model's name and a checked choice. Everything
+    // else is a number, a yes or no, or a time. A new column that could hold free text or a file fails this.
+    expect(cols.filter((c) => !/:(integer|boolean|numeric|timestamp with time zone)$/.test(c)).sort()).toEqual([
       "failure:text",
-      "tries:integer",
-      "ms:integer",
-      "at:timestamp with time zone",
+      "model:text",
+      "purpose:text",
     ]);
+    const checked = (
+      await w.db.q("SELECT conname FROM pg_constraint WHERE conrelid = 'model_calls'::regclass AND contype = 'c' ORDER BY conname")
+    ).map((r) => r.conname);
+    expect(checked).toEqual(expect.arrayContaining(["model_calls_failure_check", "model_calls_purpose_check"]));
     const everything = JSON.stringify(await within(w, w.orgA, (q) => q("SELECT * FROM model_calls")));
     for (const words of ["sore", "throat", "ibuprofen", "Jordan", "Avery"])
       expect(everything.toLowerCase()).not.toContain(words.toLowerCase());
@@ -179,5 +177,91 @@ describe("the monthly ceiling", () => {
     await signIn("admin@harbor.demo");
     expect((await post("/model-use/limit", { limit: "" })).status).toBe(302);
     expect((await within(w, w.orgA, (q) => q("SELECT monthly_model_call_limit AS l FROM orgs")))[0].l).toBeNull();
+  });
+});
+
+describe("what a model call cost (J2)", () => {
+  const prices = { priceInPerMillion: 4, priceOutPerMillion: 20 };
+  it("is tokens times the operator's prices; unknown when either is missing; nothing for the stand-in", () => {
+    expect(costOf({}, { inputTokens: 1_000_000, outputTokens: 0 }, prices)).toBe(4);
+    expect(costOf({}, { inputTokens: 1500, outputTokens: 400 }, prices)).toBe(0.014);
+    expect(costOf({}, { inputTokens: null, outputTokens: null }, prices)).toBeNull(); // the provider did not report tokens
+    expect(costOf({}, { inputTokens: 1500, outputTokens: 400 }, { priceInPerMillion: null, priceOutPerMillion: 20 })).toBeNull(); // no price set
+    expect(costOf({ free: true }, { inputTokens: null, outputTokens: null }, { priceInPerMillion: null, priceOutPerMillion: null })).toBe(
+      0,
+    );
+  });
+
+  it("a real provider's reported tokens are recorded and priced, adding up across a retry; the stand-in's call is recorded as costing nothing", async () => {
+    await signIn("clinician@harbor.demo");
+    await w.db.q("UPDATE orgs SET monthly_model_call_limit = NULL");
+    const before = { ...env.model };
+    env.model.priceInPerMillion = 4;
+    env.model.priceOutPerMillion = 20;
+    let n = 0;
+    setModel(
+      llmModel("scripted", true, async (_s, _u, schema) => {
+        noteUsage(1000, n === 0 ? 50 : 200); // what the provider says each request used
+        if (n++ === 0) throw new ModelUnreadable();
+        return schema.parse(good);
+      }),
+    );
+    expect((await draft()).status).toBe(302);
+    let row = (
+      await within(w, w.orgA, (q) => q("SELECT input_tokens, output_tokens, cost_usd, tries FROM model_calls ORDER BY id DESC LIMIT 1"))
+    )[0];
+    expect([row.input_tokens, row.output_tokens, row.tries, Number(row.cost_usd)]).toEqual([2000, 250, 2, 0.013]);
+
+    // A provider that reports no tokens: the cost is unknown, and unknown is what is stored.
+    setModel(llmModel("silent", true, async (_s, _u, schema) => schema.parse(good)));
+    expect((await draft()).status).toBe(302);
+    row = (await within(w, w.orgA, (q) => q("SELECT input_tokens, output_tokens, cost_usd FROM model_calls ORDER BY id DESC LIMIT 1")))[0];
+    expect(row).toEqual({ input_tokens: null, output_tokens: null, cost_usd: null });
+
+    setModel(standinModel());
+    await within(w, w.orgA, (q) => q("UPDATE visits SET transcript = $1 WHERE id = $2", [DEMO_VISITS.soreThroat.transcript, vid]));
+    expect((await draft()).status).toBe(302);
+    row = (await within(w, w.orgA, (q) => q("SELECT input_tokens, cost_usd FROM model_calls ORDER BY id DESC LIMIT 1")))[0];
+    expect([row.input_tokens, Number(row.cost_usd)]).toEqual([null, 0]);
+    Object.assign(env.model, before);
+  });
+
+  it("the operator's command prints the latest calls with size, time and cost, across organisations, and no content", async () => {
+    const rows = await latestCalls(w.db, 3);
+    expect(rows).toHaveLength(3);
+    expect(rows[0].id).toBeGreaterThan(rows[1].id);
+    expect(Object.keys(rows[0]).sort()).toEqual(
+      [
+        "at",
+        "cost_usd",
+        "failure",
+        "id",
+        "input_chars",
+        "input_tokens",
+        "model",
+        "ms",
+        "ok",
+        "org",
+        "output_chars",
+        "output_tokens",
+        "purpose",
+        "tries",
+      ].sort(),
+    );
+    expect(rows[0].org).toBe("Harbor Street Family Clinic (demo)");
+    expect(typeof rows[0].ms).toBe("number");
+    expect(JSON.stringify(rows).toLowerCase()).not.toContain("sore throat");
+  });
+
+  it("a price that is not a number stops the server from starting", () => {
+    const bad = startupProblems({
+      ...env,
+      demoMode: true,
+      model: { ...env.model, provider: "standin", priceInPerMillion: Number("four dollars"), priceOutPerMillion: -1 },
+    });
+    expect(bad).toEqual([
+      "MODEL_PRICE_IN_PER_MTOK is not a price. Give a number of US dollars per million tokens, or leave it empty.",
+      "MODEL_PRICE_OUT_PER_MTOK is not a price. Give a number of US dollars per million tokens, or leave it empty.",
+    ]);
   });
 });

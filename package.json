@@ -21,6 +21,7 @@
     "verify": "prettier --check . && tsc --noEmit && node scripts/check-no-word-decisions.mjs && node scripts/check-catches.mjs && vitest run",
     "create-admin": "tsx scripts/create-admin.ts",
     "eval": "tsx scripts/eval.ts",
+    "calls": "tsx scripts/calls.ts",
     "seed:large": "tsx scripts/seed-large.ts",
     "build-examples": "tsx scripts/build-examples.ts"
   },

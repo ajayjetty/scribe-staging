@@ -27,6 +27,9 @@ export const env = {
     apiKey: str("MODEL_API_KEY"),
     name: str("MODEL_NAME"),
     baseUrl: str("MODEL_BASE_URL"),
+    /** What you pay your model provider, in US dollars per million tokens. Empty: cost is recorded as unknown. */
+    priceInPerMillion: str("MODEL_PRICE_IN_PER_MTOK") === "" ? null : Number(str("MODEL_PRICE_IN_PER_MTOK")),
+    priceOutPerMillion: str("MODEL_PRICE_OUT_PER_MTOK") === "" ? null : Number(str("MODEL_PRICE_OUT_PER_MTOK")),
   },
   /** Turning a recording into a transcript. See server/transcribe/index.ts. */
   transcribe: {
@@ -57,6 +60,13 @@ export function startupProblems(e: typeof env): string[] {
     out.push("MODEL_PROVIDER is openai-compatible but MODEL_BASE_URL or MODEL_NAME is empty.");
   if (e.transcribe.provider === "openai-compatible" && (!e.transcribe.baseUrl || !e.transcribe.model))
     out.push("TRANSCRIBE_PROVIDER is openai-compatible but TRANSCRIBE_BASE_URL or TRANSCRIBE_MODEL is empty.");
+  for (const [name, v] of [
+    ["MODEL_PRICE_IN_PER_MTOK", e.model.priceInPerMillion],
+    ["MODEL_PRICE_OUT_PER_MTOK", e.model.priceOutPerMillion],
+  ] as const) {
+    if (v !== null && (!Number.isFinite(v) || v < 0))
+      out.push(`${name} is not a price. Give a number of US dollars per million tokens, or leave it empty.`);
+  }
   if (!["standin", "anthropic", "openai-compatible"].includes(e.model.provider))
     out.push(`MODEL_PROVIDER is "${e.model.provider}", which is not one of: standin, anthropic, openai-compatible.`);
   if (!["standin", "openai-compatible"].includes(e.transcribe.provider))

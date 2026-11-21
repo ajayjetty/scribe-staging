@@ -587,12 +587,12 @@ describe("starting for real use", () => {
     expect(startupProblems({ ...real, demoMode: true, sessionSecret: "" })).toEqual([]);
   });
   it("is refused when a provider is named but not fully set, or misspelled, so it never falls back to something else in silence", () => {
-    expect(startupProblems({ ...real, model: { provider: "anthropic", apiKey: "", name: "", baseUrl: "" } })).toEqual([
+    expect(startupProblems({ ...real, model: { ...real.model, provider: "anthropic", apiKey: "", name: "", baseUrl: "" } })).toEqual([
       "MODEL_PROVIDER is anthropic but MODEL_API_KEY is empty.",
     ]);
-    expect(startupProblems({ ...real, model: { provider: "openai-compatible", apiKey: "", name: "m", baseUrl: "" } })[0]).toContain(
-      "MODEL_BASE_URL or MODEL_NAME is empty",
-    );
+    expect(
+      startupProblems({ ...real, model: { ...real.model, provider: "openai-compatible", apiKey: "", name: "m", baseUrl: "" } })[0],
+    ).toContain("MODEL_BASE_URL or MODEL_NAME is empty");
     expect(
       startupProblems({ ...real, transcribe: { provider: "openai-compatible", apiKey: "", model: "", baseUrl: "http://x" } })[0],
     ).toContain("TRANSCRIBE_BASE_URL or TRANSCRIBE_MODEL is empty");

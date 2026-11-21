@@ -77,6 +77,8 @@ export interface Model {
   name: string;
   /** True when the transcript is sent to a service outside this server. */
   leavesServer: boolean;
+  /** True for the stand-in only: it calls no service, so a call costs nothing. For a real model the cost comes from the tokens it reports and the prices the operator set. */
+  free?: true;
   /** `style` changes only how lines are worded. It never loosens the rule that every line carries its source words. */
   draft(transcript: string, format: FormatRef, style?: Style): Promise<Draft>;
   /** A plain-language restating of signed note lines, for the patient's visit summary. */

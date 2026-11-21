@@ -49,7 +49,7 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 
 Scribe has been checked against the project's quality standard (84 checks, three levels). It does not yet hold the first level. Every verdict is in `quality/EVIDENCE.md`; the plan is in `QUALITY-AUDIT.md`. The checks that fail today:
 
-- **Model cost is not recorded (J2).** Size and time are.
+- **A model call's cost is unknown unless you set your prices.** Scribe ships no prices. Set `MODEL_PRICE_IN_PER_MTOK` and `MODEL_PRICE_OUT_PER_MTOK` to what you pay; without them, or when a provider does not report tokens, the cost of a call is recorded as unknown.
 - **More than one piece of code writes to the same table (A6).**
 - **A signature's fingerprint depends on the fields a typed fact has today.** If a later version adds a field to medications, vitals, problems or plan items, notes signed before it would stop verifying as intact unless the fingerprint is versioned first. The upgrade test will fail if that happens.
 - **Seven newer screens were not checked at phone width (M4):** settings, formats, model use, account, templates, people, what changed.

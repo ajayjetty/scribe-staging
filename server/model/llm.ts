@@ -78,10 +78,20 @@ export function splitByTurns(transcript: string, max: number): string[] {
 }
 
 /**
- * How many times the current call has been sent, for the call log. Kept per call (not in a shared variable),
- * so two people drafting at the same moment never see each other's count.
+ * What is known about the call being made now, for the call log: how many times it was sent, and the tokens
+ * the provider reported. Kept per call (not in a shared variable), so two people drafting at the same moment
+ * never see each other's figures. Tokens stay null when the provider does not report them.
  */
-export const callTries = new AsyncLocalStorage<{ n: number }>();
+export type CallFacts = { n: number; inputTokens: number | null; outputTokens: number | null };
+export const callTries = new AsyncLocalStorage<CallFacts>();
+
+/** A provider reports the tokens one request used. Adds up across the parts of a long visit and across a retry. */
+export function noteUsage(inputTokens: unknown, outputTokens: unknown): void {
+  const facts = callTries.getStore();
+  if (!facts) return;
+  if (typeof inputTokens === "number") facts.inputTokens = (facts.inputTokens ?? 0) + inputTokens;
+  if (typeof outputTokens === "number") facts.outputTokens = (facts.outputTokens ?? 0) + outputTokens;
+}
 
 /** One more try when an answer is unreadable. A declined request is never sent again. */
 function withRetry(ask: Ask): Ask {
@@ -167,6 +177,7 @@ export function anthropicModel(apiKey: string, modelName: string): Model {
       messages: [{ role: "user", content: user }],
       output_config: { format: zodOutputFormat(schema as any) },
     });
+    noteUsage(response.usage?.input_tokens, response.usage?.output_tokens);
     if (response.stop_reason === "refusal") throw new ModelDeclined();
     if (response.stop_reason === "max_tokens" || response.parsed_output == null) throw new ModelUnreadable();
     const fit = schema.safeParse(response.parsed_output);
@@ -216,7 +227,11 @@ export function openAiCompatibleModel(baseUrl: string, apiKey: string, modelName
       }),
     });
     if (!res.ok) throw new Error(`The model server answered ${res.status}. Nothing was drafted.`);
-    const body = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    const body = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+      usage?: { prompt_tokens?: number; completion_tokens?: number };
+    };
+    noteUsage(body.usage?.prompt_tokens, body.usage?.completion_tokens);
     const text = body.choices?.[0]?.message?.content ?? "";
     let json: unknown;
     if (body.choices?.[0] && (body.choices[0] as { finish_reason?: string }).finish_reason === "content_filter") throw new ModelDeclined();
