@@ -6,13 +6,12 @@ The standard is `QUALITY.md` in the private plan repository (84 checks, three le
 
 ## Where Scribe stands
 
-**Scribe does not hold level 1 (private build), so it holds no level.** Of the 19 level 1 checks: 6 pass, 2 do not apply (the model is given no tools and Scribe sends no messages), 2 pass partly, and 9 fail. Nothing below is hidden; each failing check is also in `KNOWN_ISSUES.md`.
+**Scribe does not hold level 1 (private build), so it holds no level.** Of the 19 level 1 checks: 7 pass, 2 do not apply (the model is given no tools and Scribe sends no messages), 2 pass partly, and 8 fail. Nothing below is hidden; each failing check is also in `KNOWN_ISSUES.md`.
 
 ## Level 1 failures, worst first, and the plan for each
 
 | Order | Check | What fails | The fix |
 |---|---|---|---|
-| 2 | **K3** nothing deletes a user's rows | A redraft deletes the old draft; removing a note line or a typed fact deletes it; redrafting a section deletes its lines; recordings past their keep time are deleted | Removal becomes a mark (`removed_at`, `removed_by`) and a redraft marks the old draft as set aside. Recording removal stays a real delete on a reviewed list: the organisation chose that rule and each run is in the audit trail |
 | 3 | **B5** nothing fails quietly | A model line naming an unknown section is filed in the first section with no notice; a value longer than a PDF field's limit is cut; the home-screen worker's failure is swallowed; 32 `catch` sites have no reviewed list | Surface each to the person; write the reviewed list of every `catch` and check it in CI |
 | 4 | **J1** audit log has old and new values | The audit trail says who did what to which record and when, not what the value was before and after, or which request | Add old value, new value and a request id to every change row |
 | 5 | **J4** limits warn, never cut | PDF field length and the word-list hint are cut without notice; no written list of limits | Remove the cuts or tell the person; write the list of every limit |
@@ -30,7 +29,8 @@ After level 1: the level 2 checks that fail or were not run are listed in `quali
 
 | Check | What was wrong | Fix | Proof |
 |---|---|---|---|
-| **A4** no word matching decides meaning | The stand-in sorted transcript sentences into sections by cue words, read spoken headings in dictation, and suggested codes by matching terms. Code decided who the clinician was from the words of a speaker label. An evaluation "baseline" was built on those rules | The stand-in replays recorded answers only and refuses everything else. Which speaker is the clinician is a stored choice a person makes. The keyword baseline is deleted. `scripts/check-no-word-decisions.mjs` lists all 309 patterns and word tests in 27 files; each file is on a reviewed list saying why its patterns are format only, and a changed count fails the build | `npm run check:words` in `verify` and in CI; `tests/notes.test.ts` ("the stand-in drafts only what was recorded"), `tests/provenance.test.ts` ("who the clinician is is a stored choice"), `tests/eval.test.ts`; `git grep -c -E 'sortByRules|sortDictation'` prints nothing |
+| **A4** no word matching decides meaning | The stand-in sorted transcript sentences into sections by cue words, read spoken headings in dictation, and suggested codes by matching terms. Code decided who the clinician was from the words of a speaker label. An evaluation "baseline" was built on those rules | The stand-in replays recorded answers only and refuses everything else. Which speaker is the clinician is a stored choice a person makes. The keyword baseline is deleted. `scripts/check-no-word-decisions.mjs` lists all 309 patterns and word tests in 27 files; each file is on a reviewed list saying why its patterns are format only, and a changed count fails the build | `npm run check:words` in `verify` and in CI; `tests/notes.test.ts` ("the stand-in drafts only what was recorded"), `tests/provenance.test.ts` ("who the clinician is is a stored choice"), `tests/eval.test.ts`; `git grep -c -E 'sortByRules|sortDictation' -- server scripts tests eval` prints nothing |
+| **K3** nothing deletes a user's rows | Drafting again deleted the old draft; removing a note line or a typed fact deleted it; drafting a section again deleted its lines | Removal is a mark with who and when, and each removed line or fact can be put back from the draft. Drafting again keeps the same note and marks its earlier lines. The role the app works as has lost the right to delete on every table. The one delete left is the recording rule an organisation chooses, on a reviewed list | `tests/quality.test.ts`, "nothing deletes a user's rows (K3)" (three tests, including the database grants and a scan of the code); `quality/deletes.md` |
 
 ## Fixed before the standard arrived
 

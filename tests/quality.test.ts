@@ -12,7 +12,22 @@ import { getModel, setModel } from "../server/model";
 import { llmModel } from "../server/model/llm";
 import { standinModel } from "../server/model/standin";
 import { ModelUnreadable, type Draft } from "../server/model/types";
-import { exportNote, getNote, getVisit, signNote, storeDraft, type User } from "../server/notes";
+import {
+  addFact,
+  addItem,
+  changesOf,
+  exportNote,
+  getNote,
+  getVisit,
+  removedFrom,
+  removeFact,
+  removeItem,
+  replaceSection,
+  restore,
+  signNote,
+  storeDraft,
+  type User,
+} from "../server/notes";
 import { approveDocument, createDocument, exportDocument, loadContext } from "../server/paperwork";
 
 let w: World, server: Server, base: string, doc: User, staff: User;
@@ -239,6 +254,94 @@ describe("leaving demo mode", () => {
     expect((await signIn("admin@harbor.demo", "their-own-long-password")).ok).toBe(true);
     expect(await lockDemoSignIns(w.db)).toBe(0);
     expect((await w.db.q("SELECT count(*)::int AS n FROM notes WHERE signed_by IS NOT NULL"))[0].n).toBeGreaterThan(0); // what they signed stays
+  });
+});
+
+describe("nothing deletes a user's rows (K3)", () => {
+  it("removing a line or a typed fact marks it with who and when; it leaves the note, can be put back, and is still in the database", async () => {
+    const vid = await visitId(w, w.orgB, "Asthma");
+    const who = await w.user(w.orgB, "clinician");
+    const visit = await within(w, w.orgB, (q) => getVisit(q, vid));
+    const draft = await getModel().draft(visit.transcript, "soap");
+    const { noteId } = await within(w, w.orgB, (q) => storeDraft(q, who, visit, "soap", draft, "test"));
+    const before = await within(w, w.orgB, (q) => getNote(q, noteId));
+    const line = before.items[0],
+      med = before.facts.medication[0];
+    await within(w, w.orgB, (q) => removeItem(q, who, line.id));
+    await within(w, w.orgB, (q) => removeFact(q, who, "medication", med.id));
+    const after = await within(w, w.orgB, (q) => getNote(q, noteId));
+    expect(after.items.map((i) => i.id)).not.toContain(line.id);
+    expect(after.facts.medication.map((m) => m.id)).not.toContain(med.id);
+    const kept = (await w.db.q("SELECT text, removed_by, removed_at IS NOT NULL AS marked FROM note_items WHERE id = $1", [line.id]))[0];
+    expect(kept).toEqual({ text: line.text, removed_by: who.id, marked: true });
+    const removed = await within(w, w.orgB, (q) => removedFrom(q, noteId));
+    expect(removed.map((r) => [r.what, r.id, r.by])).toEqual([
+      ["item", line.id, who.name],
+      ["medication", med.id, who.name],
+    ]);
+    expect(
+      changesOf(after)
+        .filter((c) => c.kind === "removed")
+        .map((c) => c.before),
+    ).toEqual([line.text]);
+    await within(w, w.orgB, (q) => restore(q, who, "item", line.id));
+    await within(w, w.orgB, (q) => restore(q, who, "medication", med.id));
+    const back = await within(w, w.orgB, (q) => getNote(q, noteId));
+    expect(back.items.map((i) => i.id)).toContain(line.id);
+    expect(back.facts.medication).toHaveLength(before.facts.medication.length);
+    expect(await within(w, w.orgB, (q) => removedFrom(q, noteId))).toEqual([]);
+  });
+
+  it("drafting again and drafting one section again keep every earlier line, marked as removed, on the same note", async () => {
+    const vid = await visitId(w, w.orgB, "Asthma");
+    const who = await w.user(w.orgB, "clinician");
+    const visit = await within(w, w.orgB, (q) => getVisit(q, vid));
+    const soap = await getModel().draft(visit.transcript, "soap"),
+      progress = await getModel().draft(visit.transcript, "progress");
+    const first = await within(w, w.orgB, (q) => storeDraft(q, who, visit, "soap", soap, "test"));
+    await within(w, w.orgB, (q) => addItem(q, who, first.noteId, "plan", "A line the clinician typed before drafting again."));
+    await within(w, w.orgB, (q) => addFact(q, who, first.noteId, "problem", { description: "A problem the clinician typed." }));
+    const rowsBefore = (await w.db.q("SELECT count(*)::int AS n FROM note_items WHERE note_id = $1", [first.noteId]))[0].n;
+    const second = await within(w, w.orgB, (q) => storeDraft(q, who, visit, "progress", progress, "test"));
+    expect(second.noteId).toBe(first.noteId); // the same note, not a new row and not a deleted one
+    expect((await w.db.q("SELECT count(*)::int AS n FROM notes WHERE visit_id = $1", [vid]))[0].n).toBe(1);
+    const full = await within(w, w.orgB, (q) => getNote(q, first.noteId));
+    expect(full.note.format).toBe("progress");
+    expect(full.items).toHaveLength(9);
+    expect((await w.db.q("SELECT count(*)::int AS n FROM note_items WHERE note_id = $1", [first.noteId]))[0].n).toBe(rowsBefore + 9);
+    expect(
+      (await within(w, w.orgB, (q) => removedFrom(q, first.noteId))).some(
+        (r) => r.says === "A line the clinician typed before drafting again.",
+      ),
+    ).toBe(true);
+    const planBefore = full.items.filter((i) => i.section === "plan").map((i) => i.id);
+    await within(w, w.orgB, (q) => replaceSection(q, who, first.noteId, "plan", progress));
+    const marked = await w.db.q("SELECT id FROM note_items WHERE id = ANY($1::int[]) AND removed_at IS NOT NULL", [planBefore]);
+    expect(marked).toHaveLength(planBefore.length);
+    // A removed line does not block or count at signing: the note signs on what is still in it.
+    await within(w, w.orgB, (q) => signNote(q, who, first.noteId, true));
+    await expect(within(w, w.orgB, (q) => restore(q, who, "item", planBefore[0]))).rejects.toThrow(/signed note cannot be changed/);
+  });
+
+  it("the role the app works as cannot delete from any table, and the only delete left in the code is the recording rule an organisation chose", async () => {
+    const tables = (await w.db.q("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")).map((r) => r.tablename);
+    const can = await w.db.q(
+      "SELECT table_name FROM information_schema.role_table_grants WHERE grantee = 'scribe_app' AND privilege_type = 'DELETE'",
+    );
+    expect(tables.length).toBeGreaterThan(15);
+    expect(can).toEqual([]);
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const f of readdirSync(dir)) {
+        const p = join(dir, f);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (p.endsWith(".ts")) files.push(p);
+      }
+    };
+    walk("server");
+    walk("scripts");
+    const deleting = files.filter((f) => /\bDELETE\s+FROM\b|\bTRUNCATE\b|\bDROP\s+TABLE\b/i.test(readFileSync(f, "utf8"))).sort();
+    expect(deleting).toEqual(["server/recordings.ts"]);
   });
 });
 

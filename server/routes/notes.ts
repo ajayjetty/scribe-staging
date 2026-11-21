@@ -21,6 +21,9 @@ import {
   signNote,
   storeDraft,
   type FactKind,
+  REMOVABLE,
+  restore,
+  type Removable,
 } from "../notes";
 import { logged } from "../modelCalls";
 import * as pages from "../views/pages";
@@ -108,6 +111,11 @@ export function register(c: Routes): void {
   });
   post("/facts/:kind/:id/remove", async (req, res) => {
     await backToNote(req, res, await walled(req, (q, u) => removeFact(q, u, factKind(req.params.kind), id(req.params.id))));
+  });
+  post("/restore/:what/:id", async (req, res) => {
+    const what = req.params.what as Removable;
+    if (!Object.hasOwn(REMOVABLE, what)) throw new NotFound("Not found.");
+    await backToNote(req, res, await walled(req, (q, u) => restore(q, u, what, id(req.params.id))), "Put back.");
   });
   post("/notes/:id/sign", async (req, res) => {
     const nid = id(req.params.id);

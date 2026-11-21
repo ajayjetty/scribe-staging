@@ -21,7 +21,7 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 - **A Word letter as PDF is plain.** It can be downloaded as a PDF of its text, without the letterhead or layout of the Word file. Letters outside the Western alphabet are written as "?" in that PDF. The Word file itself is always complete.
 - **New default templates reach new organisations only.** An organisation made before the five extra document kinds were added keeps its first three templates until an admin uploads more.
 - **Password reset.** A person can change their own password, which signs them out everywhere else. A forgotten password still needs an admin to remove the person and add them again. There is no second sign-in factor and no single sign-on.
-- **Removing a patient or a visit.** Details can be edited (a visit's until its note is signed), but nothing can be removed.
+- **A patient or a visit cannot be removed.** Details can be edited (a visit's until its note is signed). Removing a line or a typed fact from a draft marks it and it can be put back; nothing is deleted.
 - **CPT codes.** Not included: the code set is owned by the American Medical Association and needs a licence. Code suggestions use a short starter list of ICD-10-CM codes (`server/codes/icd10Starter.ts`), not the full set. Check every code against the current official release.
 - **Uploaded Word templates must use square brackets** for blanks. Blanks written as underscores or in other marks are not found.
 - **PDF forms: text fields only.** A fillable PDF's text fields are filled; tick boxes, choices and signatures are left for a person, and the page lists them. A scanned or flat PDF with no fields cannot be filled. The on-screen preview of a PDF form is a list of its fields, not the page.
@@ -47,7 +47,6 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 
 Scribe has been checked against the project's quality standard (84 checks, three levels). It does not yet hold the first level. Every verdict is in `quality/EVIDENCE.md`; the plan is in `QUALITY-AUDIT.md`. The checks that fail today:
 
-- **Removing something deletes it (K3).** A redrafted draft, a removed note line and a removed typed fact are deleted, not marked. A signed note is never affected. What to do: nothing; know that a removed draft line cannot be brought back.
 - **Some things fail quietly (B5).** A model line that names a section the format does not have is filed in the first section without saying so. A value longer than a PDF form field allows is cut. What to do: read drafts and filled PDF forms with that in mind.
 - **The audit trail does not keep old and new values (J1).** It records who changed which record and when, not what the value was before and after.
 - **Model cost is not recorded (J2).** Size and time are.

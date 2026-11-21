@@ -6,7 +6,7 @@ import { suggestionsOf } from "../codes";
 import { extractText, MAX_FILE_MB } from "../engine/readFile";
 import { insertSql, NotValid, parseKind } from "../kinds";
 import { renameSpeakers, speakersOf } from "../speakers";
-import { editVisit, getNote, getVisit, NotFound, notesOfVisit } from "../notes";
+import { editVisit, getNote, getVisit, NotFound, notesOfVisit, removedFrom } from "../notes";
 import { documentsCalledFor, TEMPLATE_KIND_LABEL } from "../paperwork";
 import { DEMO_RECORDING_KEYS } from "../demo/recordings";
 import { getTranscriber, inTurn, isAudio, transcriptionsWaiting } from "../transcribe";
@@ -280,6 +280,7 @@ export function register(c: Routes): void {
         clinicians: await q("SELECT id, name FROM users WHERE role = 'clinician' AND removed_at IS NULL ORDER BY name"),
         customFormats: await q("SELECT id, label FROM note_formats WHERE removed_at IS NULL ORDER BY label"),
         hasRecording: (await q("SELECT 1 FROM recordings WHERE visit_id = $1 LIMIT 1", [vid])).length > 0,
+        removed: full && full.note.status === "draft" ? await removedFrom(q, full.note.id) : [],
         calledFor:
           full && full.note.status === "signed"
             ? documentsCalledFor(full).map((c) => ({ label: TEMPLATE_KIND_LABEL[c.kind], why: c.why }))

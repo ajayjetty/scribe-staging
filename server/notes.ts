@@ -73,16 +73,32 @@ export async function storeDraft(
   modelName: string,
   custom?: FormatDef,
 ): Promise<{ noteId: number; leftOut: number; untraced: number }> {
-  await q("DELETE FROM notes WHERE visit_id = $1 AND status = 'draft'", [visit.id]);
-  const last = await one(q, "SELECT coalesce(max(version), 0) AS v FROM notes WHERE visit_id = $1", [visit.id]);
   const def = custom ?? FORMATS[format as NoteFormat];
   if (!def) throw new NotValid("Pick a note format.");
-  const note = (
-    await q(
-      "INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1, $2, $3, ($4::text)::jsonb, $5, $6) RETURNING id",
-      [actor.orgId, visit.id, format, custom ? JSON.stringify(custom) : null, Number(last!.v) + 1, modelName],
-    )
-  )[0];
+  // Drafting again never deletes anything. The visit's open draft is kept as the same note; the lines and facts
+  // it had are marked as removed (who, when), and the new ones are added beside them.
+  const open = await one(q, "SELECT id FROM notes WHERE visit_id = $1 AND status = 'draft'", [visit.id]);
+  let note: Row;
+  if (open) {
+    for (const table of ["note_items", ...FACT_KINDS.map((k) => KINDS[k].table)]) {
+      await q(`UPDATE ${table} SET removed_at = now(), removed_by = $1 WHERE note_id = $2 AND removed_at IS NULL`, [actor.id, open.id]);
+    }
+    await q("UPDATE notes SET format = $1, format_def = ($2::text)::jsonb, drafted_by = $3 WHERE id = $4", [
+      format,
+      custom ? JSON.stringify(custom) : null,
+      modelName,
+      open.id,
+    ]);
+    note = open;
+  } else {
+    const last = await one(q, "SELECT coalesce(max(version), 0) AS v FROM notes WHERE visit_id = $1", [visit.id]);
+    note = (
+      await q(
+        "INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1, $2, $3, ($4::text)::jsonb, $5, $6) RETURNING id",
+        [actor.orgId, visit.id, format, custom ? JSON.stringify(custom) : null, Number(last!.v) + 1, modelName],
+      )
+    )[0];
+  }
   const transcript: string = visit.transcript;
   const fallback = def.sections[0].key;
   let untraced = 0,
@@ -154,13 +170,13 @@ export async function getNote(q: Q, noteId: number): Promise<FullNote> {
   if (!note) throw new NotFound("That note was not found.");
   const items = await q(
     `SELECT i.*, i.edited_at::text AS edited_at, u.name AS edited_by_name FROM note_items i LEFT JOIN users u ON u.id = i.edited_by
-    WHERE i.note_id = $1 ORDER BY i.position, i.id`,
+    WHERE i.note_id = $1 AND i.removed_at IS NULL ORDER BY i.position, i.id`,
     [noteId],
   );
   const facts = {} as Record<FactKind, Row[]>;
   let untraced = items.filter((i) => i.source === "untraced").length;
   for (const kind of FACT_KINDS) {
-    facts[kind] = await q(`SELECT * FROM ${KINDS[kind].table} WHERE note_id = $1 ORDER BY id`, [noteId]);
+    facts[kind] = await q(`SELECT * FROM ${KINDS[kind].table} WHERE note_id = $1 AND removed_at IS NULL ORDER BY id`, [noteId]);
     untraced += facts[kind].filter((f) => f.source === "untraced").length;
   }
   const full: FullNote = { note, items, facts, untraced, intact: true };
@@ -222,7 +238,7 @@ export async function removeItem(q: Q, user: User, itemId: number): Promise<numb
   const item = await one(q, "SELECT note_id FROM note_items WHERE id = $1", [itemId]);
   if (!item) throw new NotFound("That line was not found.");
   await draftNote(q, item.note_id);
-  await q("DELETE FROM note_items WHERE id = $1", [itemId]);
+  await q("UPDATE note_items SET removed_at = now(), removed_by = $1 WHERE id = $2 AND removed_at IS NULL", [user.id, itemId]);
   await audit(q, user, "edit_note", { kind: "note", id: item.note_id }, "line removed");
   return item.note_id;
 }
@@ -292,7 +308,7 @@ export async function removeFact(q: Q, user: User, kind: FactKind, id: number): 
   const row = await one(q, `SELECT note_id FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
   if (!row) throw new NotFound("That entry was not found.");
   await draftNote(q, row.note_id);
-  await q(`DELETE FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
+  await q(`UPDATE ${KINDS[kind].table} SET removed_at = now(), removed_by = $1 WHERE id = $2 AND removed_at IS NULL`, [user.id, id]);
   await audit(q, user, "edit_note", { kind: "note", id: row.note_id }, `${KINDS[kind].label.toLowerCase()} removed`);
   return row.note_id;
 }
@@ -312,7 +328,11 @@ export async function replaceSection(
   const note = await draftNote(q, noteId);
   if (!sectionOf(formatOf(note), section)) throw new NotValid("That section is not part of this note format.");
   const visit = await getVisit(q, note.visit_id);
-  await q("DELETE FROM note_items WHERE note_id = $1 AND section = $2", [noteId, section]);
+  await q("UPDATE note_items SET removed_at = now(), removed_by = $1 WHERE note_id = $2 AND section = $3 AND removed_at IS NULL", [
+    user.id,
+    noteId,
+    section,
+  ]);
   let position = Number((await one(q, "SELECT coalesce(max(position), -1) + 1 AS p FROM note_items WHERE note_id = $1", [noteId]))!.p),
     lines = 0,
     untraced = 0;
@@ -430,7 +450,7 @@ export async function amendNote(q: Q, user: User, noteId: number): Promise<numbe
   // The correction starts from the signed lines, so "what changed" for it means: changed since the signed version.
   await q(
     `INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, drafted_text)
-    SELECT org_id, $1, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, text FROM note_items WHERE note_id = $2 ORDER BY position, id`,
+    SELECT org_id, $1, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, text FROM note_items WHERE note_id = $2 AND removed_at IS NULL ORDER BY position, id`,
     [next.id, noteId],
   );
   await q("UPDATE notes SET draft_snapshot = ($1::text)::jsonb WHERE id = $2", [
@@ -440,7 +460,7 @@ export async function amendNote(q: Q, user: User, noteId: number): Promise<numbe
   for (const kind of FACT_KINDS) {
     const cols = [...Object.values(KINDS[kind].fields).map((f) => f.column), "as_said", "source", "source_start", "source_end"].join(", ");
     await q(
-      `INSERT INTO ${KINDS[kind].table} (org_id, note_id, ${cols}) SELECT org_id, $1, ${cols} FROM ${KINDS[kind].table} WHERE note_id = $2 ORDER BY id`,
+      `INSERT INTO ${KINDS[kind].table} (org_id, note_id, ${cols}) SELECT org_id, $1, ${cols} FROM ${KINDS[kind].table} WHERE note_id = $2 AND removed_at IS NULL ORDER BY id`,
       [next.id, noteId],
     );
   }
@@ -515,4 +535,55 @@ export async function exportNote(q: Q, user: User, noteId: number): Promise<{ fi
     fileName: `note-${visit.record_number}-${visit.visit_date}-v${full.note.version}.docx`.replace(/[^A-Za-z0-9.-]+/g, "-").toLowerCase(),
     docx: makeDocx(paras),
   };
+}
+
+export const REMOVABLE = {
+  item: "note_items",
+  medication: "medications",
+  vital: "vitals",
+  problem: "problems",
+  planItem: "plan_items",
+} as const;
+export type Removable = keyof typeof REMOVABLE;
+
+/** What was removed from a draft and can be put back: lines and typed facts, newest first, with who removed each. */
+export async function removedFrom(
+  q: Q,
+  noteId: number,
+): Promise<Array<{ what: Removable; id: number; says: string; by: string | null; at: string }>> {
+  const out: Array<{ what: Removable; id: number; says: string; by: string | null; at: string }> = [];
+  const lines = await q(
+    "SELECT i.id, i.text, u.name AS by, i.removed_at::text AS at FROM note_items i LEFT JOIN users u ON u.id = i.removed_by WHERE i.note_id = $1 AND i.removed_at IS NOT NULL ORDER BY i.removed_at DESC, i.id DESC",
+    [noteId],
+  );
+  for (const r of lines) out.push({ what: "item", id: r.id, says: r.text, by: r.by, at: r.at });
+  for (const kind of FACT_KINDS) {
+    const rows = await q(
+      `SELECT f.*, u.name AS removed_by_name, f.removed_at::text AS removed_at FROM ${KINDS[kind].table} f LEFT JOIN users u ON u.id = f.removed_by WHERE f.note_id = $1 AND f.removed_at IS NOT NULL ORDER BY f.removed_at DESC, f.id DESC`,
+      [noteId],
+    );
+    for (const r of rows) out.push({ what: kind, id: r.id, says: sayFactLine[kind](r), by: r.removed_by_name, at: r.removed_at });
+  }
+  return out;
+}
+
+/** Put a removed line or typed fact back into its draft. */
+export async function restore(q: Q, user: User, what: Removable, id: number): Promise<number> {
+  mayEdit(user);
+  const table = REMOVABLE[what];
+  if (!table) throw new NotFound("Not found.");
+  const row = await one(q, `SELECT note_id, removed_at FROM ${table} WHERE id = $1`, [id]);
+  if (!row) throw new NotFound("That entry was not found.");
+  await draftNote(q, row.note_id);
+  if (row.removed_at) {
+    await q(`UPDATE ${table} SET removed_at = NULL, removed_by = NULL WHERE id = $1`, [id]);
+    await audit(
+      q,
+      user,
+      "edit_note",
+      { kind: "note", id: row.note_id },
+      `${what === "item" ? "line" : KINDS[what].label.toLowerCase()} put back`,
+    );
+  }
+  return row.note_id;
 }

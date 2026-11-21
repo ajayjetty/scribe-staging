@@ -126,6 +126,7 @@ const sayFact: Record<FactKind, (r: Row) => string> = {
 };
 
 export function visitPage(a: {
+  removed: Array<{ what: string; id: number; says: string; by: string | null; at: string }>;
   calledFor: Array<{ label: string; why: string }>;
   hasRecording: boolean;
   customFormats: Row[];
@@ -205,6 +206,11 @@ export function visitPage(a: {
       ? `<div class="card"><h2 style="margin-top:0">Said by the clinician and not used in the note</h2><p class="muted">For you to glance over before signing. Nothing here was added to the note. Click one to see it in the transcript.</p>
       ${unused.map((u) => `<div class="item" data-start="${u.start}" data-end="${u.end}" style="cursor:pointer">${esc(u.text)}</div>`).join("")}</div>`
       : "";
+    const removedBox =
+      editable && a.removed.length
+        ? `<details style="margin-top:14px"><summary>Removed from this draft (${a.removed.length}). Nothing is deleted: each can be put back.</summary>
+      ${a.removed.map((r) => `<div class="item"><div class="row"><span style="text-decoration:line-through">${esc(r.says)}</span><form class="inline" method="post" action="/restore/${esc(r.what)}/${r.id}">${csrfField(csrf)}<button class="small quiet">Put back</button></form></div><div class="src">removed ${r.by ? `by ${esc(r.by)} ` : ""}${esc(when(r.at))}</div></div>`).join("")}</details>`
+        : "";
     const signBox = draft
       ? isClinician
         ? `<div class="signbox"><h2 style="margin-top:0">Sign</h2>
@@ -224,7 +230,7 @@ export function visitPage(a: {
         : "";
 
     noteHtml = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(f.label)} note <span class="muted">version ${full.note.version}</span> ${tag(full.note.status)}</h2>${draftForm}</div>
-      <p class="muted">Drafted by: ${esc(full.note.drafted_by)}. Click a line to see its words in the transcript.${draft ? ` <a href="/notes/${full.note.id}/changes">What you have changed so far</a>` : ""}</p>${signed}${sections}<h2>Typed facts</h2>${facts}</div>${unusedBox}${signBox}`;
+      <p class="muted">Drafted by: ${esc(full.note.drafted_by)}. Click a line to see its words in the transcript.${draft ? ` <a href="/notes/${full.note.id}/changes">What you have changed so far</a>` : ""}</p>${signed}${sections}<h2>Typed facts</h2>${facts}${removedBox}</div>${unusedBox}${signBox}`;
   }
 
   const versions =

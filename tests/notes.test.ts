@@ -155,7 +155,7 @@ describe("signing", () => {
       await expect(
         within(w, w.orgA, (q) => q(sql)),
         sql,
-      ).rejects.toThrow(/signed note cannot be (changed|removed)/);
+      ).rejects.toThrow(/signed note cannot be (changed|removed)|permission denied/); // a delete is stopped earlier still: the app's role may not delete at all
       await expect(w.db.q(sql), `as the app's own login: ${sql}`).rejects.toThrow(/signed note cannot be (changed|removed)/);
     }
     expect((await within(w, w.orgA, (q) => getNote(q, id))).items[0].text).toBe(item.text);

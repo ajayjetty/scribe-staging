@@ -9,8 +9,8 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 | A1 | 2 | FAIL | No `ARCHITECTURE.md`. `DESIGN.md` and the README path table cover part of it; no check that the paths exist |
 | A2 | 1 | FAIL | No boundary check. Intended boundaries (engine imports nothing of the app; views never touch the database; only routes import express) are habit, not a test |
 | A3 | 2 | NOT RUN | `npx knip` not run. Unused locals are a compile error (`noUnusedLocals`), unused exports are not checked |
-| A4 | 1 | PASS | 2026-11-21, fixed in the commit that follows `b8cb819`. `node scripts/check-no-word-decisions.mjs` prints `check-no-word-decisions: 27 files with patterns, 309 patterns, all on the reviewed list as format only`, exit 0; runs in `npm run verify` and CI. The stand-in's word rules are gone: `git grep -c -E 'sortByRules\|sortDictation'` prints nothing. Limit of this check: the list is reviewed per file with an exact count, not per pattern, and browser scripts kept as text are not parsed |
-| A5 | 1 | PARTLY | Checked for the replacements made under this rule: `git grep -c lastTries` and `git grep -c -E 'sortByRules\|sortDictation'` both print nothing. Not a standing check |
+| A4 | 1 | PASS | 2026-11-21, fixed in the commit that follows `b8cb819`. `node scripts/check-no-word-decisions.mjs` prints `check-no-word-decisions: 27 files with patterns, 309 patterns, all on the reviewed list as format only`, exit 0; runs in `npm run verify` and CI. The stand-in's word rules are gone: `git grep -c -E 'sortByRules\|sortDictation' -- server scripts tests eval` prints nothing. Limit of this check: the list is reviewed per file with an exact count, not per pattern, and browser scripts kept as text are not parsed |
+| A5 | 1 | PARTLY | Checked for the replacements made under this rule: `git grep -c lastTries -- server scripts tests eval` and `git grep -c -E 'sortByRules\|sortDictation'` both print nothing. Not a standing check |
 | A6 | 1 | FAIL | Several write paths per table. `INSERT INTO form_templates` is in 4 files (`server/paperwork.ts`, `server/demo/seed.ts`, `server/demo/seedLarge.ts`, `scripts/create-admin.ts`); users, visits, patients, orgs, documents, recordings and audit_events are each written from 2 or more files. The model is called from one helper (`logged` in `server/modelCalls.ts`) in the app, and directly in two scripts. No build check |
 | A7 | 2 | PASS (part) | `grep -rn 'process.env' server | cut -d: -f1 | sort | uniq -c` prints `2 server/env.ts`: one settings file. Logs go to standard output. State on disk: only the in-process demo database (`./data`), not used with `DATABASE_URL`. The "starts with only that list set" half is covered by CI job `compose` |
 | A8 | 3 | PASS | `git ls-files '*.ts' | xargs wc -l | sort -rn | head -6`: 929 `server/engine/docx.ts`, 671 `server/paperwork.ts`, 518 `server/notes.ts`, 493 `server/views/pages.ts`, 473 `server/demo/visits.ts`. None over 1,500 |
@@ -73,7 +73,7 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 | J6 | 3 | NOT DONE | No trace export |
 | K1 | 1 | FAIL | Migrations run forward in order and keep data, but one renames a column (`011`: `docx` to `file_bytes`), and no CI job migrates an older database up and reads it. There is no previous release yet |
 | K2 | 2 | NOT DONE | No `UPGRADING.md` |
-| K3 | 1 | FAIL | `git grep -n -i -E 'delete from|\.delete\(' -- server scripts` shows real deletes of user rows: a draft note on redraft (`server/notes.ts:76`), a removed note line (`:225`), a removed typed fact (`:295`), a section's lines on redraft (`:315`), and recordings past their keep time (`server/recordings.ts:11`). No reviewed list |
+| K3 | 1 | PASS | 2026-11-21. `git grep -n -i -E 'delete from\|\.delete\(' -- server scripts` prints 5 lines: `server/recordings.ts` (the organisation's own keep-for-N-days rule), three in-memory map entries in `server/engine/loginLimit.ts`, one browser cache in `server/views/layout.ts`. Each is on the reviewed list `quality/deletes.md`. The role the app works as has no DELETE right on any table (migration `014`); `tests/quality.test.ts` "nothing deletes a user's rows (K3)" checks the grants, scans the code, and shows a removed line is kept and can be put back |
 | K4 | 3 | NOT DONE | No restore drill |
 | K5 | 2 | NOT APPLICABLE YET | No release |
 | L1 | 2 | PARTLY | A claims table is in `QUALITY-AUDIT.md`; no `quality/CLAIMS.md` and no check that every README bullet has a row |
@@ -93,4 +93,4 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 
 ## Where that leaves Scribe
 
-Level 1 (private build) needs 19 checks. Today: 6 pass, 2 do not apply (with reasons), 2 partly, 9 fail. **Scribe does not hold level 1.** It holds no level, and must not be described as holding one.
+Level 1 (private build) needs 19 checks. Today: 7 pass, 2 do not apply (with reasons), 2 partly, 8 fail. **Scribe does not hold level 1.** It holds no level, and must not be described as holding one.

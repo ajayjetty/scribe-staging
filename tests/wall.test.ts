@@ -53,7 +53,9 @@ describe("the wall", () => {
     const theirs = (await w.db.q("SELECT id FROM visits WHERE org_id = $1", [w.orgB]))[0].id;
     expect(await within(w, w.orgA, (q) => q("SELECT id FROM visits WHERE id = $1", [theirs]))).toHaveLength(0);
     expect(await within(w, w.orgA, (q) => q("UPDATE visits SET reason = 'changed' WHERE id = $1 RETURNING id", [theirs]))).toHaveLength(0);
-    expect(await within(w, w.orgA, (q) => q("DELETE FROM patients WHERE org_id = $1 RETURNING id", [w.orgB]))).toHaveLength(0);
+    await expect(within(w, w.orgA, (q) => q("DELETE FROM patients WHERE org_id = $1 RETURNING id", [w.orgB]))).rejects.toThrow(
+      /permission denied/,
+    );
     expect((await w.db.q("SELECT reason FROM visits WHERE id = $1", [theirs]))[0].reason).not.toBe("changed");
   });
 
