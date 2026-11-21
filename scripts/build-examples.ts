@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { migrate, openPglite } from "../server/db";
 import { seedDemo } from "../server/demo/seed";
 import { catalog, codeSourceLines, storeSuggestions, suggestionsOf } from "../server/codes";
-import { FORMATS, type NoteFormat } from "../server/kinds";
+import { FORMATS, sectionOf, type NoteFormat } from "../server/kinds";
 import { standinModel } from "../server/model/standin";
 import { getNote, getVisit, signNote, storeDraft, type FullNote, type User } from "../server/notes";
 import { approveDocument, createDocument, getDocument, loadContext, plainSourceLines } from "../server/paperwork";
@@ -77,6 +77,15 @@ export async function buildExamples(): Promise<Record<string, string>> {
   out["prior-authorization-letter.md"] = await letter(knee, "prior_authorization_letter", "prior-authorization letter", "Made from the same signed note. The clinician said an MRI would need prior authorization from the insurer; that sentence is where the requested service comes from.");
   out["patient-visit-summary.md"] = await letter(chronic, "patient_summary", "visit summary for the patient", "Made from the signed note of a made-up diabetes and blood pressure follow up. In stand-in mode the summary lines are the note's own lines. With a real model they are rewritten in plain words, and each rewritten sentence must point at words of the signed note or the blank is marked and blocks approval.");
   out["billing-code-suggestions.md"] = `# Example: suggested billing codes\n\n${MADE_UP}\n\nThese are suggestions only, from a short starter list of ICD-10-CM codes. A person who is qualified to code accepts or rejects each one. A suggestion is kept only when its code is in the list and its words really are in the signed note's assessment.\n\n## Diabetes and blood pressure follow up\n\n${await codes(chronic)}\n\n## Right knee pain\n\n${await codes(knee)}\n\n## Sore throat\n\n${await codes(throat)}\n`;
+  // One made-up visit in each specialty format: the same lines, placed in that format's sections.
+  const SPECIALTY: Array<[NoteFormat, string]> = [["primary_care", "Diabetes"], ["behavioral_health", "Sore throat"], ["orthopedics", "knee"], ["pediatrics", "Sore throat"], ["physical_therapy", "knee"]];
+  let formats = `# Example: specialty note formats\n\n${MADE_UP}\n\nEach format has its own section names. The demo conversations are general visits, so some pairings below only show the layout: a sore-throat visit is not a behavioural health session. A format changes where lines are placed and what the sections are called. It never changes the rule that every line shows its source.\n`;
+  for (const [format, reason] of SPECIALTY) {
+    const visit = await inOrg(db, org, async (q) => getVisit(q, (await q("SELECT id FROM visits WHERE reason ILIKE $1", [`%${reason}%`]))[0].id));
+    const draft = await model.draft(visit.transcript, format);
+    formats += `\n## ${FORMATS[format].label}\n\nFrom the made-up visit: ${visit.reason}.\n\n${FORMATS[format].sections.map((s) => `**${s.label}**\n\n${draft.items.filter((i) => sectionOf(format, i.section)?.key === s.key).map((i) => `- ${i.text}`).join("\n")}`).join("\n\n")}\n`;
+  }
+  out["note-formats.md"] = formats;
   await db.close();
   return out;
 }

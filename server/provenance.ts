@@ -34,3 +34,30 @@ export function locate(quote: string | null | undefined, source: string): Span |
   if (i < 0) return null;
   return { start: s.at[i], end: s.at[i + n.text.length - 1] + 1 };
 }
+
+const CLINICIAN_LINE = /^(clinician|doctor|dr\.?(\s+\w+)?|provider|nurse|physician|therapist)\s*:/i;
+
+/**
+ * WHAT THE NOTE LEFT OUT. The clinician's own statements in the transcript that no line or fact of the
+ * note points at. Shown to the clinician before signing as a list to glance over, never added to the note.
+ * Questions and very short remarks are skipped. Only works when the transcript labels its speakers.
+ */
+export function unusedClinicianSentences(transcript: string, used: Span[]): Array<Span & { text: string }> {
+  const out: Array<Span & { text: string }> = [];
+  let at = 0;
+  for (const line of transcript.split("\n")) {
+    const label = line.match(CLINICIAN_LINE);
+    if (label) {
+      const body = line.slice(label[0].length);
+      for (const m of body.matchAll(/[^.!?]+[.!?]+|[^.!?]+$/g)) {
+        const text = m[0].trim();
+        if (text.endsWith("?") || text.split(/\s+/).length < 4) continue;
+        const start = at + label[0].length + m.index! + (m[0].length - m[0].trimStart().length);
+        const end = start + text.length;
+        if (!used.some((u) => u.start < end && u.end > start)) out.push({ start, end, text });
+      }
+    }
+    at += line.length + 1;
+  }
+  return out;
+}

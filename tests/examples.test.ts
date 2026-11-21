@@ -17,7 +17,7 @@ const documentText = (md: string): string => md.split("```text\n")[1].split("\n`
 
 describe("examples", () => {
   it("the files in docs/examples are exactly what the code produces today", () => {
-    expect(Object.keys(ex).sort()).toEqual(["billing-code-suggestions.md", "patient-visit-summary.md", "prior-authorization-letter.md", "referral-letter.md", "signed-note.md"]);
+    expect(Object.keys(ex).sort()).toEqual(["billing-code-suggestions.md", "note-formats.md", "patient-visit-summary.md", "prior-authorization-letter.md", "referral-letter.md", "signed-note.md"]);
     for (const [name, text] of Object.entries(ex)) expect(readFileSync(`docs/examples/${name}`, "utf8"), name).toBe(text);
   });
 
@@ -26,6 +26,14 @@ describe("examples", () => {
       expect(text, name).toContain("Everything on this page is made up");
       expect(text, name).toContain("The clinician reviews and signs every note");
     }
+  });
+
+  it("the specialty formats: five of them, each with all four of its own sections filled", () => {
+    const md = ex["note-formats.md"];
+    for (const h of ["## Primary care visit", "## Behavioural health session", "## Orthopedic visit", "## Pediatric visit", "## Physical therapy visit"]) expect(md).toContain(h);
+    expect(md).toContain("**Plan of care**\n\n- MRI of the right knee without contrast.");
+    expect(md).toContain("**Musculoskeletal exam and imaging**\n\n- Small amount of swelling in the right knee.");
+    expect(md).not.toMatch(/\*\*\n\n\n/); // no empty section
   });
 
   it("the signed note: every line from the transcript, with its words", () => {

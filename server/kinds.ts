@@ -23,7 +23,7 @@ const choice = <V extends readonly [string, ...string[]]>(column: string, label:
 
 export const SEXES = ["female", "male", "other", "not_stated"] as const;
 export const VISIT_TYPES = ["office", "telehealth", "follow_up", "annual", "urgent", "other"] as const;
-export const NOTE_FORMATS = ["soap", "hp", "dap", "progress"] as const;
+export const NOTE_FORMATS = ["soap", "hp", "dap", "progress", "primary_care", "behavioral_health", "orthopedics", "pediatrics", "physical_therapy"] as const;
 export const DOSE_UNITS = ["mg", "mcg", "g", "ml", "units", "tablet", "puff", "drop"] as const;
 export const ROUTES = ["oral", "topical", "inhaled", "injection", "other"] as const;
 export const VITAL_KINDS = ["blood_pressure", "heart_rate", "temperature", "respiratory_rate", "oxygen_saturation", "weight", "height"] as const;
@@ -172,6 +172,36 @@ export const FORMATS: Record<NoteFormat, { label: string; sections: Array<{ key:
     { key: "exam", label: "Exam", part: "exam" },
     { key: "assessment", label: "Assessment", part: "assessment" },
     { key: "plan", label: "Plan", part: "plan" },
+  ] },
+  primary_care: { label: "Primary care visit", sections: [
+    { key: "reason_for_visit", label: "Reason for visit and history", part: "history" },
+    { key: "exam_and_results", label: "Exam, vitals and results", part: "exam" },
+    { key: "assessment", label: "Assessment", part: "assessment" },
+    { key: "plan", label: "Plan and follow up", part: "plan" },
+  ] },
+  behavioral_health: { label: "Behavioural health session", sections: [
+    { key: "session_content", label: "What the client reported", part: "history" },
+    { key: "observations", label: "Clinician's observations", part: "exam" },
+    { key: "assessment", label: "Assessment", part: "assessment" },
+    { key: "plan", label: "Plan and next session", part: "plan" },
+  ] },
+  orthopedics: { label: "Orthopedic visit", sections: [
+    { key: "injury_history", label: "History of the injury or complaint", part: "history" },
+    { key: "musculoskeletal_exam", label: "Musculoskeletal exam and imaging", part: "exam" },
+    { key: "assessment", label: "Assessment", part: "assessment" },
+    { key: "plan", label: "Plan", part: "plan" },
+  ] },
+  pediatrics: { label: "Pediatric visit", sections: [
+    { key: "history_from_family", label: "History from the child and family", part: "history" },
+    { key: "exam_and_growth", label: "Exam and growth", part: "exam" },
+    { key: "assessment", label: "Assessment", part: "assessment" },
+    { key: "plan", label: "Plan and guidance given", part: "plan" },
+  ] },
+  physical_therapy: { label: "Physical therapy visit", sections: [
+    { key: "patient_report", label: "Patient report", part: "history" },
+    { key: "measures_and_treatment", label: "Measures and treatment today", part: "exam" },
+    { key: "assessment", label: "Assessment", part: "assessment" },
+    { key: "plan_of_care", label: "Plan of care", part: "plan" },
   ] },
 };
 

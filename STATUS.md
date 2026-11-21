@@ -37,6 +37,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 - Use-case walk-throughs (`docs/use-cases/`), pages for startups and for enterprises, and a draft launch post (`docs/launch-post-draft.md`, not published). Tasks 8 to 11.
 - Password change (ends every other session), patient and visit editing, typed facts edited in place. Tasks 12 to 14.
 - A larger made-up clinic (`npm run seed:large`), a print view, a signed note as a Word file with the source of every line, first blog draft. Tasks 17 to 20.
+- Model failures handled with one retry and plain messages, a model call log that never holds content, a monthly ceiling an admin sets (tasks 25, 27, 28). Five specialty note formats, nine in all (task 29). A list of clinician statements the note did not use (task 34).
 - A stand-in model so everything runs with no key. Providers for Anthropic and for any OpenAI-compatible server.
 - `README.md`, `MANUAL_TEST.md`, `KNOWN_ISSUES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.
 
@@ -44,7 +45,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 84 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| 95 tests pass on the in-process database | `npm test` | 2026-11-21 |
 | The same 79 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
@@ -62,11 +63,15 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## In progress
 
-- Task 23 of `TASKS.md`: the evaluation set. Tasks 21 and 22 wait on a model key or a model server for this project; none is on file.
+- Nothing half-done. December (tasks 1 to 20) is complete. In January, tasks 25, 27, 28, 29 and 34 are done.
 
 ## Next task
 
-The first unticked task in `TASKS.md`. Work in order within a month. Tick a task only when its proof is in the repository, then update this file, commit and push.
+Task 23 of `TASKS.md`: the evaluation set of 40 made-up visits, then task 24, the runner. After that the unticked January tasks in order: 26, 30, 31, 32, 33, 35, 36.
+
+Blocked until the owner acts: task 21 needs a model key put on file for this project (in `.env`, never committed); task 22 needs a model server to point at. No other project's key may be used.
+
+Tick a task only when its proof is in the repository, then update this file, commit and push.
 
 Plan files: `docs/STATE-OF-THE-ART.md` (sourced research and the gap list), `ROADMAP.md` (December 2026 to November 2027, targets), `TASKS.md` (200 tasks).
 

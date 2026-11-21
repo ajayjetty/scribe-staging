@@ -39,12 +39,12 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 26. [ ] Long transcripts: split by turns, draft in parts, merge with sources intact. Proof: test on a 20,000 word made-up transcript.
 27. [x] Model call log per organisation: when, which model, sizes, never the content. Proof: table, admin page, test that no transcript text is stored in it.
 28. [x] Spend cap per organisation with a warning before the stop. Proof: test: draft refused at the cap with a plain message.
-29. [ ] Specialty note templates: primary care, behavioural health, orthopedics, pediatrics, physical therapy. Proof: five formats in `server/kinds.ts`, each with a made-up example.
+29. [x] Specialty note templates: primary care, behavioural health, orthopedics, pediatrics, physical therapy. Proof: five formats in `server/kinds.ts`, each with a made-up example.
 30. [ ] Custom note format builder for an admin (sections and their parts). Proof: test: a custom format drafts, signs and fills letters.
 31. [ ] Per-clinician style settings (bullets or prose, length) applied in the prompt only. Proof: test: style never changes the source check.
 32. [ ] Redraft one section without touching the others. Proof: test: other sections' ids and edits survive.
 33. [ ] Show a side-by-side of what changed between a draft and the signed note. Proof: page test.
-34. [ ] Flag sentences of the transcript that no line of the note uses. Proof: test: an unused clinician sentence is listed.
+34. [x] Flag sentences of the transcript that no line of the note uses. Proof: test: an unused clinician sentence is listed.
 35. [ ] Blog draft 2: measuring a scribe without real patients. Proof: `docs/blog/02-eval-without-patients.md`.
 36. [ ] Clinician review protocol: a form a clinician fills when reviewing eval output. Proof: `docs/clinician-review.md`; first review recorded when a clinician is available.
 

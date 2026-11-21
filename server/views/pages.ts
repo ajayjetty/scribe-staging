@@ -3,6 +3,7 @@ import type { Row } from "../db";
 import { APPROVALS } from "../approvals";
 import { FORMATS, KINDS, NOTE_FORMATS, SEXES, VISIT_TYPES, type Field, type NoteFormat } from "../kinds";
 import { FACT_KINDS, type FactKind, type FullNote, type User } from "../notes";
+import { unusedClinicianSentences } from "../provenance";
 import { FIELDS, sayMedication, sayVital, TEMPLATE_KIND_LABEL, TEMPLATE_KINDS, type FullDocument } from "../paperwork";
 import { csrfField, esc, option, SAFETY_LINE, words, type Html } from "./layout";
 
@@ -111,6 +112,10 @@ export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[
         <div class="src">${r.source === "transcript" ? `${tag("transcript", "from the transcript")} <q>${esc(r.as_said)}</q>` : r.source === "untraced" ? `${tag("untraced", "not found in the transcript")} <q>${esc(r.as_said)}</q>` : tag("clinician", "typed by a clinician")}</div></div>`).join("") || `<p class="muted">None stated.</p>`}
       ${editable ? `<details><summary>Add a ${esc(KINDS[k].label.toLowerCase())}</summary><form method="post" action="/notes/${full.note.id}/facts/${k}">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS[k].fields)}</div><p><button class="small quiet">Add</button></p></form></details>` : ""}`).join("");
 
+    const usedSpans = [...full.items, ...FACT_KINDS.flatMap((k) => full.facts[k])].filter((r) => r.source === "transcript").map((r) => ({ start: r.source_start as number, end: r.source_end as number }));
+    const unused = draft ? unusedClinicianSentences(visit.transcript, usedSpans) : [];
+    const unusedBox = unused.length ? `<div class="card"><h2 style="margin-top:0">Said by the clinician and not used in the note</h2><p class="muted">For you to glance over before signing. Nothing here was added to the note. Click one to see it in the transcript.</p>
+      ${unused.map((u) => `<div class="item" data-start="${u.start}" data-end="${u.end}" style="cursor:pointer">${esc(u.text)}</div>`).join("")}</div>` : "";
     const signBox = draft ? (isClinician ? `<div class="signbox"><h2 style="margin-top:0">Sign</h2>
       ${full.untraced ? `<p class="flash bad">${full.untraced} line${full.untraced === 1 ? " is" : "s are"} marked "not found in the transcript". Edit or remove ${full.untraced === 1 ? "it" : "them"} before signing.</p>` : ""}
       <form method="post" action="/notes/${full.note.id}/sign">${csrfField(csrf)}<label style="color:var(--ink)"><input type="checkbox" name="yes" value="1" required> ${esc(APPROVALS.sign_note.says)}</label>
@@ -123,7 +128,7 @@ export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[
       ${full.note.status === "signed" && isClinician ? `<form class="inline" method="post" action="/notes/${full.note.id}/amend">${csrfField(csrf)}<button class="small quiet">Make a correction (new version)</button></form>` : ""}</p>` : "";
 
     noteHtml = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(f.label)} note <span class="muted">version ${full.note.version}</span> ${tag(full.note.status)}</h2>${draftForm}</div>
-      <p class="muted">Drafted by: ${esc(full.note.drafted_by)}. Click a line to see its words in the transcript.</p>${signed}${sections}<h2>Typed facts</h2>${facts}</div>${signBox}`;
+      <p class="muted">Drafted by: ${esc(full.note.drafted_by)}. Click a line to see its words in the transcript.</p>${signed}${sections}<h2>Typed facts</h2>${facts}</div>${unusedBox}${signBox}`;
   }
 
   const versions = a.versions.length > 1 ? `<div class="card"><h2>Versions</h2>${a.versions.map((v) => `<div><a href="/visits/${visit.id}?note=${v.id}">Version ${v.version}</a> ${tag(v.status)} ${esc(when(v.signed_at))}</div>`).join("")}</div>` : "";

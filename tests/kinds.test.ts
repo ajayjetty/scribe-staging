@@ -39,6 +39,12 @@ describe("typed records", () => {
     expect(parseKind("medication", { name: "example", doseValue: "500", doseUnit: "mg" })).toMatchObject({ dose_value: 500, dose_unit: "mg", route: null });
   });
 
+  it("the database allows exactly the note formats the code lists", async () => {
+    const def = (await w.db.q("SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'notes_format_check'"))[0].d as string;
+    expect([...def.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort()).toEqual([...NOTE_FORMATS].sort());
+    expect(NOTE_FORMATS).toHaveLength(9);
+  });
+
   it("every note format has an assessment and a plan, and every part lands in one of its sections", () => {
     for (const f of NOTE_FORMATS) {
       const keys = FORMATS[f].sections.map((s) => s.key);
