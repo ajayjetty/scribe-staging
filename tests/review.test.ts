@@ -8,25 +8,61 @@ import { DEMO_PASSWORD } from "../server/demo/seed";
 import { getModel, setModel } from "../server/model";
 import { draftPrompt, llmModel } from "../server/model/llm";
 import { standinModel } from "../server/model/standin";
-import { addItem, amendNote, changesOf, editItem, getNote, getVisit, removeItem, replaceSection, signNote, storeDraft, type User } from "../server/notes";
+import {
+  addItem,
+  amendNote,
+  changesOf,
+  editItem,
+  getNote,
+  getVisit,
+  removeItem,
+  replaceSection,
+  signNote,
+  storeDraft,
+  type User,
+} from "../server/notes";
 
-let w: World, server: Server, base: string, doc: User, staff: User, cookie = "", csrf = "";
+let w: World,
+  server: Server,
+  base: string,
+  doc: User,
+  staff: User,
+  cookie = "",
+  csrf = "";
 beforeAll(async () => {
   w = await world();
   await loadSecret(w.db);
   server = createApp(w.db).listen(0);
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  doc = await w.user(w.orgA, "clinician"); staff = await w.user(w.orgA, "staff");
-  const r = await fetch(`${base}/login`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ email: "clinician@harbor.demo", password: DEMO_PASSWORD }) });
+  doc = await w.user(w.orgA, "clinician");
+  staff = await w.user(w.orgA, "staff");
+  const r = await fetch(`${base}/login`, {
+    method: "POST",
+    redirect: "manual",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ email: "clinician@harbor.demo", password: DEMO_PASSWORD }),
+  });
   cookie = (r.headers.get("set-cookie") ?? "").split(";")[0];
   csrf = (await (await fetch(`${base}/account`, { headers: { cookie } })).text()).match(/name="_csrf" value="([^"]+)"/)![1];
 });
-afterAll(async () => { setModel(undefined); await new Promise((r) => server.close(r)); await w.db.close(); });
-const post = (path: string, body: Record<string, string> = {}) => fetch(base + path, { method: "POST", redirect: "manual", headers: { cookie, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ ...body, _csrf: csrf }) });
+afterAll(async () => {
+  setModel(undefined);
+  await new Promise((r) => server.close(r));
+  await w.db.close();
+});
+const post = (path: string, body: Record<string, string> = {}) =>
+  fetch(base + path, {
+    method: "POST",
+    redirect: "manual",
+    headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ ...body, _csrf: csrf }),
+  });
 async function drafted(reason: string): Promise<number> {
   const vid = await visitId(w, w.orgA, reason);
   const visit = await within(w, w.orgA, (q) => getVisit(q, vid));
-  return (await within(w, w.orgA, async (q) => storeDraft(q, doc, visit, "soap", await standinModel().draft(visit.transcript, "soap"), "test"))).noteId;
+  return (
+    await within(w, w.orgA, async (q) => storeDraft(q, doc, visit, "soap", await standinModel().draft(visit.transcript, "soap"), "test"))
+  ).noteId;
 }
 
 describe("a clinician's drafting style", () => {
@@ -42,9 +78,26 @@ describe("a clinician's drafting style", () => {
   it("is saved per clinician, checked, and reaches the model on their next draft; a styled line that is not in the transcript is still caught", async () => {
     expect((await post("/account/style", { style: "poetry", length: "brief" })).status).toBe(400);
     expect((await post("/account/style", { style: "prose", length: "detailed" })).status).toBe(302);
-    expect((await within(w, w.orgA, (q) => q("SELECT note_style, note_length FROM users WHERE id = $1", [doc.id])))[0]).toEqual({ note_style: "prose", note_length: "detailed" });
+    expect((await within(w, w.orgA, (q) => q("SELECT note_style, note_length FROM users WHERE id = $1", [doc.id])))[0]).toEqual({
+      note_style: "prose",
+      note_length: "detailed",
+    });
     let asked = "";
-    setModel(llmModel("fake", false, async (_s, user, schema) => { asked = user; return schema.parse({ items: [{ section: "subjective", text: "The patient reports a sore throat.", quote: "My throat has been sore" }, { section: "plan", text: "The patient was prescribed antibiotics.", quote: "I will prescribe antibiotics." }], medications: [], vitals: [], problems: [], planItems: [] }); }));
+    setModel(
+      llmModel("fake", false, async (_s, user, schema) => {
+        asked = user;
+        return schema.parse({
+          items: [
+            { section: "subjective", text: "The patient reports a sore throat.", quote: "My throat has been sore" },
+            { section: "plan", text: "The patient was prescribed antibiotics.", quote: "I will prescribe antibiotics." },
+          ],
+          medications: [],
+          vitals: [],
+          problems: [],
+          planItems: [],
+        });
+      }),
+    );
     const vid = await visitId(w, w.orgA, "Sore throat");
     expect((await post(`/visits/${vid}/draft`, { format: "soap" })).status).toBe(302);
     expect(asked).toContain("Write each line as one full plain sentence. Be thorough");
@@ -63,17 +116,28 @@ describe("drafting one section again", () => {
     const plan = full.items.find((i) => i.section === "plan")!;
     await within(w, w.orgA, (q) => editItem(q, doc, plan.id, "A plan line the clinician rewrote and now wants drafted again."));
     await within(w, w.orgA, (q) => addItem(q, doc, nid, "plan", "An extra plan line."));
-    const others = (await within(w, w.orgA, (q) => getNote(q, nid))).items.filter((i) => i.section !== "plan").map((i) => [i.id, i.text, i.source]);
+    const others = (await within(w, w.orgA, (q) => getNote(q, nid))).items
+      .filter((i) => i.section !== "plan")
+      .map((i) => [i.id, i.text, i.source]);
 
-    await expect(within(w, w.orgA, async (q) => replaceSection(q, staff, nid, "plan", await getModel().draft("", "soap")))).rejects.toThrow(/Only a clinician/);
+    await expect(within(w, w.orgA, async (q) => replaceSection(q, staff, nid, "plan", await getModel().draft("", "soap")))).rejects.toThrow(
+      /Only a clinician/,
+    );
     expect((await post(`/notes/${nid}/sections/not_a_section/redraft`)).status).toBe(400);
     const r = await post(`/notes/${nid}/sections/plan/redraft`);
-    expect(decodeURIComponent(r.headers.get("location")!)).toContain("That section was drafted again: 4 lines. The other sections were left as they were.");
+    expect(decodeURIComponent(r.headers.get("location")!)).toContain(
+      "That section was drafted again: 4 lines. The other sections were left as they were.",
+    );
 
     full = await within(w, w.orgA, (q) => getNote(q, nid));
     expect(full.items.filter((i) => i.section !== "plan").map((i) => [i.id, i.text, i.source])).toEqual(others);
     const planNow = full.items.filter((i) => i.section === "plan");
-    expect(planNow.map((i) => i.text)).toEqual(["MRI of the right knee without contrast. Prior authorization needed from the insurer.", "Referral to orthopedics for evaluation of the knee.", "Continue naproxen with food. Avoid squatting and twisting.", "Follow up in two weeks, after the MRI."]);
+    expect(planNow.map((i) => i.text)).toEqual([
+      "MRI of the right knee without contrast. Prior authorization needed from the insurer.",
+      "Referral to orthopedics for evaluation of the knee.",
+      "Continue naproxen with food. Avoid squatting and twisting.",
+      "Follow up in two weeks, after the MRI.",
+    ]);
     expect(planNow.every((i) => i.source === "transcript")).toBe(true);
     expect(full.facts.planItem).toHaveLength(4); // typed facts untouched
 
@@ -113,11 +177,24 @@ describe("what changed before signing", () => {
     expect(changesOf(fresh).every((c) => c.kind === "kept")).toBe(true);
     await within(w, w.orgA, (q) => editItem(q, doc, fresh.items.at(-1)!.id, "Patient asked for a printed summary in large print."));
     const corrected = changesOf(await within(w, w.orgA, (q) => getNote(q, next))).filter((c) => c.kind !== "kept");
-    expect(corrected).toEqual([{ section: "plan", kind: "edited", before: "Patient asked for a printed summary.", after: "Patient asked for a printed summary in large print.", by: "Dr. Robin Vale" }]);
+    expect(corrected).toEqual([
+      {
+        section: "plan",
+        kind: "edited",
+        before: "Patient asked for a printed summary.",
+        after: "Patient asked for a printed summary in large print.",
+        by: "Dr. Robin Vale",
+      },
+    ]);
   });
 
   it("another organisation cannot open it", async () => {
-    const r = await fetch(`${base}/login`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ email: "clinician@northgate.demo", password: DEMO_PASSWORD }) });
+    const r = await fetch(`${base}/login`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ email: "clinician@northgate.demo", password: DEMO_PASSWORD }),
+    });
     const other = (r.headers.get("set-cookie") ?? "").split(";")[0];
     const nid = (await within(w, w.orgA, (q) => q("SELECT id FROM notes LIMIT 1")))[0].id;
     expect((await fetch(`${base}/notes/${nid}/changes`, { headers: { cookie: other } })).status).toBe(404);

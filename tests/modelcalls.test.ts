@@ -11,8 +11,19 @@ import { llmModel } from "../server/model/llm";
 import { standinModel } from "../server/model/standin";
 import { ModelDeclined, ModelUnreadable, type Draft } from "../server/model/types";
 
-let w: World, server: Server, base: string, cookie = "", csrf = "", vid: number;
-const good: Draft = { items: [{ section: "subjective", text: "Sore throat for three days.", quote: "My throat has been sore for about three days" }], medications: [], vitals: [], problems: [], planItems: [] };
+let w: World,
+  server: Server,
+  base: string,
+  cookie = "",
+  csrf = "",
+  vid: number;
+const good: Draft = {
+  items: [{ section: "subjective", text: "Sore throat for three days.", quote: "My throat has been sore for about three days" }],
+  medications: [],
+  vitals: [],
+  problems: [],
+  planItems: [],
+};
 
 beforeAll(async () => {
   w = await world();
@@ -21,20 +32,44 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   vid = await visitId(w, w.orgA, "Sore throat");
 });
-afterAll(async () => { setModel(undefined); await new Promise((r) => server.close(r)); await w.db.close(); });
+afterAll(async () => {
+  setModel(undefined);
+  await new Promise((r) => server.close(r));
+  await w.db.close();
+});
 
 async function signIn(email: string): Promise<void> {
-  const r = await fetch(`${base}/login`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ email, password: DEMO_PASSWORD }) });
+  const r = await fetch(`${base}/login`, {
+    method: "POST",
+    redirect: "manual",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ email, password: DEMO_PASSWORD }),
+  });
   cookie = (r.headers.get("set-cookie") ?? "").split(";")[0];
   csrf = (await (await fetch(`${base}/account`, { headers: { cookie } })).text()).match(/name="_csrf" value="([^"]+)"/)![1];
 }
-const post = (path: string, body: Record<string, string>) => fetch(base + path, { method: "POST", redirect: "manual", headers: { cookie, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ ...body, _csrf: csrf }) });
+const post = (path: string, body: Record<string, string>) =>
+  fetch(base + path, {
+    method: "POST",
+    redirect: "manual",
+    headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ ...body, _csrf: csrf }),
+  });
 const draft = () => post(`/visits/${vid}/draft`, { format: "soap" });
-const calls = () => within(w, w.orgA, (q) => q("SELECT purpose, model, left_server, input_chars, output_chars, ok, failure, tries FROM model_calls ORDER BY id"));
+const calls = () =>
+  within(w, w.orgA, (q) =>
+    q("SELECT purpose, model, left_server, input_chars, output_chars, ok, failure, tries FROM model_calls ORDER BY id"),
+  );
 /** A model whose answers are scripted, one per call. */
 function scripted(...answers: Array<Draft | Error>) {
   let n = 0;
-  setModel(llmModel("scripted", true, async (_s, _u, schema) => { const a = answers[Math.min(n++, answers.length - 1)]; if (a instanceof Error) throw a; return schema.parse(a); }));
+  setModel(
+    llmModel("scripted", true, async (_s, _u, schema) => {
+      const a = answers[Math.min(n++, answers.length - 1)];
+      if (a instanceof Error) throw a;
+      return schema.parse(a);
+    }),
+  );
   return () => n;
 }
 
@@ -45,7 +80,15 @@ describe("a model call", () => {
     const r = await draft();
     expect(r.status).toBe(302);
     expect(sent()).toBe(2);
-    expect((await calls()).at(-1)).toMatchObject({ purpose: "draft", model: "scripted", left_server: true, ok: true, failure: null, tries: 2, input_chars: DEMO_VISITS.soreThroat.transcript.length });
+    expect((await calls()).at(-1)).toMatchObject({
+      purpose: "draft",
+      model: "scripted",
+      left_server: true,
+      ok: true,
+      failure: null,
+      tries: 2,
+      input_chars: DEMO_VISITS.soreThroat.transcript.length,
+    });
   });
 
   it("that is unreadable twice says so plainly, saves nothing new, and is logged as unreadable", async () => {
@@ -79,10 +122,29 @@ describe("a model call", () => {
   });
 
   it("is logged without any content: the table has no column that could hold a transcript or an answer", async () => {
-    const cols = (await w.db.q("SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'model_calls' ORDER BY ordinal_position")).map((c) => `${c.column_name}:${c.data_type}`);
-    expect(cols).toEqual(["id:integer", "org_id:integer", "user_id:integer", "purpose:text", "model:text", "left_server:boolean", "input_chars:integer", "output_chars:integer", "ok:boolean", "failure:text", "tries:integer", "ms:integer", "at:timestamp with time zone"]);
+    const cols = (
+      await w.db.q(
+        "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'model_calls' ORDER BY ordinal_position",
+      )
+    ).map((c) => `${c.column_name}:${c.data_type}`);
+    expect(cols).toEqual([
+      "id:integer",
+      "org_id:integer",
+      "user_id:integer",
+      "purpose:text",
+      "model:text",
+      "left_server:boolean",
+      "input_chars:integer",
+      "output_chars:integer",
+      "ok:boolean",
+      "failure:text",
+      "tries:integer",
+      "ms:integer",
+      "at:timestamp with time zone",
+    ]);
     const everything = JSON.stringify(await within(w, w.orgA, (q) => q("SELECT * FROM model_calls")));
-    for (const words of ["sore", "throat", "ibuprofen", "Jordan", "Avery"]) expect(everything.toLowerCase()).not.toContain(words.toLowerCase());
+    for (const words of ["sore", "throat", "ibuprofen", "Jordan", "Avery"])
+      expect(everything.toLowerCase()).not.toContain(words.toLowerCase());
     await expect(within(w, w.orgA, (q) => q("UPDATE model_calls SET ok = true"))).rejects.toThrow(/permission denied/i);
     expect(await within(w, w.orgB, (q) => q("SELECT 1 FROM model_calls"))).toHaveLength(0);
   });

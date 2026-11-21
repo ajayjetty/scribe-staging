@@ -46,13 +46,20 @@ export const env = {
 export function startupProblems(e: typeof env): string[] {
   const out: string[] = [];
   if (!e.demoMode) {
-    if (!e.sessionSecret) out.push("SESSION_SECRET is not set. For real use the key that signs sessions must come from you (at least 32 characters), not be made up and kept in the database. Set it in .env.");
+    if (!e.sessionSecret)
+      out.push(
+        "SESSION_SECRET is not set. For real use the key that signs sessions must come from you (at least 32 characters), not be made up and kept in the database. Set it in .env.",
+      );
     else if (e.sessionSecret.length < 32) out.push("SESSION_SECRET is shorter than 32 characters. Use a long random value.");
   }
   if (e.model.provider === "anthropic" && !e.model.apiKey) out.push("MODEL_PROVIDER is anthropic but MODEL_API_KEY is empty.");
-  if (e.model.provider === "openai-compatible" && (!e.model.baseUrl || !e.model.name)) out.push("MODEL_PROVIDER is openai-compatible but MODEL_BASE_URL or MODEL_NAME is empty.");
-  if (e.transcribe.provider === "openai-compatible" && (!e.transcribe.baseUrl || !e.transcribe.model)) out.push("TRANSCRIBE_PROVIDER is openai-compatible but TRANSCRIBE_BASE_URL or TRANSCRIBE_MODEL is empty.");
-  if (!["standin", "anthropic", "openai-compatible"].includes(e.model.provider)) out.push(`MODEL_PROVIDER is "${e.model.provider}", which is not one of: standin, anthropic, openai-compatible.`);
-  if (!["standin", "openai-compatible"].includes(e.transcribe.provider)) out.push(`TRANSCRIBE_PROVIDER is "${e.transcribe.provider}", which is not one of: standin, openai-compatible.`);
+  if (e.model.provider === "openai-compatible" && (!e.model.baseUrl || !e.model.name))
+    out.push("MODEL_PROVIDER is openai-compatible but MODEL_BASE_URL or MODEL_NAME is empty.");
+  if (e.transcribe.provider === "openai-compatible" && (!e.transcribe.baseUrl || !e.transcribe.model))
+    out.push("TRANSCRIBE_PROVIDER is openai-compatible but TRANSCRIBE_BASE_URL or TRANSCRIBE_MODEL is empty.");
+  if (!["standin", "anthropic", "openai-compatible"].includes(e.model.provider))
+    out.push(`MODEL_PROVIDER is "${e.model.provider}", which is not one of: standin, anthropic, openai-compatible.`);
+  if (!["standin", "openai-compatible"].includes(e.transcribe.provider))
+    out.push(`TRANSCRIBE_PROVIDER is "${e.transcribe.provider}", which is not one of: standin, openai-compatible.`);
   return out;
 }

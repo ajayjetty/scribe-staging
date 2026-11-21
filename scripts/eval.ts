@@ -17,12 +17,23 @@ export async function runEval(model: Model): Promise<{ table: string; total: Sco
   let failed = 0;
   for (const v of EVAL_VISITS) {
     let s: Score;
-    try { s = scoreDraft(v, await model.draft(v.transcript, "soap")); } catch { failed++; continue; }
-    for (const into of [(by[v.kind] ??= zero()), total]) for (const k of ["lines", "untraced", "expected", "missed", "facts", "invented"] as const) into[k] += s[k];
+    try {
+      s = scoreDraft(v, await model.draft(v.transcript, "soap"));
+    } catch {
+      failed++;
+      continue;
+    }
+    for (const into of [(by[v.kind] ??= zero()), total])
+      for (const k of ["lines", "untraced", "expected", "missed", "facts", "invented"] as const) into[k] += s[k];
   }
-  const row = (name: string, s: Score): string => `| ${name} | ${s.lines} | ${percent(s.untraced, s.lines)} | ${s.expected} | ${percent(s.missed, s.expected)} | ${s.facts} | ${percent(s.invented, s.facts)} |`;
-  const table = ["| Visit kind | Lines and facts drafted | Not found in the transcript | Facts expected | Missed | Vitals and medicines drafted | Made up |", "|---|---|---|---|---|---|---|",
-    ...EVAL_KINDS.filter((k) => by[k]).map((k) => row(k.replace(/_/g, " "), by[k])), row("**all 40 visits**", total)].join("\n");
+  const row = (name: string, s: Score): string =>
+    `| ${name} | ${s.lines} | ${percent(s.untraced, s.lines)} | ${s.expected} | ${percent(s.missed, s.expected)} | ${s.facts} | ${percent(s.invented, s.facts)} |`;
+  const table = [
+    "| Visit kind | Lines and facts drafted | Not found in the transcript | Facts expected | Missed | Vitals and medicines drafted | Made up |",
+    "|---|---|---|---|---|---|---|",
+    ...EVAL_KINDS.filter((k) => by[k]).map((k) => row(k.replace(/_/g, " "), by[k])),
+    row("**all 40 visits**", total),
+  ].join("\n");
   return { table, total, failed };
 }
 
@@ -30,6 +41,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const model = getModel();
   const { table, failed } = await runEval(model);
   const text = `# Evaluation: ${model.name}\n\nSet: 40 made-up visits, 5 of each of 8 kinds (\`eval/visits.ts\`), drafted as SOAP. Scoring: \`eval/score.ts\`.\n\n- **Not found in the transcript:** lines and facts whose source words are not in the transcript. In the app these are marked and block signing.\n- **Missed:** stated vitals, medicines, plan items and the assessment that the draft does not carry.\n- **Made up:** drafted vitals or medicines whose number or name is nowhere in the transcript.\n\n${table}\n\n${failed ? `${failed} visit${failed === 1 ? "" : "s"} could not be drafted and ${failed === 1 ? "is" : "are"} left out of the table.\n\n` : ""}These visits are scripted and simple. A good score here is a floor, not proof of quality on real conversations. No clinician has reviewed this output.\n`;
-  writeFileSync(`eval/results/${model.name.replace(/[^A-Za-z0-9.-]+/g, "-").replace(/-+$/, "").toLowerCase()}.md`, text);
+  writeFileSync(
+    `eval/results/${model.name
+      .replace(/[^A-Za-z0-9.-]+/g, "-")
+      .replace(/-+$/, "")
+      .toLowerCase()}.md`,
+    text,
+  );
   console.log(text);
 }

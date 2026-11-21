@@ -15,15 +15,28 @@ beforeAll(async () => {
   server = createApp(w.db).listen(0);
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
 });
-afterAll(async () => { await new Promise((r) => server.close(r)); await w.db.close(); });
+afterAll(async () => {
+  await new Promise((r) => server.close(r));
+  await w.db.close();
+});
 
-type Client = { get: (path: string) => Promise<Response>; post: (path: string, body: Record<string, string>, withToken?: boolean) => Promise<Response>; html: (path: string) => Promise<string> };
+type Client = {
+  get: (path: string) => Promise<Response>;
+  post: (path: string, body: Record<string, string>, withToken?: boolean) => Promise<Response>;
+  html: (path: string) => Promise<string>;
+};
 
 async function client(email?: string, password = DEMO_PASSWORD): Promise<Client> {
-  let cookie = "", csrf = "";
+  let cookie = "",
+    csrf = "";
   const get = (path: string) => fetch(base + path, { headers: { cookie }, redirect: "manual" });
   const post = (path: string, body: Record<string, string>, withToken = true) =>
-    fetch(base + path, { method: "POST", redirect: "manual", headers: { cookie, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(withToken ? { ...body, _csrf: csrf } : body) });
+    fetch(base + path, {
+      method: "POST",
+      redirect: "manual",
+      headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(withToken ? { ...body, _csrf: csrf } : body),
+    });
   if (email) {
     const r = await post("/login", { email, password }, false);
     cookie = (r.headers.get("set-cookie") ?? "").split(";")[0];
@@ -53,7 +66,10 @@ describe("sign-in", () => {
   it("stops counting passwords after too many wrong tries", async () => {
     const c = await client();
     let last = "";
-    for (let i = 0; i <= MAX_PER_PAIR; i++) last = decodeURIComponent((await c.post("/login", { email: "staff@harbor.demo", password: "wrong-password" }, false)).headers.get("location")!);
+    for (let i = 0; i <= MAX_PER_PAIR; i++)
+      last = decodeURIComponent(
+        (await c.post("/login", { email: "staff@harbor.demo", password: "wrong-password" }, false)).headers.get("location")!,
+      );
     expect(last).toContain("Too many tries");
     const right = await c.post("/login", { email: "staff@harbor.demo", password: DEMO_PASSWORD }, false);
     expect(right.headers.get("set-cookie")).toBeNull();
@@ -95,16 +111,20 @@ describe("a signed-in clinician", () => {
     expect(file.status).toBe(200);
     expect(file.headers.get("content-disposition")).toMatch(/attachment; filename="referral-letter-\d+\.docx"/);
     const actions = (await within(w, w.orgA, (q) => q("SELECT action FROM audit_events ORDER BY id"))).map((r) => r.action);
-    for (const a of ["sign_in", "draft_note", "view_visit", "sign_note", "create_document", "approve_document", "export_document"]) expect(actions, a).toContain(a);
+    for (const a of ["sign_in", "draft_note", "view_visit", "sign_note", "create_document", "approve_document", "export_document"])
+      expect(actions, a).toContain(a);
   });
 
   it("gets 'not found' for another organisation's visit, patient and document, whatever id is asked for", async () => {
     const other = await client("clinician@northgate.demo");
     const mine = await within(w, w.orgA, async (q) => ({
-      visit: (await q("SELECT id FROM visits LIMIT 1"))[0].id, patient: (await q("SELECT id FROM patients LIMIT 1"))[0].id,
-      note: (await q("SELECT id FROM notes LIMIT 1"))[0].id, doc: (await q("SELECT id FROM documents LIMIT 1"))[0].id,
+      visit: (await q("SELECT id FROM visits LIMIT 1"))[0].id,
+      patient: (await q("SELECT id FROM patients LIMIT 1"))[0].id,
+      note: (await q("SELECT id FROM notes LIMIT 1"))[0].id,
+      doc: (await q("SELECT id FROM documents LIMIT 1"))[0].id,
     }));
-    for (const path of [`/visits/${mine.visit}`, `/patients/${mine.patient}`, `/documents/${mine.doc}`, `/documents/${mine.doc}/download`]) expect((await other.get(path)).status, path).toBe(404);
+    for (const path of [`/visits/${mine.visit}`, `/patients/${mine.patient}`, `/documents/${mine.doc}`, `/documents/${mine.doc}/download`])
+      expect((await other.get(path)).status, path).toBe(404);
     expect((await other.post(`/notes/${mine.note}/amend`, {})).status).toBe(404);
     expect((await other.post(`/visits/${mine.visit}/draft`, { format: "soap" })).status).toBe(404);
     const list = await other.html("/");
@@ -115,7 +135,9 @@ describe("a signed-in clinician", () => {
   it("is not an admin: no audit trail, no people, no templates", async () => {
     const c = await client("clinician@harbor.demo");
     for (const path of ["/audit", "/team", "/templates"]) expect((await c.get(path)).status, path).toBe(403);
-    expect((await c.post("/team", { name: "Made Up", email: "made@up.demo", role: "admin", password: "long-enough-password" })).status).toBe(403);
+    expect(
+      (await c.post("/team", { name: "Made Up", email: "made@up.demo", role: "admin", password: "long-enough-password" })).status,
+    ).toBe(403);
   });
 });
 
@@ -126,9 +148,16 @@ describe("an admin", () => {
     expect(trail).toContain("sign note");
     expect(trail).toContain("Dr. Robin Vale");
     expect(trail).not.toContain("Dr. Alex Imani");
-    expect((await a.post("/team", { name: "Made Up Nurse", email: "nurse@harbor.demo", role: "staff", password: "short" })).status).toBe(400);
-    expect((await a.post("/team", { name: "Made Up Nurse", email: "nurse@harbor.demo", role: "staff", password: "a-long-made-up-password" })).status).toBe(302);
-    expect((await a.post("/team", { name: "Again", email: "nurse@harbor.demo", role: "staff", password: "a-long-made-up-password" })).status).toBe(400);
+    expect((await a.post("/team", { name: "Made Up Nurse", email: "nurse@harbor.demo", role: "staff", password: "short" })).status).toBe(
+      400,
+    );
+    expect(
+      (await a.post("/team", { name: "Made Up Nurse", email: "nurse@harbor.demo", role: "staff", password: "a-long-made-up-password" }))
+        .status,
+    ).toBe(302);
+    expect(
+      (await a.post("/team", { name: "Again", email: "nurse@harbor.demo", role: "staff", password: "a-long-made-up-password" })).status,
+    ).toBe(400);
     const nurse = await client("nurse@harbor.demo", "a-long-made-up-password");
     expect((await nurse.get("/")).status).toBe(200);
     const uid = (await within(w, w.orgA, (q) => q("SELECT id FROM users WHERE email = 'nurse@harbor.demo'")))[0].id;

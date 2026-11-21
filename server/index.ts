@@ -21,21 +21,41 @@ async function main(): Promise<void> {
   if (env.demoMode && (await seedDemo(db))) console.log("[demo] loaded made-up demo organisations, people, patients and visits");
   if (!env.demoMode) {
     const locked = await lockDemoSignIns(db);
-    if (locked) console.log(`[demo] DEMO MODE is off: locked ${locked} demo sign-in${locked === 1 ? "" : "s"} that still had the published demo password. Create real accounts with: npm run create-admin`);
+    if (locked)
+      console.log(
+        `[demo] DEMO MODE is off: locked ${locked} demo sign-in${locked === 1 ? "" : "s"} that still had the published demo password. Create real accounts with: npm run create-admin`,
+      );
   }
   const model = getModel();
-  console.log(`[model] ${model.name}. ${model.leavesServer ? "Transcripts are sent to this model service." : "Nothing leaves this server."}`);
+  console.log(
+    `[model] ${model.name}. ${model.leavesServer ? "Transcripts are sent to this model service." : "Nothing leaves this server."}`,
+  );
   console.log(`[db] ${env.databaseUrl ? "PostgreSQL" : `in-process database at ${env.dataDir} (set DATABASE_URL for a real PostgreSQL)`}`);
-  if (env.demoMode) console.log("[demo] DEMO MODE is on: demo sign-ins are shown on the sign-in page. Do not put real patient data in a demo server.");
+  if (env.demoMode)
+    console.log("[demo] DEMO MODE is on: demo sign-ins are shown on the sign-in page. Do not put real patient data in a demo server.");
   const server = createApp(db).listen(env.port, () => console.log(`Scribe is running at http://localhost:${env.port}`));
   // Recordings kept "for N days" are removed once they are older than that. Runs across organisations as the app's own login.
-  const purge = (): void => { purgeRecordings(db).then((n) => { if (n) console.log(`[recordings] removed ${n} past their keep time`); }).catch((e) => console.error("[recordings]", e)); };
+  const purge = (): void => {
+    purgeRecordings(db)
+      .then((n) => {
+        if (n) console.log(`[recordings] removed ${n} past their keep time`);
+      })
+      .catch((e) => console.error("[recordings]", e));
+  };
   purge();
   const purging = setInterval(purge, 3600_000);
   purging.unref();
-  const stop = (): void => { server.close(() => { db.close().finally(() => process.exit(0)); }); server.closeAllConnections(); };
+  const stop = (): void => {
+    server.close(() => {
+      db.close().finally(() => process.exit(0));
+    });
+    server.closeAllConnections();
+  };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

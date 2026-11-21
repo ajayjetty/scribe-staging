@@ -18,9 +18,11 @@ const RECORDED = new Map(Object.values(DEMO_VISITS).map((v) => [fingerprint(v.tr
 
 const CLINICIAN = /^(clinician|doctor|dr\.?(\s+\w+)?|provider|nurse|physician|therapist)\s*:/i;
 const PATIENT = /^(patient|pt|client|parent|mother|father)\s*:/i;
-const EXAM = /\b(blood pressure|heart rate|pulse|temperature|oxygen|weight|lungs|exam|tender|swelling|swollen|test (came|is|was)|result)\b/i;
+const EXAM =
+  /\b(blood pressure|heart rate|pulse|temperature|oxygen|weight|lungs|exam|tender|swelling|swollen|test (came|is|was)|result)\b/i;
 const ASSESS = /\b(my assessment|i think|this looks like|consistent with|most likely|i am concerned)\b/i;
-const PLAN = /\b(i am going to|i will|i would like to|let us|we will|start|increase|decrease|stop taking|keep taking|keep using|refer|order|ordering|follow up|come back|see you|prior authorization|please)\b/i;
+const PLAN =
+  /\b(i am going to|i will|i would like to|let us|we will|start|increase|decrease|stop taking|keep taking|keep using|refer|order|ordering|follow up|come back|see you|prior authorization|please)\b/i;
 
 function sentences(line: string): string[] {
   return (line.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? []).map((s) => s.trim()).filter((s) => s.length > 2);
@@ -32,8 +34,13 @@ export function sortByRules(transcript: string, format: FormatRef): Draft {
   for (const raw of transcript.split("\n")) {
     let line = raw.trim();
     if (!line) continue;
-    if (CLINICIAN.test(line)) { speaker = "clinician"; line = line.replace(CLINICIAN, "").trim(); }
-    else if (PATIENT.test(line)) { speaker = "patient"; line = line.replace(PATIENT, "").trim(); }
+    if (CLINICIAN.test(line)) {
+      speaker = "clinician";
+      line = line.replace(CLINICIAN, "").trim();
+    } else if (PATIENT.test(line)) {
+      speaker = "patient";
+      line = line.replace(PATIENT, "").trim();
+    }
     for (const s of sentences(line)) {
       if (s.endsWith("?")) continue;
       let part: Part = "history";
@@ -46,8 +53,13 @@ export function sortByRules(transcript: string, format: FormatRef): Draft {
       draft.items.push({ section: sectionForPart(format, part), text: s, quote: s });
       if (part === "assessment") draft.problems.push({ description: s, quote: s });
       if (part === "plan") {
-        const kind = /prior authorization/i.test(s) ? "prior_authorization" : /\brefer/i.test(s) ? "referral"
-          : /follow up|come back|see you/i.test(s) ? "follow_up" : "other";
+        const kind = /prior authorization/i.test(s)
+          ? "prior_authorization"
+          : /\brefer/i.test(s)
+            ? "referral"
+            : /follow up|come back|see you/i.test(s)
+              ? "follow_up"
+              : "other";
         draft.planItems.push({ kind, description: s, target: null, quote: s });
       }
       const bp = s.match(/blood pressure[^0-9]{0,20}(\d{2,3})\s*(?:over|\/)\s*(\d{2,3})/i);
@@ -76,7 +88,10 @@ export function sortDictation(transcript: string, format: FormatRef): Draft {
   for (const raw of transcript.split("\n")) {
     for (let s of sentences(raw.replace(CLINICIAN, "").trim())) {
       const h = HEADING.find(([re]) => re.test(s));
-      if (h) { part = h[1]; s = s.replace(h[0], "").trim(); }
+      if (h) {
+        part = h[1];
+        s = s.replace(h[0], "").trim();
+      }
       if (s.split(/\s+/).length < 2) continue;
       draft.items.push({ section: sectionForPart(format, part), text: s, quote: s });
       if (part === "assessment") draft.problems.push({ description: s, quote: s });
@@ -96,7 +111,9 @@ export function standinModel(): Model {
       return { ...rec, items: rec.items.map((i) => ({ section: sectionForPart(format, i.part), text: i.text, quote: i.quote })) };
     },
     // The note's own lines, unchanged: the stand-in cannot rewrite, and says so on the document.
-    async plain(noteLines) { return noteLines.map((l) => ({ text: l, quote: l })); },
+    async plain(noteLines) {
+      return noteLines.map((l) => ({ text: l, quote: l }));
+    },
     async codes(noteLines, catalog) {
       const picks: Array<{ code: string; quote: string }> = [];
       for (const c of catalog) {

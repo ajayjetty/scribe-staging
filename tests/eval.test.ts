@@ -13,9 +13,23 @@ function perfect(v: (typeof EVAL_VISITS)[number]): Draft {
   const q = v.expected.assessmentWords;
   return {
     items: [{ section: "assessment", text: q, quote: q }],
-    vitals: v.expected.vitals.map((e) => ({ kind: e.kind, value: e.value, value2: e.value2 ?? null, unit: "bpm" as const, quote: v.transcript.split("\n").find((l) => l.includes(String(e.value)))! })),
-    medications: v.expected.medications.map((e) => ({ name: e.name, doseValue: e.doseValue ?? null, doseUnit: null, route: null, frequency: null, quote: v.transcript.match(new RegExp(e.name, "i"))![0] })),
-    problems: [], planItems: v.expected.planKinds.map((k) => ({ kind: k, description: k, target: null, quote: q })),
+    vitals: v.expected.vitals.map((e) => ({
+      kind: e.kind,
+      value: e.value,
+      value2: e.value2 ?? null,
+      unit: "bpm" as const,
+      quote: v.transcript.split("\n").find((l) => l.includes(String(e.value)))!,
+    })),
+    medications: v.expected.medications.map((e) => ({
+      name: e.name,
+      doseValue: e.doseValue ?? null,
+      doseUnit: null,
+      route: null,
+      frequency: null,
+      quote: v.transcript.match(new RegExp(e.name, "i"))![0],
+    })),
+    problems: [],
+    planItems: v.expected.planKinds.map((k) => ({ kind: k, description: k, target: null, quote: q })),
   };
 }
 
@@ -30,8 +44,14 @@ describe("the evaluation set", () => {
   it("every expected fact is really said in its transcript", () => {
     for (const v of EVAL_VISITS) {
       expect(locate(v.expected.assessmentWords, v.transcript), v.id).not.toBeNull();
-      for (const e of v.expected.vitals) { expect(v.transcript, v.id).toContain(String(e.value)); if (e.value2) expect(v.transcript, v.id).toContain(` over ${e.value2}`); }
-      for (const e of v.expected.medications) { expect(v.transcript.toLowerCase(), v.id).toContain(e.name); if (e.doseValue && e.doseValue > 4) expect(v.transcript, v.id).toContain(String(e.doseValue)); }
+      for (const e of v.expected.vitals) {
+        expect(v.transcript, v.id).toContain(String(e.value));
+        if (e.value2) expect(v.transcript, v.id).toContain(` over ${e.value2}`);
+      }
+      for (const e of v.expected.medications) {
+        expect(v.transcript.toLowerCase(), v.id).toContain(e.name);
+        if (e.doseValue && e.doseValue > 4) expect(v.transcript, v.id).toContain(String(e.doseValue));
+      }
     }
   });
 });
@@ -45,7 +65,14 @@ describe("the scorer", () => {
     const d = perfect(v);
     d.items.push({ section: "plan", text: "Start a daily preventive medicine.", quote: "I will start you on a preventive medicine." });
     d.vitals.push({ kind: "temperature", value: 101.3, value2: null, unit: "F", quote: "Your blood pressure is 118 over 76." });
-    d.medications.push({ name: "sumatriptan", doseValue: 50, doseUnit: "mg", route: "oral", frequency: null, quote: "What do you take for it?" });
+    d.medications.push({
+      name: "sumatriptan",
+      doseValue: 50,
+      doseUnit: "mg",
+      route: "oral",
+      frequency: null,
+      quote: "What do you take for it?",
+    });
     d.planItems = d.planItems.filter((p) => p.kind !== "follow_up");
     const s = scoreDraft(v, d);
     expect(s).toMatchObject({ untraced: 1, missed: 1, invented: 2 });

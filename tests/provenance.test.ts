@@ -25,7 +25,8 @@ describe("where the words came from", () => {
 });
 
 describe("what the note left out", () => {
-  const t = "Clinician: How are you?\nPatient: My ankle hurts a lot today.\nClinician: Your ankle is swollen on the outside. I will order an x-ray of the ankle. Okay.\nClinician: Please keep it raised tonight.";
+  const t =
+    "Clinician: How are you?\nPatient: My ankle hurts a lot today.\nClinician: Your ankle is swollen on the outside. I will order an x-ray of the ankle. Okay.\nClinician: Please keep it raised tonight.";
   it("lists the clinician's statements that no line of the note points at, with their place", () => {
     const xray = locate("I will order an x-ray of the ankle.", t)!;
     const left = unusedClinicianSentences(t, [xray]);
@@ -40,7 +41,13 @@ describe("what the note left out", () => {
   });
   it("on the made-up knee visit, every clinician statement of substance is used by the recorded draft except the greeting and the examination lead-in", () => {
     const v = DEMO_VISITS.kneePain;
-    const used = [...v.recorded.items, ...v.recorded.medications, ...v.recorded.vitals, ...v.recorded.problems, ...v.recorded.planItems].map((i) => locate(i.quote, v.transcript)!);
+    const used = [
+      ...v.recorded.items,
+      ...v.recorded.medications,
+      ...v.recorded.vitals,
+      ...v.recorded.problems,
+      ...v.recorded.planItems,
+    ].map((i) => locate(i.quote, v.transcript)!);
     expect(unusedClinicianSentences(v.transcript, used).map((l) => l.text)).toEqual(["Hi, good to see you again.", "Let me examine it."]);
   });
 });

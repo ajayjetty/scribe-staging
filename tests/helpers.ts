@@ -21,7 +21,14 @@ async function freshDb(): Promise<Db> {
   const target = new URL(url);
   target.pathname = `/${name}`;
   const db = await openPostgres(target.toString());
-  return { ...db, close: async () => { await db.close(); await admin.exec(`DROP DATABASE ${name} WITH (FORCE)`); await admin.close(); } };
+  return {
+    ...db,
+    close: async () => {
+      await db.close();
+      await admin.exec(`DROP DATABASE ${name} WITH (FORCE)`);
+      await admin.close();
+    },
+  };
 }
 
 export type World = { db: Db; orgA: number; orgB: number; user: (org: number, role: Role) => Promise<User> };
@@ -33,7 +40,12 @@ export async function world(): Promise<World> {
   setModel(standinModel());
   const orgs = await db.q("SELECT id FROM orgs ORDER BY id");
   const user = async (org: number, role: Role): Promise<User> => {
-    const u = (await db.q("SELECT id, org_id, email, name, role, credentials FROM users WHERE org_id = $1 AND role = $2 ORDER BY id LIMIT 1", [org, role]))[0];
+    const u = (
+      await db.q("SELECT id, org_id, email, name, role, credentials FROM users WHERE org_id = $1 AND role = $2 ORDER BY id LIMIT 1", [
+        org,
+        role,
+      ])
+    )[0];
     return { id: u.id, orgId: u.org_id, email: u.email, name: u.name, role: u.role, credentials: u.credentials };
   };
   return { db, orgA: orgs[0].id, orgB: orgs[1].id, user };

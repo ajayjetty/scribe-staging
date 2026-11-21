@@ -4,8 +4,12 @@ import { world, type World } from "./helpers";
 import { COLUMN_TYPE, FORMATS, KINDS, NOTE_FORMATS, parseKind, sectionForPart, type Field } from "../server/kinds";
 
 let w: World;
-beforeAll(async () => { w = await world(); });
-afterAll(async () => { await w.db.close(); });
+beforeAll(async () => {
+  w = await world();
+});
+afterAll(async () => {
+  await w.db.close();
+});
 
 describe("typed records", () => {
   it("every field of every contract is a real column of the right type", async () => {
@@ -20,7 +24,11 @@ describe("typed records", () => {
   });
 
   it("the database refuses a choice that the contract does not list", async () => {
-    await expect(w.db.q("INSERT INTO patients (org_id, record_number, given_name, family_name, sex) VALUES ($1, 'T-9', 'Made', 'Up', 'purple')", [w.orgA])).rejects.toThrow(/check constraint/i);
+    await expect(
+      w.db.q("INSERT INTO patients (org_id, record_number, given_name, family_name, sex) VALUES ($1, 'T-9', 'Made', 'Up', 'purple')", [
+        w.orgA,
+      ]),
+    ).rejects.toThrow(/check constraint/i);
   });
 
   it("stores a value that was not stated as empty, never a guess", () => {
@@ -30,17 +38,24 @@ describe("typed records", () => {
 
   it("refuses a missing required field, a bad date, a bad number and a bad choice", () => {
     expect(() => parseKind("patient", { givenName: "Made", familyName: "Up" })).toThrow(/Record number is needed/);
-    expect(() => parseKind("patient", { recordNumber: "T", givenName: "M", familyName: "U", dateOfBirth: "12/03/1984" })).toThrow(/YYYY-MM-DD/);
+    expect(() => parseKind("patient", { recordNumber: "T", givenName: "M", familyName: "U", dateOfBirth: "12/03/1984" })).toThrow(
+      /YYYY-MM-DD/,
+    );
     expect(() => parseKind("medication", { name: "example", doseValue: "lots" })).toThrow(/Dose/);
     expect(() => parseKind("vital", { kind: "mood", value: 1, unit: "bpm" })).toThrow(/Kind/);
   });
 
   it("reads numbers typed into a form as numbers", () => {
-    expect(parseKind("medication", { name: "example", doseValue: "500", doseUnit: "mg" })).toMatchObject({ dose_value: 500, dose_unit: "mg", route: null });
+    expect(parseKind("medication", { name: "example", doseValue: "500", doseUnit: "mg" })).toMatchObject({
+      dose_value: 500,
+      dose_unit: "mg",
+      route: null,
+    });
   });
 
   it("the database allows exactly the note formats the code lists", async () => {
-    const def = (await w.db.q("SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'notes_format_check'"))[0].d as string;
+    const def = (await w.db.q("SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'notes_format_check'"))[0]
+      .d as string;
     expect([...def.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort()).toEqual([...NOTE_FORMATS].sort());
     expect(def).toContain("^custom:[0-9]+$"); // or an organisation's own format
   });

@@ -5,57 +5,72 @@ import { DOSE_UNITS, PLAN_KINDS, ROUTES, VITAL_KINDS, VITAL_UNITS, type FormatRe
 const quote = z.string().describe("The exact words copied from the transcript that this came from. Copy them character for character.");
 
 export const draftSchema = z.object({
-  items: z.array(z.object({
-    section: z.string().describe("The key of one of the sections given."),
-    text: z.string().describe("One short line of the note."),
-    quote,
-  })),
-  medications: z.array(z.object({
-    name: z.string(),
-    doseValue: z.number().nullable(),
-    doseUnit: z.enum(DOSE_UNITS).nullable(),
-    route: z.enum(ROUTES).nullable(),
-    frequency: z.string().nullable(),
-    quote,
-  })),
-  vitals: z.array(z.object({
-    kind: z.enum(VITAL_KINDS),
-    value: z.number(),
-    value2: z.number().nullable().describe("The second number of a blood pressure; otherwise null."),
-    unit: z.enum(VITAL_UNITS),
-    quote,
-  })),
+  items: z.array(
+    z.object({
+      section: z.string().describe("The key of one of the sections given."),
+      text: z.string().describe("One short line of the note."),
+      quote,
+    }),
+  ),
+  medications: z.array(
+    z.object({
+      name: z.string(),
+      doseValue: z.number().nullable(),
+      doseUnit: z.enum(DOSE_UNITS).nullable(),
+      route: z.enum(ROUTES).nullable(),
+      frequency: z.string().nullable(),
+      quote,
+    }),
+  ),
+  vitals: z.array(
+    z.object({
+      kind: z.enum(VITAL_KINDS),
+      value: z.number(),
+      value2: z.number().nullable().describe("The second number of a blood pressure; otherwise null."),
+      unit: z.enum(VITAL_UNITS),
+      quote,
+    }),
+  ),
   problems: z.array(z.object({ description: z.string(), quote })),
-  planItems: z.array(z.object({
-    kind: z.enum(PLAN_KINDS),
-    description: z.string(),
-    target: z.string().nullable().describe("The specialty referred to, or the service or drug that needs authorization; otherwise null."),
-    quote,
-  })),
+  planItems: z.array(
+    z.object({
+      kind: z.enum(PLAN_KINDS),
+      description: z.string(),
+      target: z.string().nullable().describe("The specialty referred to, or the service or drug that needs authorization; otherwise null."),
+      quote,
+    }),
+  ),
 });
 export type Draft = z.infer<typeof draftSchema>;
 
 export const plainSchema = z.object({
-  lines: z.array(z.object({
-    text: z.string().describe("One plain sentence for the patient."),
-    quote: z.string().describe("The exact words of the signed note this sentence restates."),
-  })),
+  lines: z.array(
+    z.object({
+      text: z.string().describe("One plain sentence for the patient."),
+      quote: z.string().describe("The exact words of the signed note this sentence restates."),
+    }),
+  ),
 });
 export type PlainLine = z.infer<typeof plainSchema>["lines"][number];
 
 export const codesSchema = z.object({
-  picks: z.array(z.object({
-    code: z.string().describe("A code from the list given, exactly as written."),
-    quote: z.string().describe("The exact words of the signed note that support suggesting this code."),
-  })),
+  picks: z.array(
+    z.object({
+      code: z.string().describe("A code from the list given, exactly as written."),
+      quote: z.string().describe("The exact words of the signed note that support suggesting this code."),
+    }),
+  ),
 });
 export type CodePick = z.infer<typeof codesSchema>["picks"][number];
 
 export type CatalogCode = { code: string; description: string; terms: string[] };
 
-export type Style = { style: "bullets" | "prose"; length: "brief" | "standard" | "detailed";
+export type Style = {
+  style: "bullets" | "prose";
+  length: "brief" | "standard" | "detailed";
   /** The words are the clinician dictating the note, not a conversation: the speaker is the author. */
-  dictation?: boolean };
+  dictation?: boolean;
+};
 
 export interface Model {
   /** Shown on screen and stored on the note: which model drafted it. */
@@ -71,6 +86,16 @@ export interface Model {
 }
 
 /** The model declined the request. Never retried: asking again would only ask the same thing. */
-export class ModelDeclined extends Error { status = 502; constructor() { super("The model declined this request. Nothing was drafted. You can write the note by hand, or try a different model."); } }
+export class ModelDeclined extends Error {
+  status = 502;
+  constructor() {
+    super("The model declined this request. Nothing was drafted. You can write the note by hand, or try a different model.");
+  }
+}
 /** The answer was cut off, empty, or not in the expected shape. Tried once more, then said plainly. */
-export class ModelUnreadable extends Error { status = 502; constructor(why = "The model's answer was cut off or could not be read") { super(`${why}. Nothing was drafted. Try again.`); } }
+export class ModelUnreadable extends Error {
+  status = 502;
+  constructor(why = "The model's answer was cut off or could not be read") {
+    super(`${why}. Nothing was drafted. Try again.`);
+  }
+}

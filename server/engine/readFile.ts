@@ -15,7 +15,7 @@ function looksLikePlainText(buffer: Buffer): boolean {
   const head = buffer.subarray(0, 4096);
   if (!head.length) return false;
   let odd = 0;
-  for (const b of head) if (b === 0 || (b < 9) || (b > 13 && b < 32)) odd++;
+  for (const b of head) if (b === 0 || b < 9 || (b > 13 && b < 32)) odd++;
   return odd / head.length < 0.02;
 }
 
@@ -35,9 +35,11 @@ async function extractRaw(fileName: string, mimeType: string | undefined, buffer
       if (!text) throw new Error("empty");
       return text;
     } catch {
-      throw new Error(hasPdfHeader
-        ? `"${fileName}" could not be read. It may be a scanned page with no text, or damaged. Paste the transcript instead.`
-        : `"${fileName}" has a .pdf name but is not a readable PDF. If it is text, save it as .txt and upload it again.`);
+      throw new Error(
+        hasPdfHeader
+          ? `"${fileName}" could not be read. It may be a scanned page with no text, or damaged. Paste the transcript instead.`
+          : `"${fileName}" has a .pdf name but is not a readable PDF. If it is text, save it as .txt and upload it again.`,
+      );
     }
   }
   if (ext === "docx" || mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {

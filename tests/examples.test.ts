@@ -8,16 +8,29 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { buildExamples } from "../scripts/build-examples";
 
 let ex: Record<string, string>;
-beforeAll(async () => { ex = await buildExamples(); });
+beforeAll(async () => {
+  ex = await buildExamples();
+});
 
 /** The rows of the "every blank" table, by blank. */
 const blanks = (md: string): Record<string, { value: string; source: string; from: string }> =>
-  Object.fromEntries([...md.matchAll(/^\| `(\[[^\]]+\])` \| (.*?) \| (\w+) \| (.*) \|$/gm)].map((m) => [m[1], { value: m[2], source: m[3], from: m[4] }]));
+  Object.fromEntries(
+    [...md.matchAll(/^\| `(\[[^\]]+\])` \| (.*?) \| (\w+) \| (.*) \|$/gm)].map((m) => [m[1], { value: m[2], source: m[3], from: m[4] }]),
+  );
 const documentText = (md: string): string => md.split("```text\n")[1].split("\n```")[0];
 
 describe("examples", () => {
   it("the files in docs/examples are exactly what the code produces today", () => {
-    expect(Object.keys(ex).sort()).toEqual(["billing-code-suggestions.md", "from-audio.md", "more-documents.md", "note-formats.md", "patient-visit-summary.md", "prior-authorization-letter.md", "referral-letter.md", "signed-note.md"]);
+    expect(Object.keys(ex).sort()).toEqual([
+      "billing-code-suggestions.md",
+      "from-audio.md",
+      "more-documents.md",
+      "note-formats.md",
+      "patient-visit-summary.md",
+      "prior-authorization-letter.md",
+      "referral-letter.md",
+      "signed-note.md",
+    ]);
     for (const [name, text] of Object.entries(ex)) expect(readFileSync(`docs/examples/${name}`, "utf8"), name).toBe(text);
   });
 
@@ -41,7 +54,14 @@ describe("examples", () => {
 
   it("the other kinds of document: each filled from the signed note, with what is left for a person named", () => {
     const md = ex["more-documents.md"];
-    for (const h of ["## Work or school note", "## Results letter", "## Medical equipment order", "## Lab requisition", "## Request for records"]) expect(md).toContain(h);
+    for (const h of [
+      "## Work or school note",
+      "## Results letter",
+      "## Medical equipment order",
+      "## Lab requisition",
+      "## Request for records",
+    ])
+      expect(md).toContain(h);
     expect(md).toContain("Jordan Avery (demo) was seen at our office on 2026-11-20.");
     expect(md).toContain("Left for a person to type: `[Return Date]`, `[Activity Limits]`.");
     expect(md).toContain("Kidney function blood test before the next visit"); // the lab requisition's test, from the clinician's words
@@ -53,7 +73,14 @@ describe("examples", () => {
 
   it("the specialty formats: five of them, each with all four of its own sections filled", () => {
     const md = ex["note-formats.md"];
-    for (const h of ["## Primary care visit", "## Behavioural health session", "## Orthopedic visit", "## Pediatric visit", "## Physical therapy visit"]) expect(md).toContain(h);
+    for (const h of [
+      "## Primary care visit",
+      "## Behavioural health session",
+      "## Orthopedic visit",
+      "## Pediatric visit",
+      "## Physical therapy visit",
+    ])
+      expect(md).toContain(h);
     expect(md).toContain("**Plan of care**\n\n- MRI of the right knee without contrast.");
     expect(md).toContain("**Musculoskeletal exam and imaging**\n\n- Small amount of swelling in the right knee.");
     expect(md).not.toMatch(/\*\*\n\n\n/); // no empty section
@@ -63,12 +90,17 @@ describe("examples", () => {
     const rows = [...ex["signed-note.md"].matchAll(/^\| (.+?) \| (\w+) \| (.+) \|$/gm)].filter((m) => m[2] !== "Source");
     expect(rows.length).toBe(13);
     const transcript = documentText(ex["signed-note.md"]);
-    for (const r of rows) { expect(r[2]).toBe("transcript"); expect(transcript).toContain(r[3]); }
+    for (const r of rows) {
+      expect(r[2]).toBe("transcript");
+      expect(transcript).toContain(r[3]);
+    }
     for (const s of ["**Subjective**", "**Objective**", "**Assessment**", "**Plan**"]) expect(ex["signed-note.md"]).toContain(s);
   });
 
   it("the referral letter: who it goes to and why come from the clinician's own words in the signed note", () => {
-    const md = ex["referral-letter.md"], b = blanks(md), text = documentText(md);
+    const md = ex["referral-letter.md"],
+      b = blanks(md),
+      text = documentText(md);
     expect(Object.keys(b)).toHaveLength(18);
     expect(b["[Referred To]"]).toMatchObject({ value: "Orthopedics", source: "note" });
     expect(b["[Referred To]"].from).toContain("refer you to orthopedics");
@@ -83,7 +115,9 @@ describe("examples", () => {
   });
 
   it("the prior-authorization letter: the service, the insurer and the clinical summary each have a source", () => {
-    const md = ex["prior-authorization-letter.md"], b = blanks(md), text = documentText(md);
+    const md = ex["prior-authorization-letter.md"],
+      b = blanks(md),
+      text = documentText(md);
     expect(Object.keys(b)).toHaveLength(14);
     expect(b["[Service Requested]"]).toMatchObject({ value: "MRI of the right knee without contrast", source: "note" });
     expect(b["[Service Requested]"].from).toContain("Your insurer will need a prior authorization for that");
@@ -98,7 +132,9 @@ describe("examples", () => {
   });
 
   it("the patient visit summary: assessment, plan, medications and follow up, and nothing the note does not say", () => {
-    const md = ex["patient-visit-summary.md"], b = blanks(md), text = documentText(md);
+    const md = ex["patient-visit-summary.md"],
+      b = blanks(md),
+      text = documentText(md);
     expect(Object.keys(b)).toHaveLength(10);
     expect(b["[Plain Summary]"].source).toBe("note");
     expect(b["[Medications]"].value).toBe("metformin, 1000 mg, oral, twice a day<br>lisinopril, 20 mg, oral, once a day");
@@ -114,9 +150,17 @@ describe("examples", () => {
   it("billing codes: shown as suggestions, each with the words of the signed note it came from", () => {
     const md = ex["billing-code-suggestions.md"];
     expect(md).toContain("These are suggestions only");
-    const rows = [...md.matchAll(/^\| ([A-Z][0-9A-Z.]+) \| (.+?) \| "(.+?)" \| (.+?) \| (\w+) \|$/gm)].map((m) => ({ code: m[1], words: m[3], line: m[4], state: m[5] }));
+    const rows = [...md.matchAll(/^\| ([A-Z][0-9A-Z.]+) \| (.+?) \| "(.+?)" \| (.+?) \| (\w+) \|$/gm)].map((m) => ({
+      code: m[1],
+      words: m[3],
+      line: m[4],
+      state: m[5],
+    }));
     expect(rows.map((r) => r.code)).toEqual(["E11.9", "I10", "M25.561", "J02.9"]);
-    for (const r of rows) { expect(r.state).toBe("suggested"); expect(r.line).toContain(r.words); }
+    for (const r of rows) {
+      expect(r.state).toBe("suggested");
+      expect(r.line).toContain(r.words);
+    }
     // Nothing is suggested from the history or the plan: "cough" in the history of another visit is not an assessment.
     expect(md).not.toContain("R05.9");
   });

@@ -62,9 +62,14 @@ export const PART_CHARS = 24_000;
 export function splitByTurns(transcript: string, max: number): string[] {
   if (transcript.length <= max) return [transcript];
   const parts: string[] = [];
-  let now: string[] = [], size = 0;
+  let now: string[] = [],
+    size = 0;
   for (const line of transcript.split("\n")) {
-    if (now.length && size + line.length + 1 > max) { parts.push(now.join("\n")); now = []; size = 0; }
+    if (now.length && size + line.length + 1 > max) {
+      parts.push(now.join("\n"));
+      now = [];
+      size = 0;
+    }
     now.push(line);
     size += line.length + 1;
   }
@@ -82,7 +87,9 @@ export const callTries = new AsyncLocalStorage<{ n: number }>();
 function withRetry(ask: Ask): Ask {
   return async (system, user, schema) => {
     const tries = callTries.getStore();
-    try { return await ask(system, user, schema); } catch (e) {
+    try {
+      return await ask(system, user, schema);
+    } catch (e) {
       if (!(e instanceof ModelUnreadable)) throw e;
       if (tries) tries.n = 2;
       return ask(system, user, schema);
@@ -93,7 +100,8 @@ function withRetry(ask: Ask): Ask {
 export function llmModel(name: string, leavesServer: boolean, rawAsk: Ask): Model {
   const ask = withRetry(rawAsk);
   return {
-    name, leavesServer,
+    name,
+    leavesServer,
     async draft(transcript, format, style) {
       // A long visit is drafted in parts, one after another, and the parts are joined. Every quote is still
       // looked for in the whole transcript afterwards, so each line keeps its true place.
@@ -101,24 +109,36 @@ export function llmModel(name: string, leavesServer: boolean, rawAsk: Ask): Mode
       const parts = splitByTurns(transcript, PART_CHARS);
       for (const [n, part] of parts.entries()) {
         const p = draftPrompt(part, format, style);
-        const d = await ask(p.system, parts.length > 1 ? `${p.user}\n\nThis is part ${n + 1} of ${parts.length} of one visit. Draft only what this part says.` : p.user, draftSchema);
+        const d = await ask(
+          p.system,
+          parts.length > 1 ? `${p.user}\n\nThis is part ${n + 1} of ${parts.length} of one visit. Draft only what this part says.` : p.user,
+          draftSchema,
+        );
         merged.items.push(...d.items);
         for (const k of ["medications", "vitals", "problems", "planItems"] as const) {
-          for (const row of d[k]) if (!merged[k].some((have) => JSON.stringify({ ...have, quote: "" }) === JSON.stringify({ ...row, quote: "" }))) (merged[k] as unknown[]).push(row);
+          for (const row of d[k])
+            if (!merged[k].some((have) => JSON.stringify({ ...have, quote: "" }) === JSON.stringify({ ...row, quote: "" })))
+              (merged[k] as unknown[]).push(row);
         }
       }
       return merged;
     },
     async plain(noteLines) {
-      const r = await ask(RULES, `Restate these lines of a signed clinical note for the patient, in plain everyday words, one sentence per line. Keep every number, name, dose and date exactly as written. Add nothing that is not in the note. For each sentence give "quote": the exact words of the note line it restates.
+      const r = await ask(
+        RULES,
+        `Restate these lines of a signed clinical note for the patient, in plain everyday words, one sentence per line. Keep every number, name, dose and date exactly as written. Add nothing that is not in the note. For each sentence give "quote": the exact words of the note line it restates.
 
 <note>
 ${noteLines.join("\n")}
-</note>`, plainSchema);
+</note>`,
+        plainSchema,
+      );
       return r.lines;
     },
     async codes(noteLines, catalog) {
-      const r = await ask(RULES, `From the code list below, pick the codes that the signed note's own words may support. These are suggestions for a person to accept or reject. Pick only from the list. For each pick give "quote": the exact words of the note that support it. If nothing in the list fits, return an empty list.
+      const r = await ask(
+        RULES,
+        `From the code list below, pick the codes that the signed note's own words may support. These are suggestions for a person to accept or reject. Pick only from the list. For each pick give "quote": the exact words of the note that support it. If nothing in the list fits, return an empty list.
 
 <codes>
 ${catalog.map((c) => `${c.code}: ${c.description}`).join("\n")}
@@ -126,7 +146,9 @@ ${catalog.map((c) => `${c.code}: ${c.description}`).join("\n")}
 
 <note>
 ${noteLines.join("\n")}
-</note>`, codesSchema);
+</note>`,
+        codesSchema,
+      );
       return r.picks;
     },
   };
@@ -158,9 +180,21 @@ export function anthropicModel(apiKey: string, modelName: string): Model {
 export function isLocalUrl(url: string): boolean {
   try {
     const h = new URL(url).hostname;
-    return h === "localhost" || h === "::1" || h === "[::1]" || /^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h)
-      || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || h.endsWith(".local") || h.endsWith(".internal") || !h.includes(".");
-  } catch { return false; }
+    return (
+      h === "localhost" ||
+      h === "::1" ||
+      h === "[::1]" ||
+      /^127\./.test(h) ||
+      /^10\./.test(h) ||
+      /^192\.168\./.test(h) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
+      h.endsWith(".local") ||
+      h.endsWith(".internal") ||
+      !h.includes(".")
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function openAiCompatibleModel(baseUrl: string, apiKey: string, modelName: string): Model {
@@ -173,7 +207,10 @@ export function openAiCompatibleModel(baseUrl: string, apiKey: string, modelName
         model: modelName,
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: `${system}\nAnswer with one JSON object only, in this JSON Schema:\n${JSON.stringify(z.toJSONSchema(schema))}` },
+          {
+            role: "system",
+            content: `${system}\nAnswer with one JSON object only, in this JSON Schema:\n${JSON.stringify(z.toJSONSchema(schema))}`,
+          },
           { role: "user", content: user },
         ],
       }),
@@ -183,7 +220,11 @@ export function openAiCompatibleModel(baseUrl: string, apiKey: string, modelName
     const text = body.choices?.[0]?.message?.content ?? "";
     let json: unknown;
     if (body.choices?.[0] && (body.choices[0] as { finish_reason?: string }).finish_reason === "content_filter") throw new ModelDeclined();
-    try { json = JSON.parse(text); } catch { throw new ModelUnreadable(); }
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new ModelUnreadable();
+    }
     const parsed = schema.safeParse(json);
     if (!parsed.success) throw new ModelUnreadable("The model's answer did not fit the expected shape");
     return parsed.data;

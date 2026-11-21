@@ -12,8 +12,15 @@ function normal(text: string): { text: string; at: number[] } {
   let space = false;
   for (let i = 0; i < text.length; i++) {
     let c = text[i];
-    if (/\s/.test(c)) { space = out.length > 0; continue; }
-    if (space) { out += " "; at.push(i - 1); space = false; }
+    if (/\s/.test(c)) {
+      space = out.length > 0;
+      continue;
+    }
+    if (space) {
+      out += " ";
+      at.push(i - 1);
+      space = false;
+    }
     if (c === "‘" || c === "’") c = "'";
     if (c === "“" || c === "”") c = '"';
     out += c.toLowerCase();
@@ -28,7 +35,8 @@ export function locate(quote: string | null | undefined, source: string): Span |
   if (q.length < 3) return null;
   const exact = source.indexOf(q);
   if (exact >= 0) return { start: exact, end: exact + q.length };
-  const s = normal(source), n = normal(q);
+  const s = normal(source),
+    n = normal(q);
   if (!n.text) return null;
   const i = s.text.indexOf(n.text);
   if (i < 0) return null;

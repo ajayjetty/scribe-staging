@@ -27,7 +27,10 @@ export type Approval = keyof typeof APPROVALS;
 
 export class Refused extends Error {
   status = 403;
-  constructor(message: string, status = 403) { super(message); this.status = status; }
+  constructor(message: string, status = 403) {
+    super(message);
+    this.status = status;
+  }
 }
 
 export function mayApprove(action: Approval, role: Role): boolean {
@@ -35,7 +38,14 @@ export function mayApprove(action: Approval, role: Role): boolean {
 }
 
 export function requireApproval(action: Approval, role: Role, saidYes: boolean): void {
-  if (!mayApprove(action, role)) throw new Refused(action === "export_document" ? "You may not export documents." : action === "export_note" ? "You may not export notes." : "Only a clinician can do this.");
+  if (!mayApprove(action, role))
+    throw new Refused(
+      action === "export_document"
+        ? "You may not export documents."
+        : action === "export_note"
+          ? "You may not export notes."
+          : "Only a clinician can do this.",
+    );
   if (!saidYes) throw new Refused("Tick the box to confirm you have read it.", 400);
 }
 

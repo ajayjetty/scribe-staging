@@ -16,12 +16,22 @@ beforeAll(async () => {
   await loadSecret(w.db);
   server = createApp(w.db).listen(0);
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  doc = await w.user(w.orgA, "clinician"); staff = await w.user(w.orgA, "staff"); admin = await w.user(w.orgA, "admin");
+  doc = await w.user(w.orgA, "clinician");
+  staff = await w.user(w.orgA, "staff");
+  admin = await w.user(w.orgA, "admin");
 });
-afterAll(async () => { await new Promise((r) => server.close(r)); await w.db.close(); });
+afterAll(async () => {
+  await new Promise((r) => server.close(r));
+  await w.db.close();
+});
 
 async function page(email: string, path: string): Promise<Response> {
-  const r = await fetch(`${base}/login`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ email, password: DEMO_PASSWORD }) });
+  const r = await fetch(`${base}/login`, {
+    method: "POST",
+    redirect: "manual",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ email, password: DEMO_PASSWORD }),
+  });
   return fetch(base + path, { headers: { cookie: (r.headers.get("set-cookie") ?? "").split(";")[0] }, redirect: "manual" });
 }
 
@@ -32,7 +42,8 @@ describe("the larger made-up clinic", () => {
     const org = (await w.db.q("SELECT id FROM orgs WHERE name = $1", [LARGE_ORG]))[0].id as number;
     const who = await w.user(org, "clinician");
     const counts = await within(w, org, async (q) => ({
-      patients: (await q("SELECT count(*)::int AS n FROM patients"))[0].n, visits: await q("SELECT id FROM visits ORDER BY id"),
+      patients: (await q("SELECT count(*)::int AS n FROM patients"))[0].n,
+      visits: await q("SELECT id FROM visits ORDER BY id"),
       demoNames: (await q("SELECT count(*)::int AS n FROM patients WHERE family_name LIKE '%(demo)'"))[0].n,
       spread: (await q("SELECT (max(visit_date) - min(visit_date))::int AS days FROM visits"))[0].days,
     }));
@@ -43,7 +54,9 @@ describe("the larger made-up clinic", () => {
     expect((await within(w, w.orgA, (q) => q("SELECT count(*)::int AS n FROM patients")))[0].n).toBe(3);
     for (const v of counts.visits) {
       const visit = await within(w, org, (q) => getVisit(q, v.id));
-      const r = await within(w, org, async (q) => storeDraft(q, who, visit, "progress", await getModel().draft(visit.transcript, "progress"), "test"));
+      const r = await within(w, org, async (q) =>
+        storeDraft(q, who, visit, "progress", await getModel().draft(visit.transcript, "progress"), "test"),
+      );
       expect(r).toMatchObject({ untraced: 0, leftOut: 0 });
     }
   });
@@ -54,7 +67,9 @@ describe("a note on paper and as a file", () => {
   it("the print view of a draft says DRAFT in large letters and has no controls", async () => {
     const vid = await visitId(w, w.orgA, "knee");
     const visit = await within(w, w.orgA, (q) => getVisit(q, vid));
-    noteId = (await within(w, w.orgA, async (q) => storeDraft(q, doc, visit, "soap", await getModel().draft(visit.transcript, "soap"), "test"))).noteId;
+    noteId = (
+      await within(w, w.orgA, async (q) => storeDraft(q, doc, visit, "soap", await getModel().draft(visit.transcript, "soap"), "test"))
+    ).noteId;
     const html = await (await page("clinician@harbor.demo", `/notes/${noteId}/print`)).text();
     expect(html).toContain("DRAFT. NOT SIGNED. NOT PART OF THE RECORD.");
     expect(html).not.toContain("Signed by");
@@ -89,8 +104,14 @@ describe("a note on paper and as a file", () => {
     expect(text).toContain('Tender along the inner joint line.  [from the transcript: "It is tender along the inner joint line."]');
     expect(text).toContain("Right knee pain for six weeks after a twist on a ladder.  [typed or edited by Dr. Robin Vale]");
     expect(text).toContain("naproxen, 500 mg, oral, twice a day");
-    const audit = (await within(w, w.orgA, (q) => q("SELECT action, user_id FROM audit_events WHERE action IN ('export_note','print_note') ORDER BY id"))).map((a) => [a.action, a.user_id]);
-    expect(audit).toEqual([["print_note", doc.id], ["print_note", staff.id], ["export_note", staff.id]]);
+    const audit = (
+      await within(w, w.orgA, (q) => q("SELECT action, user_id FROM audit_events WHERE action IN ('export_note','print_note') ORDER BY id"))
+    ).map((a) => [a.action, a.user_id]);
+    expect(audit).toEqual([
+      ["print_note", doc.id],
+      ["print_note", staff.id],
+      ["export_note", staff.id],
+    ]);
   });
 
   it("another organisation gets 'not found' for both", async () => {

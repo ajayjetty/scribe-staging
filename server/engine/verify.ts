@@ -29,11 +29,23 @@ export type Check = { rows: CheckRow[]; problems: number; headline: string; read
 export function checkFilled(fields: FilledField[]): Check {
   const rows: CheckRow[] = fields.map((f) => {
     const base = { token: f.token, label: f.label, field: f.field ?? null };
-    if (f.value == null || f.value.trim() === "") return { ...base, value: null, state: "missing", said: "Still blank. The document still shows the blank." };
-    if (f.from === "untraced") return { ...base, value: f.value, state: "untraced", said: "Where this came from cannot be shown. Check it or replace it before approval." };
-    const said = f.from === "record" ? "From the record on file"
-      : f.from === "clinician" ? "Typed by a signed-in person"
-      : f.quote ? `From the signed note: "${f.quote}"` : "From the signed note";
+    if (f.value == null || f.value.trim() === "")
+      return { ...base, value: null, state: "missing", said: "Still blank. The document still shows the blank." };
+    if (f.from === "untraced")
+      return {
+        ...base,
+        value: f.value,
+        state: "untraced",
+        said: "Where this came from cannot be shown. Check it or replace it before approval.",
+      };
+    const said =
+      f.from === "record"
+        ? "From the record on file"
+        : f.from === "clinician"
+          ? "Typed by a signed-in person"
+          : f.quote
+            ? `From the signed note: "${f.quote}"`
+            : "From the signed note";
     return { ...base, value: f.value, state: "ok", said };
   });
   const rank = { untraced: 0, missing: 1, ok: 2 } as const;
@@ -49,7 +61,8 @@ function headlineFor(rows: CheckRow[]): string {
   const missing = rows.filter((r) => r.state === "missing").length;
   const ok = rows.filter((r) => r.state === "ok").length;
   if (!rows.length) return "No blanks were found in this template.";
-  if (!untraced && !missing) return `All ${ok} blank${ok === 1 ? "" : "s"} found in this template ${ok === 1 ? "is" : "are"} filled, each with its source. ${READ_BEFORE_IT_GOES}`;
+  if (!untraced && !missing)
+    return `All ${ok} blank${ok === 1 ? "" : "s"} found in this template ${ok === 1 ? "is" : "are"} filled, each with its source. ${READ_BEFORE_IT_GOES}`;
   const parts: string[] = [];
   if (untraced) parts.push(`${untraced} with no source`);
   if (missing) parts.push(`${missing} still blank`);

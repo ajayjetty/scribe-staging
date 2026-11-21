@@ -1,21 +1,42 @@
 /** Page shell and small HTML helpers. Pages are plain server-rendered HTML: no client build. */
 import type { User } from "../notes";
 
-export const esc = (v: unknown): string => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+export const esc = (v: unknown): string =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 /** A value already made safe. */
 export type Html = string;
 
-export const SAFETY_LINE = "The clinician reviews and signs every note. Scribe gives no medical advice, makes no diagnosis and is not a medical device.";
+export const SAFETY_LINE =
+  "The clinician reviews and signs every note. Scribe gives no medical advice, makes no diagnosis and is not a medical device.";
 
-export type PageOpts = { title: string; user?: User; csrf?: string; flash?: string; error?: string; modelName?: string; modelLeaves?: boolean; transcriberName?: string; transcriberLeaves?: boolean; demo?: boolean; orgName?: string };
+export type PageOpts = {
+  title: string;
+  user?: User;
+  csrf?: string;
+  flash?: string;
+  error?: string;
+  modelName?: string;
+  modelLeaves?: boolean;
+  transcriberName?: string;
+  transcriberLeaves?: boolean;
+  demo?: boolean;
+  orgName?: string;
+};
 
 export function page(o: PageOpts, body: Html): Html {
-  const nav = o.user ? `<nav>
+  const nav = o.user
+    ? `<nav>
       <a href="/">Visits</a><a href="/patients">Patients</a>
       ${o.user.role === "admin" ? `<a href="/templates">Templates</a><a href="/formats">Formats</a><a href="/team">People</a><a href="/model-use">Model use</a><a href="/settings">Settings</a><a href="/audit">Audit trail</a>` : ""}
       <span class="who"><a href="/account">${esc(o.user.name)}</a> · ${esc(o.user.role)}${o.orgName ? ` · ${esc(o.orgName)}` : ""}</span>
       <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="${esc(o.csrf)}"><button class="link">Sign out</button></form>
-    </nav>` : "";
+    </nav>`
+    : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(o.title)} · Scribe</title><link rel="stylesheet" href="/app.css"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b5d6b"><link rel="icon" href="/icon.svg" type="image/svg+xml"><script src="/pwa.js" defer></script></head><body>
 <header><a class="brand" href="/">Scribe</a>${nav}</header>
@@ -29,7 +50,8 @@ ${body}
 
 export const csrfField = (csrf: string | undefined): Html => `<input type="hidden" name="_csrf" value="${esc(csrf)}">`;
 export const words = (v: unknown): string => String(v ?? "").replace(/_/g, " ");
-export const option = (value: string, label: string, selected = false): Html => `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
+export const option = (value: string, label: string, selected = false): Html =>
+  `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
 
 export const CSS = `
 :root{--ink:#16202a;--soft:#5b6875;--line:#d9dee4;--bg:#f6f7f9;--card:#fff;--brand:#0b5d6b;--ok:#17663a;--okbg:#e7f4ec;--warn:#8a4b00;--warnbg:#fff3df;--bad:#9b1c1c;--badbg:#fdeaea;--mark:#ffe58a}
@@ -95,8 +117,15 @@ show('idle');})();
 `;
 
 /** Lets a phone add Scribe to its home screen. The worker keeps only the look of the app and one offline page: never a page with anyone's data. */
-export const MANIFEST = JSON.stringify({ name: "Scribe", short_name: "Scribe", start_url: "/", display: "standalone", background_color: "#f6f7f9", theme_color: "#0b5d6b",
-  icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }] });
+export const MANIFEST = JSON.stringify({
+  name: "Scribe",
+  short_name: "Scribe",
+  start_url: "/",
+  display: "standalone",
+  background_color: "#f6f7f9",
+  theme_color: "#0b5d6b",
+  icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+});
 export const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="20" fill="#0b5d6b"/><path d="M26 30h44M26 46h44M26 62h28" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;
 export const PWA_JS = `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}`;
 export const OFFLINE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Offline · Scribe</title><link rel="stylesheet" href="/app.css"></head><body><header><span class="brand">Scribe</span></header><main><div class="card"><h1>You are offline</h1><p>Scribe keeps nothing about patients on this device, so there is nothing to show until the connection to your organisation's server is back.</p><p>A recording in progress on the new-visit page stays in that page until you save it.</p></div></main></body></html>`;

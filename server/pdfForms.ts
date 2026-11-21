@@ -10,7 +10,8 @@ export const isPdf = (bytes: Buffer): boolean => bytes.subarray(0, 1024).toStrin
 /** The names of a PDF form's text fields, in the form's own order, and the fields of other kinds that are left alone. */
 export async function pdfFields(bytes: Buffer): Promise<{ text: string[]; other: string[] }> {
   const pdf = await PDFDocument.load(bytes);
-  const text: string[] = [], other: string[] = [];
+  const text: string[] = [],
+    other: string[] = [];
   for (const f of pdf.getForm().getFields()) (f instanceof PDFTextField ? text : other).push(f.getName());
   return { text, other };
 }
@@ -39,7 +40,10 @@ export async function readPdfFields(bytes: Buffer): Promise<Record<string, strin
 }
 
 /** A made-up PDF form for tests and demos: a title and one labelled text field per name. */
-export async function makePdfForm(title: string, fields: Array<{ name: string; label: string; lines?: number; maxLength?: number }>): Promise<Buffer> {
+export async function makePdfForm(
+  title: string,
+  fields: Array<{ name: string; label: string; lines?: number; maxLength?: number }>,
+): Promise<Buffer> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([612, 792]);
   const form = pdf.getForm();

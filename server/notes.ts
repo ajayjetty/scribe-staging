@@ -5,29 +5,56 @@
 import type { Q, Row } from "./db";
 import { audit, type Actor } from "./audit";
 import { fingerprint, Refused, requireApproval, type Role } from "./approvals";
-import { FORMATS, formatOf, insertSql, KINDS, NotValid, parseKind, sectionOf, type FormatDef, type KindName, type NoteFormat, type Source } from "./kinds";
+import {
+  FORMATS,
+  formatOf,
+  insertSql,
+  KINDS,
+  NotValid,
+  parseKind,
+  sectionOf,
+  type FormatDef,
+  type KindName,
+  type NoteFormat,
+  type Source,
+} from "./kinds";
 import { locate } from "./provenance";
 import { makeDocx, type Para } from "./docxBuild";
 import type { Draft } from "./model/types";
 
-export type User = Actor & { name: string; role: Role; email: string; credentials: string | null; style?: { style: "bullets" | "prose"; length: "brief" | "standard" | "detailed" } };
+export type User = Actor & {
+  name: string;
+  role: Role;
+  email: string;
+  credentials: string | null;
+  style?: { style: "bullets" | "prose"; length: "brief" | "standard" | "detailed" };
+};
 
 export const FACT_KINDS = ["medication", "vital", "problem", "planItem"] as const satisfies readonly KindName[];
 export type FactKind = (typeof FACT_KINDS)[number];
 
 const one = async (q: Q, text: string, params: unknown[]): Promise<Row | undefined> => (await q(text, params))[0];
 
-export class NotFound extends Error { status = 404; }
+export class NotFound extends Error {
+  status = 404;
+}
 
 export async function getVisit(q: Q, visitId: number): Promise<Row> {
-  const v = await one(q, `SELECT v.*, v.visit_date::text AS visit_date, p.given_name, p.family_name, p.record_number, u.name AS clinician_name
-    FROM visits v JOIN patients p ON p.id = v.patient_id JOIN users u ON u.id = v.clinician_id WHERE v.id = $1`, [visitId]);
+  const v = await one(
+    q,
+    `SELECT v.*, v.visit_date::text AS visit_date, p.given_name, p.family_name, p.record_number, u.name AS clinician_name
+    FROM visits v JOIN patients p ON p.id = v.patient_id JOIN users u ON u.id = v.clinician_id WHERE v.id = $1`,
+    [visitId],
+  );
   if (!v) throw new NotFound("That visit was not found.");
   return v;
 }
 
 /** Where a model's quoted words stand in the transcript: a transcript source with its place, or untraced. */
-function sourceOf(quote: string | null | undefined, transcript: string): { source: Source; source_start: number | null; source_end: number | null; words: string | null } {
+function sourceOf(
+  quote: string | null | undefined,
+  transcript: string,
+): { source: Source; source_start: number | null; source_end: number | null; words: string | null } {
   const span = locate(quote, transcript);
   if (!span) return { source: "untraced", source_start: null, source_end: null, words: (quote ?? "").trim() || null };
   return { source: "transcript", source_start: span.start, source_end: span.end, words: transcript.slice(span.start, span.end) };
@@ -37,16 +64,30 @@ function sourceOf(quote: string | null | undefined, transcript: string): { sourc
  * Keep a model's draft as the visit's draft note. Any earlier unsigned draft of the visit is thrown away.
  * Returns the note id and how many typed facts were left out because they did not fit their contract.
  */
-export async function storeDraft(q: Q, actor: Actor, visit: Row, format: NoteFormat | `custom:${number}`, draft: Draft, modelName: string, custom?: FormatDef): Promise<{ noteId: number; leftOut: number; untraced: number }> {
+export async function storeDraft(
+  q: Q,
+  actor: Actor,
+  visit: Row,
+  format: NoteFormat | `custom:${number}`,
+  draft: Draft,
+  modelName: string,
+  custom?: FormatDef,
+): Promise<{ noteId: number; leftOut: number; untraced: number }> {
   await q("DELETE FROM notes WHERE visit_id = $1 AND status = 'draft'", [visit.id]);
   const last = await one(q, "SELECT coalesce(max(version), 0) AS v FROM notes WHERE visit_id = $1", [visit.id]);
   const def = custom ?? FORMATS[format as NoteFormat];
   if (!def) throw new NotValid("Pick a note format.");
-  const note = (await q("INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1, $2, $3, ($4::text)::jsonb, $5, $6) RETURNING id",
-    [actor.orgId, visit.id, format, custom ? JSON.stringify(custom) : null, Number(last!.v) + 1, modelName]))[0];
+  const note = (
+    await q(
+      "INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1, $2, $3, ($4::text)::jsonb, $5, $6) RETURNING id",
+      [actor.orgId, visit.id, format, custom ? JSON.stringify(custom) : null, Number(last!.v) + 1, modelName],
+    )
+  )[0];
   const transcript: string = visit.transcript;
   const fallback = def.sections[0].key;
-  let untraced = 0, leftOut = 0, position = 0;
+  let untraced = 0,
+    leftOut = 0,
+    position = 0;
   const snapshot: Array<{ section: string; text: string }> = [];
   for (const item of draft.items) {
     const text = (item.text ?? "").trim();
@@ -54,21 +95,39 @@ export async function storeDraft(q: Q, actor: Actor, visit: Row, format: NoteFor
     const s = sourceOf(item.quote, transcript);
     if (s.source === "untraced") untraced++;
     const section = sectionOf(def, item.section) ? item.section : fallback;
-    await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, drafted_text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$5)`,
-      [actor.orgId, note.id, section, position++, text, s.source, s.source_start, s.source_end, s.words]);
+    await q(
+      `INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, drafted_text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$5)`,
+      [actor.orgId, note.id, section, position++, text, s.source, s.source_start, s.source_end, s.words],
+    );
     snapshot.push({ section, text });
   }
   await q("UPDATE notes SET draft_snapshot = ($1::text)::jsonb WHERE id = $2", [JSON.stringify(snapshot), note.id]);
   const facts: Array<[FactKind, Array<Record<string, unknown> & { quote: string }>]> = [
-    ["medication", draft.medications], ["vital", draft.vitals], ["problem", draft.problems], ["planItem", draft.planItems],
+    ["medication", draft.medications],
+    ["vital", draft.vitals],
+    ["problem", draft.problems],
+    ["planItem", draft.planItems],
   ];
   for (const [kind, rows] of facts) {
     for (const row of rows) {
       let cols: Record<string, unknown>;
-      try { cols = parseKind(kind, row); } catch { leftOut++; continue; }
+      try {
+        cols = parseKind(kind, row);
+      } catch {
+        leftOut++;
+        continue;
+      }
       const s = sourceOf(row.quote, transcript);
       if (s.source === "untraced") untraced++;
-      const ins = insertSql(KINDS[kind].table, { org_id: actor.orgId, note_id: note.id, ...cols, as_said: s.words, source: s.source, source_start: s.source_start, source_end: s.source_end });
+      const ins = insertSql(KINDS[kind].table, {
+        org_id: actor.orgId,
+        note_id: note.id,
+        ...cols,
+        as_said: s.words,
+        source: s.source,
+        source_start: s.source_start,
+        source_end: s.source_end,
+      });
       await q(ins.text, ins.params);
     }
   }
@@ -76,16 +135,28 @@ export async function storeDraft(q: Q, actor: Actor, visit: Row, format: NoteFor
   return { noteId: note.id, leftOut, untraced };
 }
 
-export type FullNote = { note: Row; items: Row[]; facts: Record<FactKind, Row[]>; untraced: number;
+export type FullNote = {
+  note: Row;
+  items: Row[];
+  facts: Record<FactKind, Row[]>;
+  untraced: number;
   /** False when a signed note no longer matches the fingerprint taken at signing: something changed it behind the app's back. */
-  intact: boolean };
+  intact: boolean;
+};
 
 export async function getNote(q: Q, noteId: number): Promise<FullNote> {
-  const note = await one(q, `SELECT n.*, n.signed_at::text AS signed_at, u.name AS signed_by_name, u.credentials AS signed_by_credentials
-    FROM notes n LEFT JOIN users u ON u.id = n.signed_by WHERE n.id = $1`, [noteId]);
+  const note = await one(
+    q,
+    `SELECT n.*, n.signed_at::text AS signed_at, u.name AS signed_by_name, u.credentials AS signed_by_credentials
+    FROM notes n LEFT JOIN users u ON u.id = n.signed_by WHERE n.id = $1`,
+    [noteId],
+  );
   if (!note) throw new NotFound("That note was not found.");
-  const items = await q(`SELECT i.*, i.edited_at::text AS edited_at, u.name AS edited_by_name FROM note_items i LEFT JOIN users u ON u.id = i.edited_by
-    WHERE i.note_id = $1 ORDER BY i.position, i.id`, [noteId]);
+  const items = await q(
+    `SELECT i.*, i.edited_at::text AS edited_at, u.name AS edited_by_name FROM note_items i LEFT JOIN users u ON u.id = i.edited_by
+    WHERE i.note_id = $1 ORDER BY i.position, i.id`,
+    [noteId],
+  );
   const facts = {} as Record<FactKind, Row[]>;
   let untraced = items.filter((i) => i.source === "untraced").length;
   for (const kind of FACT_KINDS) {
@@ -99,7 +170,9 @@ export async function getNote(q: Q, noteId: number): Promise<FullNote> {
 
 /** The newest version of a visit's note, and every version for the history list. */
 export async function notesOfVisit(q: Q, visitId: number): Promise<Row[]> {
-  return q("SELECT id, version, status, format, signed_at::text AS signed_at FROM notes WHERE visit_id = $1 ORDER BY version DESC", [visitId]);
+  return q("SELECT id, version, status, format, signed_at::text AS signed_at FROM notes WHERE visit_id = $1 ORDER BY version DESC", [
+    visitId,
+  ]);
 }
 
 async function draftNote(q: Q, noteId: number): Promise<Row> {
@@ -109,7 +182,9 @@ async function draftNote(q: Q, noteId: number): Promise<Row> {
   return note;
 }
 
-const mayEdit = (user: User): void => { if (user.role !== "clinician") throw new Refused("Only a clinician can change a note."); };
+const mayEdit = (user: User): void => {
+  if (user.role !== "clinician") throw new Refused("Only a clinician can change a note.");
+};
 
 export async function editItem(q: Q, user: User, itemId: number, text: string): Promise<number> {
   mayEdit(user);
@@ -119,7 +194,10 @@ export async function editItem(q: Q, user: User, itemId: number, text: string): 
   const t = text.trim();
   if (!t) throw new NotValid("A line cannot be empty. Remove it instead.");
   if (t !== item.text) {
-    await q("UPDATE note_items SET text = $1, source = 'clinician', source_start = NULL, source_end = NULL, edited_by = $2, edited_at = now() WHERE id = $3", [t, user.id, itemId]);
+    await q(
+      "UPDATE note_items SET text = $1, source = 'clinician', source_start = NULL, source_end = NULL, edited_by = $2, edited_at = now() WHERE id = $3",
+      [t, user.id, itemId],
+    );
     await audit(q, user, "edit_note", { kind: "note", id: item.note_id }, "line edited");
   }
   return item.note_id;
@@ -132,8 +210,10 @@ export async function addItem(q: Q, user: User, noteId: number, section: string,
   const t = text.trim();
   if (!t) throw new NotValid("Type the line to add.");
   const pos = await one(q, "SELECT coalesce(max(position), -1) + 1 AS p FROM note_items WHERE note_id = $1", [noteId]);
-  await q("INSERT INTO note_items (org_id, note_id, section, position, text, source, edited_by, edited_at) VALUES ($1,$2,$3,$4,$5,'clinician',$6, now())",
-    [user.orgId, noteId, section, pos!.p, t, user.id]);
+  await q(
+    "INSERT INTO note_items (org_id, note_id, section, position, text, source, edited_by, edited_at) VALUES ($1,$2,$3,$4,$5,'clinician',$6, now())",
+    [user.orgId, noteId, section, pos!.p, t, user.id],
+  );
   await audit(q, user, "edit_note", { kind: "note", id: noteId }, "line added");
 }
 
@@ -163,8 +243,10 @@ export async function editFact(q: Q, user: User, kind: FactKind, id: number, inp
   await draftNote(q, row.note_id);
   const cols = parseKind(kind, input);
   const names = Object.keys(cols);
-  await q(`UPDATE ${KINDS[kind].table} SET ${names.map((n, i) => `${n} = $${i + 1}`).join(", ")}, source = 'clinician', source_start = NULL, source_end = NULL WHERE id = $${names.length + 1}`,
-    [...names.map((n) => cols[n]), id]);
+  await q(
+    `UPDATE ${KINDS[kind].table} SET ${names.map((n, i) => `${n} = $${i + 1}`).join(", ")}, source = 'clinician', source_start = NULL, source_end = NULL WHERE id = $${names.length + 1}`,
+    [...names.map((n) => cols[n]), id],
+  );
   await audit(q, user, "edit_note", { kind: "note", id: row.note_id }, `${KINDS[kind].label.toLowerCase()} edited`);
   return row.note_id;
 }
@@ -177,15 +259,32 @@ export async function editVisit(q: Q, user: User, visitId: number, input: Record
   if (user.role === "admin") throw new Refused("You may not do this.");
   const visit = await getVisit(q, visitId);
   const notes = await q("SELECT status FROM notes WHERE visit_id = $1", [visitId]);
-  if (notes.some((n) => n.status !== "draft")) throw new Refused("This visit has a signed note. Its details can no longer be changed.", 409);
+  if (notes.some((n) => n.status !== "draft"))
+    throw new Refused("This visit has a signed note. Its details can no longer be changed.", 409);
   const transcript = String(input.transcript ?? "").trim() || visit.transcript;
-  if (transcript !== visit.transcript && notes.length) throw new Refused("The transcript cannot be changed once a note has been drafted from it. Its lines point at places in the transcript.", 409);
+  if (transcript !== visit.transcript && notes.length)
+    throw new Refused(
+      "The transcript cannot be changed once a note has been drafted from it. Its lines point at places in the transcript.",
+      409,
+    );
   const cols = parseKind("visit", { ...input, patientId: visit.patient_id, transcript });
   const clinician = await one(q, "SELECT 1 FROM users WHERE id = $1 AND role = 'clinician' AND removed_at IS NULL", [cols.clinician_id]);
   if (!clinician) throw new NotValid("Pick a clinician for the visit.");
-  await q("UPDATE visits SET clinician_id = $1, visit_date = $2, visit_type = $3, reason = $4, transcript = $5 WHERE id = $6",
-    [cols.clinician_id, cols.visit_date, cols.visit_type, cols.reason, cols.transcript, visitId]);
-  await audit(q, user, "edit_visit", { kind: "visit", id: visitId }, transcript !== visit.transcript ? "details and transcript" : "details");
+  await q("UPDATE visits SET clinician_id = $1, visit_date = $2, visit_type = $3, reason = $4, transcript = $5 WHERE id = $6", [
+    cols.clinician_id,
+    cols.visit_date,
+    cols.visit_type,
+    cols.reason,
+    cols.transcript,
+    visitId,
+  ]);
+  await audit(
+    q,
+    user,
+    "edit_visit",
+    { kind: "visit", id: visitId },
+    transcript !== visit.transcript ? "details and transcript" : "details",
+  );
 }
 
 export async function removeFact(q: Q, user: User, kind: FactKind, id: number): Promise<number> {
@@ -202,55 +301,79 @@ export async function removeFact(q: Q, user: User, kind: FactKind, id: number): 
  * Draft one section again and leave everything else alone: the other sections keep their lines, their ids and
  * the clinician's edits. The section's own lines are replaced by the new ones, each checked against the transcript.
  */
-export async function replaceSection(q: Q, user: User, noteId: number, section: string, draft: Draft): Promise<{ lines: number; untraced: number }> {
+export async function replaceSection(
+  q: Q,
+  user: User,
+  noteId: number,
+  section: string,
+  draft: Draft,
+): Promise<{ lines: number; untraced: number }> {
   mayEdit(user);
   const note = await draftNote(q, noteId);
   if (!sectionOf(formatOf(note), section)) throw new NotValid("That section is not part of this note format.");
   const visit = await getVisit(q, note.visit_id);
   await q("DELETE FROM note_items WHERE note_id = $1 AND section = $2", [noteId, section]);
-  let position = Number((await one(q, "SELECT coalesce(max(position), -1) + 1 AS p FROM note_items WHERE note_id = $1", [noteId]))!.p), lines = 0, untraced = 0;
+  let position = Number((await one(q, "SELECT coalesce(max(position), -1) + 1 AS p FROM note_items WHERE note_id = $1", [noteId]))!.p),
+    lines = 0,
+    untraced = 0;
   for (const item of draft.items) {
     const text = (item.text ?? "").trim();
     if (item.section !== section || !text) continue;
     const s = sourceOf(item.quote, visit.transcript);
     if (s.source === "untraced") untraced++;
-    await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, drafted_text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$5)`,
-      [user.orgId, noteId, section, position++, text, s.source, s.source_start, s.source_end, s.words]);
+    await q(
+      `INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, drafted_text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$5)`,
+      [user.orgId, noteId, section, position++, text, s.source, s.source_start, s.source_end, s.words],
+    );
     lines++;
   }
   await audit(q, user, "edit_note", { kind: "note", id: noteId }, `section ${section} drafted again`);
   return { lines, untraced };
 }
 
-export type Change = { section: string; kind: "kept" | "edited" | "removed" | "added"; before: string | null; after: string | null; by?: string | null };
+export type Change = {
+  section: string;
+  kind: "kept" | "edited" | "removed" | "added";
+  before: string | null;
+  after: string | null;
+  by?: string | null;
+};
 
 /** What changed between the draft as first written and the note as it stands: line by line, for the clinician and for review. */
 export function changesOf(full: FullNote): Change[] {
   const snapshot: Array<{ section: string; text: string }> = full.note.draft_snapshot ?? [];
   const out: Change[] = [];
   const stillThere = new Map<string, number>();
-  for (const i of full.items) if (i.drafted_text != null) stillThere.set(`${i.section}\n${i.drafted_text}`, (stillThere.get(`${i.section}\n${i.drafted_text}`) ?? 0) + 1);
+  for (const i of full.items)
+    if (i.drafted_text != null)
+      stillThere.set(`${i.section}\n${i.drafted_text}`, (stillThere.get(`${i.section}\n${i.drafted_text}`) ?? 0) + 1);
   for (const s of snapshot) {
     const key = `${s.section}\n${s.text}`;
     const n = stillThere.get(key) ?? 0;
-    if (n > 0) stillThere.set(key, n - 1); else out.push({ section: s.section, kind: "removed", before: s.text, after: null });
+    if (n > 0) stillThere.set(key, n - 1);
+    else out.push({ section: s.section, kind: "removed", before: s.text, after: null });
   }
   for (const i of full.items) {
     if (i.drafted_text == null) out.push({ section: i.section, kind: "added", before: null, after: i.text, by: i.edited_by_name });
-    else if (i.drafted_text !== i.text) out.push({ section: i.section, kind: "edited", before: i.drafted_text, after: i.text, by: i.edited_by_name });
+    else if (i.drafted_text !== i.text)
+      out.push({ section: i.section, kind: "edited", before: i.drafted_text, after: i.text, by: i.edited_by_name });
     else out.push({ section: i.section, kind: "kept", before: i.text, after: i.text });
   }
   return out;
 }
 
-export const NOT_INTACT = "This signed note no longer matches what was signed. Nothing can be made from it or exported until someone looks into it.";
+export const NOT_INTACT =
+  "This signed note no longer matches what was signed. Nothing can be made from it or exported until someone looks into it.";
 /** Refuse to use a signed note whose content no longer matches its signature. */
-export function requireIntact(full: FullNote): void { if (!full.intact) throw new Refused(NOT_INTACT, 409); }
+export function requireIntact(full: FullNote): void {
+  if (!full.intact) throw new Refused(NOT_INTACT, 409);
+}
 
 /** What a signature covers: every line and every typed fact, in order. */
 export function noteFingerprint(full: FullNote): string {
   return fingerprint({
-    format: full.note.format, version: full.note.version,
+    format: full.note.format,
+    version: full.note.version,
     items: full.items.map((i) => [i.section, i.text, i.source]),
     facts: FACT_KINDS.map((k) => full.facts[k].map((f) => Object.values(KINDS[k].fields).map((fld) => String(f[fld.column] ?? "")))),
   });
@@ -266,13 +389,21 @@ export async function signNote(q: Q, user: User, noteId: number, saidYes: boolea
   const full = await getNote(q, noteId);
   if (full.note.status !== "draft") throw new Refused("This note is already signed.", 409);
   if (!full.items.length) throw new Refused("An empty note cannot be signed.", 409);
-  if (full.untraced > 0) throw new Refused(`${full.untraced} line${full.untraced === 1 ? " was" : "s were"} not found in the transcript. Edit or remove ${full.untraced === 1 ? "it" : "them"} before signing.`, 409);
+  if (full.untraced > 0)
+    throw new Refused(
+      `${full.untraced} line${full.untraced === 1 ? " was" : "s were"} not found in the transcript. Edit or remove ${full.untraced === 1 ? "it" : "them"} before signing.`,
+      409,
+    );
   const earlier = await q("SELECT id FROM notes WHERE visit_id = $1 AND status = 'signed'", [full.note.visit_id]);
   for (const e of earlier) {
     await q("UPDATE notes SET status = 'replaced' WHERE id = $1", [e.id]);
     await q("UPDATE documents SET status = 'out_of_date' WHERE note_id = $1 AND status <> 'out_of_date'", [e.id]);
   }
-  await q("UPDATE notes SET status = 'signed', signed_by = $1, signed_at = now(), signed_hash = $2 WHERE id = $3", [user.id, noteFingerprint(full), noteId]);
+  await q("UPDATE notes SET status = 'signed', signed_by = $1, signed_at = now(), signed_hash = $2 WHERE id = $3", [
+    user.id,
+    noteFingerprint(full),
+    noteId,
+  ]);
   await audit(q, user, "sign_note", { kind: "note", id: noteId }, `version ${full.note.version}`);
 }
 
@@ -281,28 +412,58 @@ export async function amendNote(q: Q, user: User, noteId: number): Promise<numbe
   mayEdit(user);
   const full = await getNote(q, noteId);
   if (full.note.status !== "signed") throw new Refused("Only the current signed note can be corrected.", 409);
-  if ((await q("SELECT 1 FROM notes WHERE visit_id = $1 AND status = 'draft'", [full.note.visit_id])).length) throw new Refused("A correction is already in draft for this visit.", 409);
-  const next = (await q("INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1,$2,$3,($4::text)::jsonb,$5,$6) RETURNING id",
-    [user.orgId, full.note.visit_id, full.note.format, full.note.format_def ? JSON.stringify(full.note.format_def) : null, full.note.version + 1, full.note.drafted_by]))[0];
+  if ((await q("SELECT 1 FROM notes WHERE visit_id = $1 AND status = 'draft'", [full.note.visit_id])).length)
+    throw new Refused("A correction is already in draft for this visit.", 409);
+  const next = (
+    await q(
+      "INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1,$2,$3,($4::text)::jsonb,$5,$6) RETURNING id",
+      [
+        user.orgId,
+        full.note.visit_id,
+        full.note.format,
+        full.note.format_def ? JSON.stringify(full.note.format_def) : null,
+        full.note.version + 1,
+        full.note.drafted_by,
+      ],
+    )
+  )[0];
   // The correction starts from the signed lines, so "what changed" for it means: changed since the signed version.
-  await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, drafted_text)
-    SELECT org_id, $1, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, text FROM note_items WHERE note_id = $2 ORDER BY position, id`, [next.id, noteId]);
-  await q("UPDATE notes SET draft_snapshot = ($1::text)::jsonb WHERE id = $2", [JSON.stringify(full.items.map((i) => ({ section: i.section, text: i.text }))), next.id]);
+  await q(
+    `INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, drafted_text)
+    SELECT org_id, $1, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, text FROM note_items WHERE note_id = $2 ORDER BY position, id`,
+    [next.id, noteId],
+  );
+  await q("UPDATE notes SET draft_snapshot = ($1::text)::jsonb WHERE id = $2", [
+    JSON.stringify(full.items.map((i) => ({ section: i.section, text: i.text }))),
+    next.id,
+  ]);
   for (const kind of FACT_KINDS) {
     const cols = [...Object.values(KINDS[kind].fields).map((f) => f.column), "as_said", "source", "source_start", "source_end"].join(", ");
-    await q(`INSERT INTO ${KINDS[kind].table} (org_id, note_id, ${cols}) SELECT org_id, $1, ${cols} FROM ${KINDS[kind].table} WHERE note_id = $2 ORDER BY id`, [next.id, noteId]);
+    await q(
+      `INSERT INTO ${KINDS[kind].table} (org_id, note_id, ${cols}) SELECT org_id, $1, ${cols} FROM ${KINDS[kind].table} WHERE note_id = $2 ORDER BY id`,
+      [next.id, noteId],
+    );
   }
   await audit(q, user, "amend_note", { kind: "note", id: next.id }, `correction of version ${full.note.version}`);
   return next.id;
 }
 
 const sayFactLine: Record<FactKind, (r: Row) => string> = {
-  medication: (m) => [m.name, m.dose_value != null ? `${Number(m.dose_value)} ${m.dose_unit ?? ""}`.trim() : null, m.route, m.frequency].filter(Boolean).join(", "),
-  vital: (v) => `${String(v.kind).replace(/_/g, " ")}: ${Number(v.value)}${v.value2 != null ? `/${Number(v.value2)}` : ""} ${String(v.unit).replace(/_/g, " ")}`,
+  medication: (m) =>
+    [m.name, m.dose_value != null ? `${Number(m.dose_value)} ${m.dose_unit ?? ""}`.trim() : null, m.route, m.frequency]
+      .filter(Boolean)
+      .join(", "),
+  vital: (v) =>
+    `${String(v.kind).replace(/_/g, " ")}: ${Number(v.value)}${v.value2 != null ? `/${Number(v.value2)}` : ""} ${String(v.unit).replace(/_/g, " ")}`,
   problem: (p) => p.description,
   planItem: (p) => `${String(p.kind).replace(/_/g, " ")}: ${p.description}${p.target ? ` (${p.target})` : ""}`,
 };
-const sourceSaid = (i: Row): string => i.source === "transcript" ? `from the transcript: "${i.source_words}"` : i.source === "clinician" ? `typed or edited by ${i.edited_by_name ?? "a clinician"}` : i.source;
+const sourceSaid = (i: Row): string =>
+  i.source === "transcript"
+    ? `from the transcript: "${i.source_words}"`
+    : i.source === "clinician"
+      ? `typed or edited by ${i.edited_by_name ?? "a clinician"}`
+      : i.source;
 
 /**
  * THE SIGNED NOTE AS A WORD FILE: the note, its signature line, and after it the source of every line.
@@ -312,7 +473,13 @@ export async function exportNote(q: Q, user: User, noteId: number): Promise<{ fi
   requireApproval("export_note", user.role, true);
   const full = await getNote(q, noteId);
   requireIntact(full);
-  if (full.note.status !== "signed") throw new Refused(full.note.status === "draft" ? "A note that is not signed cannot be exported." : "This version was replaced by a correction. Export the current signed version.", 409);
+  if (full.note.status !== "signed")
+    throw new Refused(
+      full.note.status === "draft"
+        ? "A note that is not signed cannot be exported."
+        : "This version was replaced by a correction. Export the current signed version.",
+      409,
+    );
   const visit = await getVisit(q, full.note.visit_id);
   const org = (await q("SELECT name FROM orgs WHERE id = current_org_id()"))[0];
   const f = formatOf(full.note);
@@ -333,10 +500,19 @@ export async function exportNote(q: Q, user: User, noteId: number): Promise<{ fi
     paras.push({ text: `${KINDS[k].label}s`, bold: true, spaceAfter: 60 });
     for (const r of full.facts[k]) paras.push({ text: sayFactLine[k](r), spaceAfter: 60 });
   }
-  paras.push({ text: "" }, { text: `Signed by ${full.note.signed_by_name}${full.note.signed_by_credentials ? `, ${full.note.signed_by_credentials}` : ""} on ${String(full.note.signed_at).slice(0, 16)}`, bold: true },
+  paras.push(
+    { text: "" },
+    {
+      text: `Signed by ${full.note.signed_by_name}${full.note.signed_by_credentials ? `, ${full.note.signed_by_credentials}` : ""} on ${String(full.note.signed_at).slice(0, 16)}`,
+      bold: true,
+    },
     { text: `Drafted by: ${full.note.drafted_by}. Reviewed and signed by the clinician named above.` },
-    { text: "Where each line came from", bold: true, size: 12, spaceAfter: 60 });
+    { text: "Where each line came from", bold: true, size: 12, spaceAfter: 60 },
+  );
   for (const i of full.items) paras.push({ text: `${i.text}  [${sourceSaid(i)}]`, size: 9, spaceAfter: 40 });
   await audit(q, user, "export_note", { kind: "note", id: noteId }, `version ${full.note.version}`);
-  return { fileName: `note-${visit.record_number}-${visit.visit_date}-v${full.note.version}.docx`.replace(/[^A-Za-z0-9.-]+/g, "-").toLowerCase(), docx: makeDocx(paras) };
+  return {
+    fileName: `note-${visit.record_number}-${visit.visit_date}-v${full.note.version}.docx`.replace(/[^A-Za-z0-9.-]+/g, "-").toLowerCase(),
+    docx: makeDocx(paras),
+  };
 }

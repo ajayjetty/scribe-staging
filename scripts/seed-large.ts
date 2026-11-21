@@ -5,7 +5,9 @@ import { LARGE_ORG, LARGE_PATIENTS, LARGE_VISITS_EACH, seedLarge } from "../serv
 
 const db = env.databaseUrl ? await openPostgres(env.databaseUrl) : await openPglite(env.dataDir);
 await migrate(db);
-console.log((await seedLarge(db))
-  ? `Added "${LARGE_ORG}": ${LARGE_PATIENTS} made-up patients, ${LARGE_PATIENTS * LARGE_VISITS_EACH} made-up visits. Sign in as clinician@riverbend.demo with the demo password.`
-  : `"${LARGE_ORG}" is already there. Nothing was added.`);
+console.log(
+  (await seedLarge(db))
+    ? `Added "${LARGE_ORG}": ${LARGE_PATIENTS} made-up patients, ${LARGE_PATIENTS * LARGE_VISITS_EACH} made-up visits. Sign in as clinician@riverbend.demo with the demo password.`
+    : `"${LARGE_ORG}" is already there. Nothing was added.`,
+);
 await db.close();

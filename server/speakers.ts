@@ -18,7 +18,10 @@ export function speakersOf(transcript: string): Array<{ label: string; lines: nu
 }
 
 /** Rewrite the labels by a map of old name to new name. Returns the text, how many lines changed, and a way to move time marks to their new places. */
-export function renameSpeakers(transcript: string, names: Record<string, string>): { text: string; lines: number; moved: (marks: Mark[]) => Mark[] } {
+export function renameSpeakers(
+  transcript: string,
+  names: Record<string, string>,
+): { text: string; lines: number; moved: (marks: Mark[]) => Mark[] } {
   let lines = 0;
   const shifts: Array<{ from: number; by: number }> = [];
   let at = 0;
@@ -34,6 +37,7 @@ export function renameSpeakers(transcript: string, names: Record<string, string>
     at += line.length + 1;
     return result;
   });
-  const moved = (marks: Mark[]): Mark[] => marks.map((k) => ({ ...k, at: k.at + shifts.filter((s) => s.from <= k.at).reduce((n, s) => n + s.by, 0) }));
+  const moved = (marks: Mark[]): Mark[] =>
+    marks.map((k) => ({ ...k, at: k.at + shifts.filter((s) => s.from <= k.at).reduce((n, s) => n + s.by, 0) }));
   return { text: out.join("\n"), lines, moved };
 }

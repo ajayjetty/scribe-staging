@@ -17,30 +17,54 @@ beforeAll(async () => {
   await loadSecret(w.db);
   server = createApp(w.db).listen(0);
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  doc = await w.user(w.orgA, "clinician"); staff = await w.user(w.orgA, "staff");
+  doc = await w.user(w.orgA, "clinician");
+  staff = await w.user(w.orgA, "staff");
 });
-afterAll(async () => { await new Promise((r) => server.close(r)); await w.db.close(); });
+afterAll(async () => {
+  await new Promise((r) => server.close(r));
+  await w.db.close();
+});
 
 async function client(email: string) {
-  const r = await fetch(`${base}/login`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ email, password: DEMO_PASSWORD }) });
+  const r = await fetch(`${base}/login`, {
+    method: "POST",
+    redirect: "manual",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ email, password: DEMO_PASSWORD }),
+  });
   const cookie = (r.headers.get("set-cookie") ?? "").split(";")[0];
   const csrf = (await (await fetch(`${base}/account`, { headers: { cookie } })).text()).match(/name="_csrf" value="([^"]+)"/)![1];
   return {
     get: (path: string) => fetch(base + path, { headers: { cookie }, redirect: "manual" }),
-    post: (path: string, body: Record<string, string> = {}) => fetch(base + path, { method: "POST", redirect: "manual", headers: { cookie, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ ...body, _csrf: csrf }) }),
+    post: (path: string, body: Record<string, string> = {}) =>
+      fetch(base + path, {
+        method: "POST",
+        redirect: "manual",
+        headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ ...body, _csrf: csrf }),
+      }),
   };
 }
-const PT = "What the patient reports | history\nRange of motion and strength | exam\nAssessment | assessment\nGoals and plan of care | plan";
+const PT =
+  "What the patient reports | history\nRange of motion and strength | exam\nAssessment | assessment\nGoals and plan of care | plan";
 
 describe("checking a format an admin types", () => {
   it("reads one section per line and gives each a key", () => {
-    expect(parseFormat(" Physical therapy re-check ", PT)).toEqual({ label: "Physical therapy re-check", sections: [
-      { key: "what_the_patient_reports", label: "What the patient reports", part: "history" },
-      { key: "range_of_motion_and_strength", label: "Range of motion and strength", part: "exam" },
-      { key: "assessment", label: "Assessment", part: "assessment" },
-      { key: "goals_and_plan_of_care", label: "Goals and plan of care", part: "plan" },
-    ] });
-    expect(parseFormat("x", "Plan | plan\nPlan | plan\nHistory | history\nView | assessment").sections.map((s) => s.key)).toEqual(["plan", "plan_2", "history", "view"]);
+    expect(parseFormat(" Physical therapy re-check ", PT)).toEqual({
+      label: "Physical therapy re-check",
+      sections: [
+        { key: "what_the_patient_reports", label: "What the patient reports", part: "history" },
+        { key: "range_of_motion_and_strength", label: "Range of motion and strength", part: "exam" },
+        { key: "assessment", label: "Assessment", part: "assessment" },
+        { key: "goals_and_plan_of_care", label: "Goals and plan of care", part: "plan" },
+      ],
+    });
+    expect(parseFormat("x", "Plan | plan\nPlan | plan\nHistory | history\nView | assessment").sections.map((s) => s.key)).toEqual([
+      "plan",
+      "plan_2",
+      "history",
+      "view",
+    ]);
   });
   it("refuses a format with no name, a bad line, too few sections, or no history, assessment or plan", () => {
     expect(() => parseFormat("", PT)).toThrow(/Give the format a name/);
@@ -55,13 +79,16 @@ describe("checking a format an admin types", () => {
 describe("an organisation's own format", () => {
   let formatId: number, noteId: number;
   it("is added by an admin only, and belongs to that organisation alone", async () => {
-    const clinician = await client("clinician@harbor.demo"), admin = await client("admin@harbor.demo");
+    const clinician = await client("clinician@harbor.demo"),
+      admin = await client("admin@harbor.demo");
     expect((await clinician.post("/formats", { label: "x", sections: PT })).status).toBe(403);
     expect((await admin.post("/formats", { label: "Bad", sections: "Plan | plan" })).status).toBe(400);
     expect((await admin.post("/formats", { label: "Physical therapy re-check", sections: PT })).status).toBe(302);
     formatId = (await within(w, w.orgA, (q) => q("SELECT id FROM note_formats")))[0].id;
     expect(await within(w, w.orgB, (q) => q("SELECT 1 FROM note_formats"))).toHaveLength(0);
-    expect(await (await clinician.get("/visits/2")).text()).toContain(`<option value="custom:${formatId}">Physical therapy re-check (yours)</option>`);
+    expect(await (await clinician.get("/visits/2")).text()).toContain(
+      `<option value="custom:${formatId}">Physical therapy re-check (yours)</option>`,
+    );
     const other = await client("clinician@northgate.demo");
     const theirVisit = (await within(w, w.orgB, (q) => q("SELECT id FROM visits LIMIT 1")))[0].id;
     expect((await other.post(`/visits/${theirVisit}/draft`, { format: `custom:${formatId}` })).status).toBe(400); // not theirs to use
@@ -79,7 +106,12 @@ describe("an organisation's own format", () => {
     expect(full.note.format).toBe(`custom:${formatId}`);
     expect(full.note.format_def.label).toBe("Physical therapy re-check");
     const count = (k: string): number => full.items.filter((i) => i.section === k).length;
-    expect([count("what_the_patient_reports"), count("range_of_motion_and_strength"), count("assessment"), count("goals_and_plan_of_care")]).toEqual([4, 4, 1, 4]);
+    expect([
+      count("what_the_patient_reports"),
+      count("range_of_motion_and_strength"),
+      count("assessment"),
+      count("goals_and_plan_of_care"),
+    ]).toEqual([4, 4, 1, 4]);
     const html = await (await clinician.get(`/visits/${vid}`)).text();
     expect(html).toContain("Physical therapy re-check note");
     expect(html).toContain("Goals and plan of care");
@@ -97,7 +129,14 @@ describe("an organisation's own format", () => {
     expect(by["[Exam Findings]"]).toContain("Tender along the inner joint line.");
     expect(by["[Assessment]"]).toContain("Right knee pain with mechanical symptoms.");
     const full = await within(w, w.orgA, (q) => getNote(q, noteId));
-    expect((await getModel().codes(codeSourceLines(full).map((l) => l.text), catalog())).map((p) => p.code)).toEqual(["M25.561"]);
+    expect(
+      (
+        await getModel().codes(
+          codeSourceLines(full).map((l) => l.text),
+          catalog(),
+        )
+      ).map((p) => p.code),
+    ).toEqual(["M25.561"]);
 
     const admin = await client("admin@harbor.demo");
     expect((await admin.post(`/formats/${formatId}/remove`)).status).toBe(302);
@@ -114,8 +153,23 @@ describe("an organisation's own format", () => {
 
   it("the database refuses a custom format with no definition, and a definition on a built-in format", async () => {
     const vid = await visitId(w, w.orgA, "Diabetes");
-    await expect(within(w, w.orgA, (q) => q("INSERT INTO notes (org_id, visit_id, format, version, drafted_by) VALUES ($1,$2,'custom:1',1,'t')", [w.orgA, vid]))).rejects.toThrow(/notes_format_def_check/);
-    await expect(within(w, w.orgA, (q) => q(`INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1,$2,'soap','{}'::jsonb,1,'t')`, [w.orgA, vid]))).rejects.toThrow(/notes_format_def_check/);
-    await expect(within(w, w.orgA, (q) => q("INSERT INTO notes (org_id, visit_id, format, version, drafted_by) VALUES ($1,$2,'anything',1,'t')", [w.orgA, vid]))).rejects.toThrow(/notes_format_check/);
+    await expect(
+      within(w, w.orgA, (q) =>
+        q("INSERT INTO notes (org_id, visit_id, format, version, drafted_by) VALUES ($1,$2,'custom:1',1,'t')", [w.orgA, vid]),
+      ),
+    ).rejects.toThrow(/notes_format_def_check/);
+    await expect(
+      within(w, w.orgA, (q) =>
+        q(`INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1,$2,'soap','{}'::jsonb,1,'t')`, [
+          w.orgA,
+          vid,
+        ]),
+      ),
+    ).rejects.toThrow(/notes_format_def_check/);
+    await expect(
+      within(w, w.orgA, (q) =>
+        q("INSERT INTO notes (org_id, visit_id, format, version, drafted_by) VALUES ($1,$2,'anything',1,'t')", [w.orgA, vid]),
+      ),
+    ).rejects.toThrow(/notes_format_check/);
   });
 });

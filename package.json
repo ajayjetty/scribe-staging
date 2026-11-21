@@ -14,7 +14,9 @@
     "test": "vitest run",
     "test:postgres": "vitest run --poolOptions.forks.maxForks=1",
     "check": "tsc --noEmit",
-    "verify": "tsc --noEmit && vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "prettier --check . && tsc --noEmit && vitest run",
     "create-admin": "tsx scripts/create-admin.ts",
     "eval": "tsx scripts/eval.ts",
     "seed:large": "tsx scripts/seed-large.ts",
@@ -40,6 +42,7 @@
     "@types/express": "4.17.21",
     "@types/multer": "^2.0.0",
     "@types/node": "^24.7.0",
+    "prettier": "^3.10.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
   }

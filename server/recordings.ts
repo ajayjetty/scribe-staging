@@ -12,7 +12,11 @@ export async function purgeRecordings(db: Db): Promise<number> {
       WHERE o.id = r.org_id AND o.recording_policy = 'days' AND r.created_at < now() - make_interval(days => o.recording_keep_days) RETURNING r.org_id`);
     const perOrg = new Map<number, number>();
     for (const g of gone) perOrg.set(g.org_id, (perOrg.get(g.org_id) ?? 0) + 1);
-    for (const [org, n] of perOrg) await q("INSERT INTO audit_events (org_id, action, detail) VALUES ($1, 'purge_recordings', $2)", [org, `${n} recording${n === 1 ? "" : "s"} past the keep time removed`]);
+    for (const [org, n] of perOrg)
+      await q("INSERT INTO audit_events (org_id, action, detail) VALUES ($1, 'purge_recordings', $2)", [
+        org,
+        `${n} recording${n === 1 ? "" : "s"} past the keep time removed`,
+      ]);
     return gone.length;
   });
 }
