@@ -70,7 +70,16 @@ async function send(who: string, r: Route, path: string, body: Record<string, st
   return { status: refusedByRedirect ? 400 : res.status, text: await res.text() };
 }
 /** What a person may be shown: never a stack trace, a file path, a query or the name of an error class. */
+const shown = new Set<string>();
+const unescape = (t: string): string =>
+  t
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
 function expectPlain(text: string, at: string): void {
+  for (const m of text.matchAll(/<p class="flash bad">([^<]*)<\/p>/g)) shown.add(unescape(m[1]));
   for (const leak of ["node_modules", "    at ", "TypeError", "SELECT ", "INSERT INTO", "violates", "server/routes"])
     expect(text, `${at} shows ${leak}`).not.toContain(leak);
 }
@@ -132,5 +141,27 @@ describe("every route, sent malformed input", () => {
     }
     expect(refused.length).toBeGreaterThan(15);
     expect(await rowCounts()).toBe(before);
+  });
+});
+
+describe("what a person was told across all of those refusals (B6)", () => {
+  it("is always a plain sentence: it starts with a capital, ends with a full stop, and has no code, no table or column name, and no error's own words", () => {
+    expect(shown.size).toBeGreaterThanOrEqual(25); // the requests above drew out at least this many different refusals
+    for (const said of shown) {
+      expect(said, said).toMatch(/^[A-Z][^{}<>=_\\`$;]*\.$/);
+      expect(said.length, said).toBeLessThan(160);
+      for (const internal of ["Error", "undefined", "null", "NaN", "constraint", "relation", "column", "org_id", "syntax"])
+        expect(said, said).not.toContain(internal);
+    }
+    // A few by name, so a change in wording is a deliberate change here too.
+    for (const sentence of [
+      "That visit was not found.",
+      "That person was not found, or was already removed.",
+      "Tick the box to confirm you have read it.",
+      "The limit is a whole number, or empty for no limit.",
+      "Type, paste or upload the transcript.",
+      "Record number is needed.",
+    ])
+      expect([...shown], sentence).toContain(sentence);
   });
 });
