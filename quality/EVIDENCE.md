@@ -23,7 +23,7 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 | C1 | 2 | PASS | CI job `test` does `npm ci` then `npm test` on a clean hosted machine with no keys: CI run 44941876880 and later runs on main (github.com/ajayjetty/scribe-staging/actions, private) |
 | C2 | 1 | PASS | CI run 44941876880 and later runs on main (github.com/ajayjetty/scribe-staging/actions, private). One red commit on main (`f82cf0f`), fixed by the next |
 | C3 | 2 | PARTLY | Outcome tests exist for each main flow (stored note lines, the filled document's text, the downloaded file). `quality/CLAIMS.md` does not exist; the mapping is in `QUALITY-AUDIT.md` |
-| C4 | 2 | NOT DONE | No mutation testing and no recorded deliberate breaks |
+| C4 | 2 | PASS at level 2 | 2026-11-21 at `5119745`. `sh scripts/deliberate-breaks.sh` breaks one line at a time and runs the suite: the wall opening a fixed organisation turned 15 tests red, `locate` finding words that are not there turned 11 red, a signed note always called intact turned 1 red. Tests named in `quality/BREAKS.md`. No mutation testing (level 3): NOT RUN |
 | C5 | 2 | PARTLY | All seed and test data is invented and marked "(demo)". No name-guard check in CI |
 | C6 | 2 | FAIL | The stand-in is the only proof of every AI flow. No real-model run exists |
 | C7 | 2 | PASS | `tests/wall.test.ts` (ten tests) and the cross-organisation cases in `tests/http.test.ts`, in CI |
@@ -93,4 +93,4 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 
 ## Where that leaves Scribe
 
-Level 1 (private build) needs 19 checks. Today: 17 pass and 2 do not apply (with reasons). **Every level 1 check passes or does not apply, so Scribe holds level 1 (private build) and no higher.** Level 2 has checks that fail or were not run, listed above; Scribe must not be described as holding level 2 or 3.
+Level 1 (private build) needs 19 checks. Today: 17 pass and 2 do not apply (with reasons). **Every level 1 check passes or does not apply, so Scribe holds level 1 (private build) and no higher.** The automatic checks passed on the commit that completed it, `5119745`: https://github.com/ajayjetty/scribe-staging/actions/runs/44957870264 (a private repository). Level 2 has checks that fail or were not run, listed above; Scribe must not be described as holding level 2 or 3.

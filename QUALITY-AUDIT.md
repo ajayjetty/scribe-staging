@@ -14,7 +14,7 @@ The standard is `QUALITY.md` in the private plan repository (84 checks, three le
 |---|---|---|---|
 | | None. Every level 1 failure found by the audit is in the table of fixes below | | |
 
-Next, level 2: the checks that fail or were not run are listed in `quality/EVIDENCE.md`. The largest are C6 and D2 (no real-model run), C4 (tests not shown to fail), D1 (no written success criteria), L1 (no claims file with a check), L6 (no code of conduct or changelog), H1 and H4 (secret scan and name guard not in CI).
+Next, level 2: the checks that fail or were not run are listed in `quality/EVIDENCE.md`. The largest are C6 and D2 (no real-model run), D1 (no written success criteria), L1 (no claims file with a check), L6 (no code of conduct or changelog), H1 and H4 (secret scan and name guard not in CI).
 
 ## Fixed against the standard
 
