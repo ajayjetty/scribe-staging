@@ -70,8 +70,8 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 
 ## March 2027: Paperwork in depth
 
-54. [ ] Fill PDF forms (AcroForm fields) with the same source-per-blank table. Proof: test fills a made-up PDF form and reads the fields back.
-55. [ ] Field mapping screen for PDF templates. Proof: admin maps each PDF field to a Scribe field; test.
+54. [x] Fill PDF forms (AcroForm fields) with the same source-per-blank table. Proof: test fills a made-up PDF form and reads the fields back.
+55. [x] Field mapping screen for PDF templates. Proof: admin maps each PDF field to a Scribe field; test.
 56. [ ] Export a filled Word document as PDF. Proof: test: PDF text matches the preview.
 57. [ ] More document kinds: work or school note, results letter, durable medical equipment order, lab requisition, records request. Proof: five default templates, each with a test and an example.
 58. [ ] Underscore and bracket-free blanks in uploaded Word templates, named by the admin. Proof: test on a template with `Name: ______`.

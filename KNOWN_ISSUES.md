@@ -18,11 +18,12 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 - **The word list only fixes letter case and spelling of words the transcriber already heard correctly.** It cannot correct a word heard as a different word. When it changes anything, the times for that transcript are dropped.
 - **No connection to any health record system.** Nothing is read from or written to one. Export is a Word file that a person handles.
 - **Sending.** Scribe does not fax, email or submit anything. That is on purpose for now.
-- **PDF output.** Documents are exported as Word files only.
+- **PDF output of Word documents.** A Word template exports as a Word file. Only PDF form templates export as PDF.
 - **Password reset.** A person can change their own password, which signs them out everywhere else. A forgotten password still needs an admin to remove the person and add them again. There is no second sign-in factor and no single sign-on.
 - **Removing a patient or a visit.** Details can be edited (a visit's until its note is signed), but nothing can be removed.
 - **CPT codes.** Not included: the code set is owned by the American Medical Association and needs a licence. Code suggestions use a short starter list of ICD-10-CM codes (`server/codes/icd10Starter.ts`), not the full set. Check every code against the current official release.
-- **Uploaded templates must use square brackets** for blanks. Blanks written as underscores or in other marks are not found. PDF forms cannot be filled.
+- **Uploaded Word templates must use square brackets** for blanks. Blanks written as underscores or in other marks are not found.
+- **PDF forms: text fields only.** A fillable PDF's text fields are filled; tick boxes, choices and signatures are left for a person, and the page lists them. A scanned or flat PDF with no fields cannot be filled. The on-screen preview of a PDF form is a list of its fields, not the page.
 - **Languages.** English only.
 - **Encryption at rest.** The app does not encrypt the database. Use disk or volume encryption on the server.
 - **Retention.** Nothing is ever deleted by the app, and there is no tool to remove a patient's data on request.

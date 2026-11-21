@@ -44,6 +44,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 - Audio, second pass: caption files, times on note lines, naming speakers before drafting, an organisation word list, rules for keeping recordings with hourly removal, one transcription at a time, transcript correction before drafting (tasks 38, 40, 45, 47, 48, 49, 50).
 - Recording in the browser with pause, resume and discard, and the organisation's own reminder beside the button (tasks 41, 42).
 - Dictation mode (task 44), blog draft 3 (task 52), an example from recording to note (task 53).
+- PDF forms as templates: the form's text fields are the blanks, mapped and filled with a source each, approved and downloaded as the PDF (tasks 54, 55).
 - A stand-in model so everything runs with no key. Providers for Anthropic and for any OpenAI-compatible server.
 - `README.md`, `MANUAL_TEST.md`, `KNOWN_ISSUES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.
 
@@ -51,8 +52,8 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 130 tests pass on the in-process database | `npm test` | 2026-11-21 |
-| The same 108 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
+| 137 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| The same 137 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
 | `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |
@@ -73,7 +74,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## Next task
 
-Task 54 of `TASKS.md` (March: fill PDF forms), then on in order.
+Task 56 of `TASKS.md` (export a filled Word document as PDF), then on in order through March.
 
 Skipped, with the reason. Come back when the reason is gone:
 

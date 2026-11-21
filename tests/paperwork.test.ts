@@ -61,7 +61,7 @@ describe("paperwork", () => {
     await within(w, w.orgA, (q) => approveDocument(q, doc, id, true));
     const out = await within(w, w.orgA, (q) => exportDocument(q, staff, id));
     expect(out.fileName).toMatch(/\.docx$/);
-    const text = textOf(out.docx);
+    const text = textOf(out.file);
     expect(text).toContain("MRI of the right knee without contrast");
     expect(text).toContain("Member ID: EX-000112");
     // Approved means fixed: by the app and by the database.

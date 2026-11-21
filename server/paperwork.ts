@@ -16,6 +16,7 @@ import { checkFilled, type Check, type FilledField } from "./engine/verify";
 import { formatOf, NotValid, type Part } from "./kinds";
 import { FACT_KINDS, getNote, NotFound, type FullNote, type User } from "./notes";
 import { locate } from "./provenance";
+import { fillPdf, isPdf, pdfFields } from "./pdfForms";
 import type { PlainLine } from "./model/types";
 
 export const TEMPLATE_KINDS = ["referral_letter", "prior_authorization_letter", "patient_summary", "other"] as const;
@@ -124,6 +125,11 @@ const STANDARD: Record<string, string> = {
 /** The field a blank is mapped to when its words are one of the standard blank names; the admin confirms or changes the map. */
 export const standardMap = (tokens: string[]): Record<string, string> => Object.fromEntries(tokens.filter((t) => STANDARD[t]).map((t) => [t, STANDARD[t]]));
 
+const plainName = (t: string): string => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+const STANDARD_PLAIN = Object.fromEntries(Object.entries(STANDARD).map(([k, v]) => [plainName(k), v]));
+/** The same for a PDF form's field names: "PatientName", "patient_name" and "Patient Name" all mean the standard blank [Patient Name]. */
+export const standardPdfMap = (names: string[]): Record<string, string> => Object.fromEntries(names.filter((n) => STANDARD_PLAIN[plainName(n)]).map((n) => [n, STANDARD_PLAIN[plainName(n)]]));
+
 const head: Para[] = [{ text: "[Clinic Name]", bold: true, size: 14, spaceAfter: 0 }, { text: "[Clinic Address]", spaceAfter: 0 }, { text: "[Clinic Phone]", spaceAfter: 320 }];
 const sign: Para[] = [{ text: "Sincerely,", spaceAfter: 320 }, { text: "[Clinician Name], [Clinician Credentials]", spaceAfter: 0 }, { text: "Note signed on [Date Signed]" }];
 const h = (text: string): Para => ({ text, bold: true, spaceAfter: 60 });
@@ -157,24 +163,31 @@ export const DEFAULT_TEMPLATES: Array<{ name: string; kind: TemplateKind; paras:
   ] },
 ];
 
-export async function addTemplate(q: Q, user: User, name: string, kind: TemplateKind, docx: Buffer, map?: Record<string, string>): Promise<number> {
+export async function addTemplate(q: Q, user: User, name: string, kind: TemplateKind, file: Buffer, map?: Record<string, string>): Promise<number> {
   if (user.role !== "admin") throw new Refused("Only an admin can add templates.");
   if (!name.trim()) throw new NotValid("Give the template a name.");
   if (!(TEMPLATE_KINDS as readonly string[]).includes(kind)) throw new NotValid("Pick what kind of document this is.");
+  const pdf = isPdf(file);
   let tokens: string[];
-  try { tokens = blanksOf(docx); } catch { throw new NotValid("That file could not be read as a Word (.docx) file."); }
-  if (!tokens.length) throw new NotValid("No blanks were found in that file. Write each blank in square brackets, like [Patient Name].");
-  const t = (await q("INSERT INTO form_templates (org_id, name, kind, docx, blank_map, created_by) VALUES ($1,$2,$3,$4,($5::text)::jsonb,$6) RETURNING id",
-    [user.orgId, name.trim(), kind, docx, JSON.stringify(map ?? standardMap(tokens)), user.id]))[0];
-  await audit(q, user, "upload_template", { kind: "template", id: t.id }, name.trim());
+  if (pdf) {
+    try { tokens = (await pdfFields(file)).text; } catch { throw new NotValid("That PDF could not be read. It may be damaged or protected."); }
+    if (!tokens.length) throw new NotValid("That PDF has no text fields to fill. It needs to be a fillable form.");
+  } else {
+    try { tokens = blanksOf(file); } catch { throw new NotValid("That file could not be read as a Word (.docx) file or a PDF form."); }
+    if (!tokens.length) throw new NotValid("No blanks were found in that file. Write each blank in square brackets, like [Patient Name].");
+  }
+  const t = (await q("INSERT INTO form_templates (org_id, name, kind, file_type, file_bytes, blank_map, created_by) VALUES ($1,$2,$3,$4,$5,($6::text)::jsonb,$7) RETURNING id",
+    [user.orgId, name.trim(), kind, pdf ? "pdf" : "docx", file, JSON.stringify(map ?? (pdf ? standardPdfMap(tokens) : standardMap(tokens))), user.id]))[0];
+  await audit(q, user, "upload_template", { kind: "template", id: t.id }, `${name.trim()} (${pdf ? "PDF form" : "Word"})`);
   return t.id;
 }
 
-export async function getTemplate(q: Q, id: number): Promise<Row & { docx: Buffer; tokens: string[] }> {
+export async function getTemplate(q: Q, id: number): Promise<Row & { file: Buffer; tokens: string[]; untouched: string[] }> {
   const t = (await q("SELECT * FROM form_templates WHERE id = $1", [id]))[0];
   if (!t) throw new NotFound("That template was not found.");
-  t.docx = Buffer.from(t.docx);
-  return { ...t, docx: t.docx, tokens: blanksOf(t.docx) };
+  const file = Buffer.from(t.file_bytes);
+  if (t.file_type === "pdf") { const f = await pdfFields(file); return { ...t, file, tokens: f.text, untouched: f.other }; }
+  return { ...t, file, tokens: blanksOf(file), untouched: [] };
 }
 
 export async function mapTemplate(q: Q, user: User, id: number, map: Record<string, string>): Promise<void> {
@@ -218,7 +231,7 @@ export async function createDocument(q: Q, user: User, ctx: Context, templateId:
   return doc.id;
 }
 
-export type FullDocument = { doc: Row; fields: Row[]; check: Check; text: string; docx: Buffer; current: boolean };
+export type FullDocument = { doc: Row; fields: Row[]; check: Check; text: string; file: Buffer; fileType: "docx" | "pdf"; untouched: string[]; current: boolean };
 
 const docFingerprint = (doc: Row, fields: Row[]): string =>
   fingerprint({ note: doc.note_id, version: doc.note_version, template: doc.template_id, fields: fields.map((f) => [f.token, f.value, f.source]).sort() });
@@ -231,9 +244,15 @@ export async function getDocument(q: Q, id: number): Promise<FullDocument> {
   const t = await getTemplate(q, doc.template_id);
   const values: Record<string, string> = {};
   for (const f of fields) if (f.value != null && String(f.value).trim() !== "") values[f.token] = f.value;
-  const filled = fillDocx(t.docx, values);
   const check = checkFilled(fields.map((f): FilledField => ({ token: f.token, label: f.label, value: f.value, from: f.source, quote: f.source_words, field: f.field })));
-  return { doc, fields, check, docx: filled.buffer, text: wordText(filled.buffer, "stored"), current: doc.note_status === "signed" && doc.status !== "out_of_date" };
+  const current = doc.note_status === "signed" && doc.status !== "out_of_date";
+  if (t.file_type === "pdf") {
+    // A PDF form's preview is its fields in the form's order: the page itself is seen in the downloaded file.
+    const text = t.tokens.map((name) => `${name}: ${values[name] ?? "(empty)"}`).join("\n");
+    return { doc, fields, check, file: await fillPdf(t.file, values), fileType: "pdf", untouched: t.untouched, text, current };
+  }
+  const filled = fillDocx(t.file, values);
+  return { doc, fields, check, file: filled.buffer, fileType: "docx", untouched: [], text: wordText(filled.buffer, "stored"), current };
 }
 
 export async function editField(q: Q, user: User, fieldId: number, value: string): Promise<number> {
@@ -257,14 +276,14 @@ export async function approveDocument(q: Q, user: User, id: number, saidYes: boo
 }
 
 /** The Word file of an approved document. What is handed over is checked to be exactly what was approved. */
-export async function exportDocument(q: Q, user: User, id: number): Promise<{ fileName: string; docx: Buffer }> {
+export async function exportDocument(q: Q, user: User, id: number): Promise<{ fileName: string; file: Buffer; fileType: "docx" | "pdf" }> {
   requireApproval("export_document", user.role, true);
   const d = await getDocument(q, id);
   if (d.doc.status !== "approved") throw new Refused(d.doc.status === "out_of_date" ? "This document is out of date and cannot be exported." : "A clinician has not approved this document yet.", 409);
   if (!d.current) throw new Refused("The note was corrected after this document was approved. It cannot be exported.", 409);
   if (docFingerprint(d.doc, d.fields) !== d.doc.approved_hash) throw new Refused("This document no longer matches what was approved. It cannot be exported.", 409);
   await audit(q, user, "export_document", { kind: "document", id }, d.doc.title);
-  return { fileName: `${String(d.doc.title).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}-${id}.docx`, docx: d.docx };
+  return { fileName: `${String(d.doc.title).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}-${id}.${d.fileType}`, file: d.file, fileType: d.fileType };
 }
 
 export const defaultTemplateFiles = (): Array<{ name: string; kind: TemplateKind; docx: Buffer }> =>

@@ -50,7 +50,7 @@ export async function seedDemo(db: Db): Promise<boolean> {
           [org, u.email, u.name, u.credentials, u.role, hash]))[0].id;
       }
       for (const t of templates) {
-        await q("INSERT INTO form_templates (org_id, name, kind, docx, blank_map, created_by) VALUES ($1,$2,$3,$4,($5::text)::jsonb,$6)",
+        await q("INSERT INTO form_templates (org_id, name, kind, file_bytes, blank_map, created_by) VALUES ($1,$2,$3,$4,($5::text)::jsonb,$6)",
           [org, t.name, t.kind, t.docx, JSON.stringify(standardMap(blanksOf(t.docx))), ids.admin]);
       }
       for (const p of o.patients) {

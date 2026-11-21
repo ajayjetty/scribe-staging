@@ -377,9 +377,9 @@ export function createApp(db: Db): express.Express {
   });
   get("/documents/:id/download", async (req, res) => {
     const f = await walled(req, (q, u) => exportDocument(q, u, id(req.params.id)));
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    res.setHeader("Content-Type", f.fileType === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     res.setHeader("Content-Disposition", `attachment; filename="${f.fileName}"`);
-    res.send(f.docx);
+    res.send(f.file);
   });
 
   // ── Billing code suggestions ──
@@ -402,11 +402,11 @@ export function createApp(db: Db): express.Express {
   // ── Admin: templates, people, audit trail ──
   get("/templates", async (req, res) => {
     only(req.user!, "admin");
-    const rows = await walled(req, (q) => q("SELECT id, name, kind, blank_map FROM form_templates ORDER BY id"));
+    const rows = await walled(req, (q) => q("SELECT id, name, kind, file_type, blank_map FROM form_templates ORDER BY id"));
     await show(req, res, "Templates", pages.templatesPage(rows, req.session!.csrf));
   });
   post("/templates", async (req, res) => {
-    if (!req.file) throw new NotValid("Choose a Word (.docx) file.");
+    if (!req.file) throw new NotValid("Choose a Word (.docx) file or a PDF form.");
     const tid = await walled(req, (q, u) => addTemplate(q, u, String(req.body.name ?? ""), req.body.kind as TemplateKind, req.file!.buffer));
     flashTo(res, `/templates/${tid}`, "Template added. Check which field fills each blank.");
   }, upload.single("file"));

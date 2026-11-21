@@ -19,7 +19,7 @@ It runs on your own servers. MIT licensed.
 2. **Drafts the note** in the format you pick: SOAP, History and Physical, DAP, Progress note, five specialty formats, or a format your organisation builds for itself. Every line shows the exact words of the transcript it came from. Click a line and the words light up in the transcript.
 3. **Checks its own draft.** Code looks for each line's source words in the transcript. A line whose words are not there is marked "not found in the transcript" and the note cannot be signed until a clinician edits or removes it.
 4. **Waits for the clinician.** The clinician edits, adds, removes, and signs. A signed note cannot be changed. A correction is a new version that is signed again.
-5. **Fills the paperwork** from the signed note into your own Word templates. Every blank shows where its value came from: a field on file, the signed note, or a person who typed it.
+5. **Fills the paperwork** from the signed note into your own Word templates and PDF forms. Every blank shows where its value came from: a field on file, the signed note, or a person who typed it.
 6. **Waits again.** A clinician approves each document. Only an approved document can be downloaded. Scribe sends nothing anywhere by itself.
 7. **Suggests billing codes** as suggestions, each with the words of the signed note it came from. A person accepts or rejects each one.
 
@@ -91,7 +91,7 @@ docker compose exec -e ADMIN_PASSWORD='a long password' app npm run create-admin
 5. Sign in as the admin, add your clinicians and staff under People, and upload your own Word templates under Templates.
 6. Read `SECURITY.md` and `KNOWN_ISSUES.md`. Back up the database volume.
 
-Your own templates: any Word (.docx) file with each blank written in square brackets, like `[Patient Name]`. Your letterhead and layout are kept. Blanks with standard names are mapped for you; an admin confirms or changes which field fills each blank.
+Your own templates: any Word (.docx) file with each blank written in square brackets, like `[Patient Name]`, or a fillable PDF form such as a payer's own, whose text fields become the blanks. Your letterhead and layout are kept. Blanks with standard names are mapped for you; an admin confirms or changes which field fills each blank.
 
 ## Who it is for
 

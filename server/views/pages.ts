@@ -188,25 +188,26 @@ export function documentPage(d: FullDocument, user: User, csrf: string): Html {
       <p><button ${d.check.readyToApprove && d.current ? "" : "disabled"}>Approve as ${esc(user.name)}</button></p></form>
       <p class="muted">A document cannot be downloaded until a clinician approves it. Scribe sends nothing anywhere by itself.</p></div>`
       : `<p class="muted">A clinician must approve this document before it can be downloaded.</p>`) : "";
-  const status = d.doc.status === "approved" ? `<p>${tag("approved")} Approved by <b>${esc(d.doc.approved_by_name)}</b> on ${esc(when(d.doc.approved_at))}. ${d.current ? `<a class="btn" href="/documents/${d.doc.id}/download">Download Word file</a>` : ""}</p>`
+  const status = d.doc.status === "approved" ? `<p>${tag("approved")} Approved by <b>${esc(d.doc.approved_by_name)}</b> on ${esc(when(d.doc.approved_at))}. ${d.current ? `<a class="btn" href="/documents/${d.doc.id}/download">Download ${d.fileType === "pdf" ? "PDF" : "Word file"}</a>` : ""}</p>`
     : d.doc.status === "out_of_date" ? `<p class="flash bad">This document is out of date: the note was corrected after it was made. It cannot be approved or downloaded. Make it again from the current signed note.</p>` : "";
   return `<p><a href="/visits/${d.doc.visit_id}">Back to the visit</a></p><h1>${esc(d.doc.title)} ${tag(d.doc.status)}</h1>${status}
     <div class="flash ${d.check.problems ? "bad" : ""}">${esc(d.check.headline)}</div>
     <div class="two"><div><div class="card"><h2 style="margin-top:0">Every blank and where its value came from</h2><table class="stack"><tr><th>Blank</th><th>Value</th><th>Source</th></tr>${rows}</table></div>${approve}</div>
-    <div><div class="card"><h2 style="margin-top:0">Preview</h2><div class="preview">${esc(d.text)}</div></div></div></div>`;
+    <div><div class="card"><h2 style="margin-top:0">${d.fileType === "pdf" ? "The form's fields" : "Preview"}</h2><div class="preview">${esc(d.text)}</div>
+      ${d.fileType === "pdf" ? `<p class="muted">This is a PDF form. Its page is seen in the downloaded file.${d.untouched.length ? ` Tick boxes and choices are not filled by Scribe and are left for a person: ${esc(d.untouched.join(", "))}.` : ""}</p>` : ""}</div></div></div>`;
 }
 
 export function templatesPage(templates: Row[], csrf: string): Html {
-  return `<h1>Templates</h1><p class="muted">A template is your own Word (.docx) file with each blank written in square brackets, like [Patient Name]. Your letterhead and layout are kept as they are.</p>
-  <div class="card"><table class="stack"><tr><th>Name</th><th>Kind</th><th>Blanks mapped</th></tr>${templates.map((t) => `<tr><td><a href="/templates/${t.id}">${esc(t.name)}</a></td><td>${esc(TEMPLATE_KIND_LABEL[t.kind as keyof typeof TEMPLATE_KIND_LABEL] ?? t.kind)}</td><td>${Object.keys(t.blank_map ?? {}).length}</td></tr>`).join("")}</table></div>
+  return `<h1>Templates</h1><p class="muted">A template is your own Word (.docx) file with each blank written in square brackets, like [Patient Name], or a fillable PDF form, whose own text fields are the blanks. Your letterhead and layout are kept as they are.</p>
+  <div class="card"><table class="stack"><tr><th>Name</th><th>Kind</th><th>Blanks mapped</th></tr>${templates.map((t) => `<tr><td><a href="/templates/${t.id}">${esc(t.name)}</a> ${t.file_type === "pdf" ? tag("draft", "PDF form") : ""}</td><td>${esc(TEMPLATE_KIND_LABEL[t.kind as keyof typeof TEMPLATE_KIND_LABEL] ?? t.kind)}</td><td>${Object.keys(t.blank_map ?? {}).length}</td></tr>`).join("")}</table></div>
   <div class="card"><h2>Add a template</h2><form method="post" action="/templates" enctype="multipart/form-data">${csrfField(csrf)}
   <div class="grid"><div><label>Name</label><input name="name" required></div><div><label>Kind</label><select name="kind">${TEMPLATE_KINDS.map((k) => option(k, TEMPLATE_KIND_LABEL[k])).join("")}</select></div>
-  <div><label>Word file (.docx)</label><input type="file" name="file" accept=".docx" required></div></div><p><button>Upload</button></p></form></div>`;
+  <div><label>Word file (.docx) or PDF form</label><input type="file" name="file" accept=".docx,.pdf" required></div></div><p><button>Upload</button></p></form></div>`;
 }
 
-export function templatePage(t: Row & { tokens: string[] }, csrf: string): Html {
+export function templatePage(t: Row & { tokens: string[]; untouched?: string[] }, csrf: string): Html {
   return `<p><a href="/templates">Back to templates</a></p><h1>${esc(t.name)}</h1>
-  <div class="card"><h2 style="margin-top:0">Which field fills each blank</h2><p class="muted">A blank left as "filled by hand" starts empty on each document and a person types it.</p>
+  <div class="card"><h2 style="margin-top:0">Which field fills each blank</h2><p class="muted">A blank left as "filled by hand" starts empty on each document and a person types it.${t.untouched?.length ? ` This PDF also has tick boxes or choices that Scribe does not fill: ${esc(t.untouched.join(", "))}.` : ""}</p>
   <form method="post" action="/templates/${t.id}">${csrfField(csrf)}<table class="stack"><tr><th>Blank in the file</th><th>Filled from</th></tr>
   ${t.tokens.map((token, i) => `<tr><td><code>${esc(token)}</code><input type="hidden" name="token${i}" value="${esc(token)}"></td><td><select name="field${i}">${option("", "filled by hand")}${Object.entries(FIELDS).map(([k, f]) => option(k, f.label, t.blank_map?.[token] === k)).join("")}</select></td></tr>`).join("")}
   </table><p><button>Save the map</button></p></form></div>`;

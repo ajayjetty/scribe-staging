@@ -24,7 +24,7 @@ try {
     const org = (await q("INSERT INTO orgs (name) VALUES ($1) RETURNING id", [orgName]))[0].id;
     const admin = (await q("INSERT INTO users (org_id, email, name, role, password_hash) VALUES ($1,$2,$3,'admin',$4) RETURNING id", [org, emailRaw.trim().toLowerCase(), name, hash]))[0].id;
     for (const t of defaultTemplateFiles()) {
-      await q("INSERT INTO form_templates (org_id, name, kind, docx, blank_map, created_by) VALUES ($1,$2,$3,$4,($5::text)::jsonb,$6)", [org, t.name, t.kind, t.docx, JSON.stringify(standardMap(blanksOf(t.docx))), admin]);
+      await q("INSERT INTO form_templates (org_id, name, kind, file_bytes, blank_map, created_by) VALUES ($1,$2,$3,$4,($5::text)::jsonb,$6)", [org, t.name, t.kind, t.docx, JSON.stringify(standardMap(blanksOf(t.docx))), admin]);
     }
   });
   console.log(`Created "${orgName}" with admin ${emailRaw}. Sign in and add your clinicians under People.`);

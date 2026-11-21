@@ -30,7 +30,7 @@ export async function seedLarge(db: Db): Promise<boolean> {
       if (role === "clinician") clinicians.push(id);
     }
     for (const t of defaultTemplateFiles()) {
-      await q("INSERT INTO form_templates (org_id, name, kind, docx, blank_map) VALUES ($1,$2,$3,$4,($5::text)::jsonb)", [org, t.name, t.kind, t.docx, JSON.stringify(standardMap(blanksOf(t.docx)))]);
+      await q("INSERT INTO form_templates (org_id, name, kind, file_bytes, blank_map) VALUES ($1,$2,$3,$4,($5::text)::jsonb)", [org, t.name, t.kind, t.docx, JSON.stringify(standardMap(blanksOf(t.docx)))]);
     }
     let n = 0;
     for (const family of FAMILY) for (const given of GIVEN) {
