@@ -1,7 +1,8 @@
 /**
  * A STARTER LIST OF ICD-10-CM CODES for the demo and for tests.
  *
- * ICD-10-CM is published by the United States government (CMS and NCHS) and is in the public domain.
+ * ICD-10-CM is published for free download by the US National Center for Health Statistics
+ * (https://www.cdc.gov/nchs/icd/icd-10-cm/files.html). Its exact reuse terms were not verified by the builders.
  * This is a short list of common codes, not the code set. Check every code against the current
  * official release before use. `terms` are the plain words that make the stand-in suggest a code;
  * a real model reads the note instead.

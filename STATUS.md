@@ -55,11 +55,13 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## In progress
 
-- `docs/STATE-OF-THE-ART.md`, `ROADMAP.md` (Dec 2026 to Nov 2027) and `TASKS.md` (200 tasks).
+- Task 1 of `TASKS.md`: a stand-in transcriber and a transcriber interface.
 
 ## Next task
 
-After those three files: task 1 of `TASKS.md`. Before them, the owner's earlier list still has open items: audio upload with a pluggable transcriber and a stand-in, a full browser walk of `MANUAL_TEST.md` at web and phone width, use-case walk-throughs in the docs, and a draft launch post in `docs/`. These are carried into `TASKS.md`.
+The first unticked task in `TASKS.md`. Work in order within a month. Tick a task only when its proof is in the repository, then update this file, commit and push.
+
+Plan files: `docs/STATE-OF-THE-ART.md` (sourced research and the gap list), `ROADMAP.md` (December 2026 to November 2027, targets), `TASKS.md` (200 tasks).
 
 ## Rules that hold everywhere
 
