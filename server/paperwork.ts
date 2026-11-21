@@ -8,7 +8,7 @@
  * Every function runs inside the wall.
  */
 import type { Q, Row } from "./db";
-import { audit } from "./audit";
+import { audit, changed } from "./audit";
 import { fingerprint, Refused, requireApproval } from "./approvals";
 import { makeDocx, type Para } from "./docxBuild";
 import { fillDocx, textOf, wordText } from "./engine/docx";
@@ -489,7 +489,14 @@ export async function mapTemplate(q: Q, user: User, id: number, map: Record<stri
     clean[token] = field;
   }
   await q("UPDATE form_templates SET blank_map = ($1::text)::jsonb WHERE id = $2", [JSON.stringify(clean), id]);
-  await audit(q, user, "map_template", { kind: "template", id });
+  await audit(
+    q,
+    user,
+    "map_template",
+    { kind: "template", id },
+    undefined,
+    changed({ blank_map: t.blank_map }, { blank_map: clean }, ["blank_map"]),
+  );
 }
 
 // ── Documents ───────────────────────────────────────────────────────────────────────────────────
@@ -617,7 +624,14 @@ export async function editField(q: Q, user: User, fieldId: number, value: string
     user.id,
     fieldId,
   ]);
-  await audit(q, user, "edit_document", { kind: "document", id: f.document_id }, `blank ${f.token} typed by hand`);
+  await audit(
+    q,
+    user,
+    "edit_document",
+    { kind: "document", id: f.document_id },
+    `blank ${f.token} typed by hand`,
+    changed(f, { value: value.trim() || null, source: "clinician" }, ["value", "source"]),
+  );
   return f.document_id;
 }
 
@@ -635,7 +649,9 @@ export async function approveDocument(q: Q, user: User, id: number, saidYes: boo
     docFingerprint(d.doc, d.fields),
     id,
   ]);
-  await audit(q, user, "approve_document", { kind: "document", id }, d.doc.title);
+  await audit(q, user, "approve_document", { kind: "document", id }, d.doc.title, [
+    { field: "status", before: "draft", after: "approved" },
+  ]);
 }
 
 /** The Word file of an approved document. What is handed over is checked to be exactly what was approved. */

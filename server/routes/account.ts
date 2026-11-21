@@ -1,6 +1,6 @@
 /** Sign-in, sign-out, a person's own account, and the made-up demo recordings. */
 import { env } from "../env";
-import { audit } from "../audit";
+import { audit, changed } from "../audit";
 import { changePassword, MIN_PASSWORD, signIn, signOut } from "../auth";
 import { DEMO_ORGS, DEMO_PASSWORD } from "../demo/seed";
 import { NotValid } from "../kinds";
@@ -46,7 +46,18 @@ export function register(c: Routes): void {
       length = String(req.body.length);
     if (!["bullets", "prose"].includes(style) || !["brief", "standard", "detailed"].includes(length))
       throw new NotValid("Pick a style and a length.");
-    await walled(req, (q, u) => q("UPDATE users SET note_style = $1, note_length = $2 WHERE id = $3", [style, length, u.id]));
+    await walled(req, async (q, u) => {
+      const before = (await q("SELECT note_style, note_length FROM users WHERE id = $1", [u.id]))[0];
+      await q("UPDATE users SET note_style = $1, note_length = $2 WHERE id = $3", [style, length, u.id]);
+      await audit(
+        q,
+        u,
+        "change_settings",
+        { kind: "user", id: u.id },
+        "how drafts are worded",
+        changed(before, { note_style: style, note_length: length }, ["note_style", "note_length"]),
+      );
+    });
     flashTo(res, "/account", "Saved. Your next drafts will be worded this way. Every line will still show its source.");
   });
   post("/account/password", async (req, res) => {

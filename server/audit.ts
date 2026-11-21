@@ -1,4 +1,8 @@
-/** The audit trail: who viewed, signed, approved and exported what. Rows are added and read, never changed or removed. */
+/**
+ * THE AUDIT TRAIL: who viewed, signed, approved and exported what, and for every change to a record, the
+ * value before, the value after, who, when, and the request that asked for it. The role the app works as
+ * can add and read these rows and can never change or remove them.
+ */
 import type { Q } from "./db";
 
 export const AUDIT_ACTIONS = [
@@ -37,7 +41,34 @@ export const AUDIT_ACTIONS = [
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
-export type Actor = { id: number; orgId: number; address?: string };
+/** Who is acting. `requestId` ties every row written while answering one request together; the same id is sent back in the response. */
+export type Actor = { id: number; orgId: number; address?: string; requestId?: string };
+
+/** One field of one record: what it held before and what it holds after. `null` means "nothing there". */
+export type Change = { field: string; before: unknown; after: unknown };
+
+const same = (a: unknown, b: unknown): boolean => (a == null && b == null) || JSON.stringify(plain(a)) === JSON.stringify(plain(b));
+/** Values as they compare and as they are stored: a date as its text, a figure from the database as a number. */
+const plain = (v: unknown): unknown =>
+  v instanceof Date
+    ? v.toISOString()
+    : typeof v === "string" && v !== "" && !Number.isNaN(Number(v)) && String(Number(v)) === v
+      ? Number(v)
+      : (v ?? null);
+
+/**
+ * The fields that differ between a record before and after. Give `before` as null for something new, `after`
+ * as null for something removed. Only the named fields are compared; a field equal on both sides is left out.
+ */
+export function changed(
+  before: Record<string, unknown> | null,
+  after: Record<string, unknown> | null,
+  fields: readonly string[],
+): Change[] {
+  return fields
+    .filter((f) => !same(before?.[f], after?.[f]))
+    .map((f) => ({ field: f, before: plain(before?.[f]), after: plain(after?.[f]) }));
+}
 
 export async function audit(
   q: Q,
@@ -45,9 +76,20 @@ export async function audit(
   action: AuditAction,
   subject?: { kind: string; id: number },
   detail?: string,
+  changes?: Change[],
 ): Promise<void> {
   await q(
-    "INSERT INTO audit_events (org_id, user_id, action, subject_kind, subject_id, detail, address) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-    [actor.orgId, actor.id, action, subject?.kind ?? null, subject?.id ?? null, detail ?? null, actor.address ?? null],
+    "INSERT INTO audit_events (org_id, user_id, action, subject_kind, subject_id, detail, address, changes, request_id) VALUES ($1, $2, $3, $4, $5, $6, $7, ($8::text)::jsonb, $9)",
+    [
+      actor.orgId,
+      actor.id,
+      action,
+      subject?.kind ?? null,
+      subject?.id ?? null,
+      detail ?? null,
+      actor.address ?? null,
+      changes?.length ? JSON.stringify(changes) : null,
+      actor.requestId ?? null,
+    ],
   );
 }

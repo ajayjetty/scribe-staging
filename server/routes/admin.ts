@@ -1,6 +1,6 @@
 /** Admin pages: templates, people, settings, note formats, model use, and the audit trail. */
 import { env } from "../env";
-import { audit } from "../audit";
+import { audit, changed } from "../audit";
 import { hashPassword, MIN_PASSWORD } from "../auth";
 import { NotValid, parseFormat } from "../kinds";
 import { NotFound } from "../notes";
@@ -82,8 +82,15 @@ export function register(c: Routes): void {
     const uid = id(req.params.id);
     if (uid === req.user!.id) throw new NotValid("You cannot remove yourself.");
     await walled(req, async (q, u) => {
-      await q("UPDATE users SET removed_at = now() WHERE id = $1 AND removed_at IS NULL", [uid]);
-      await audit(q, u, "remove_user", { kind: "user", id: uid });
+      const gone = await q("UPDATE users SET removed_at = now() WHERE id = $1 AND removed_at IS NULL RETURNING id", [uid]);
+      await audit(
+        q,
+        u,
+        "remove_user",
+        { kind: "user", id: uid },
+        undefined,
+        gone.length ? [{ field: "removed", before: false, after: true }] : [],
+      );
     });
     flashTo(res, "/team", "Person removed. They can no longer sign in. What they signed stays on record.");
   });
@@ -105,8 +112,16 @@ export function register(c: Routes): void {
     if (!["never", "days", "keep"].includes(policy) || (policy === "days" && (!Number.isInteger(days) || days! < 1 || days! > 3650)))
       throw new NotValid("Pick a rule, and for a number of days give a whole number from 1 to 3650.");
     await walled(req, async (q, u) => {
+      const before = (await q("SELECT recording_policy, recording_keep_days FROM orgs WHERE id = current_org_id()"))[0];
       await q("UPDATE orgs SET recording_policy = $1, recording_keep_days = $2 WHERE id = current_org_id()", [policy, days]);
-      await audit(q, u, "change_settings", undefined, `recordings: ${policy}${days ? ` ${days} days` : ""}`);
+      await audit(
+        q,
+        u,
+        "change_settings",
+        undefined,
+        `recordings: ${policy}${days ? ` ${days} days` : ""}`,
+        changed(before, { recording_policy: policy, recording_keep_days: days }, ["recording_policy", "recording_keep_days"]),
+      );
     });
     flashTo(res, "/settings", "Saved.");
   });
@@ -116,8 +131,16 @@ export function register(c: Routes): void {
     if (words.length > 600) throw new NotValid(`The reminder is ${words.length} characters. Keep it to 600 so it fits beside the button.`);
     if (!words) throw new NotValid("Write the reminder your organisation wants shown beside the record button.");
     await walled(req, async (q, u) => {
+      const before = (await q("SELECT consent_reminder FROM orgs WHERE id = current_org_id()"))[0];
       await q("UPDATE orgs SET consent_reminder = $1 WHERE id = current_org_id()", [words]);
-      await audit(q, u, "change_settings", undefined, "recording reminder");
+      await audit(
+        q,
+        u,
+        "change_settings",
+        undefined,
+        "recording reminder",
+        changed(before, { consent_reminder: words }, ["consent_reminder"]),
+      );
     });
     flashTo(res, "/settings", "Reminder saved.");
   });
@@ -131,8 +154,9 @@ export function register(c: Routes): void {
     if (list.length > 500) throw new NotValid(`The word list has ${list.length} entries. Keep it to 500.`);
     const words = list.join("\n");
     await walled(req, async (q, u) => {
+      const before = (await q("SELECT vocabulary FROM orgs WHERE id = current_org_id()"))[0];
       await q("UPDATE orgs SET vocabulary = $1 WHERE id = current_org_id()", [words]);
-      await audit(q, u, "change_settings", undefined, "word list");
+      await audit(q, u, "change_settings", undefined, "word list", changed(before, { vocabulary: words }, ["vocabulary"]));
     });
     flashTo(res, "/settings", "Word list saved.");
   });
@@ -184,8 +208,16 @@ export function register(c: Routes): void {
     if (limit !== null && (!Number.isInteger(limit) || limit < 0))
       throw new NotValid("The limit is a whole number, or empty for no limit.");
     await walled(req, async (q, u) => {
+      const before = (await q("SELECT monthly_model_call_limit FROM orgs WHERE id = current_org_id()"))[0];
       await q("UPDATE orgs SET monthly_model_call_limit = $1 WHERE id = current_org_id()", [limit]);
-      await audit(q, u, "set_model_limit", undefined, limit === null ? "no limit" : `${limit} calls a month`);
+      await audit(
+        q,
+        u,
+        "set_model_limit",
+        undefined,
+        limit === null ? "no limit" : `${limit} calls a month`,
+        changed(before, { monthly_model_call_limit: limit }, ["monthly_model_call_limit"]),
+      );
     });
     flashTo(res, "/model-use", "Limit saved.");
   });

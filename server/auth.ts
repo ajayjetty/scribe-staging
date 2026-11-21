@@ -45,6 +45,7 @@ export const hashPassword = (plain: string): Promise<string> => bcrypt.hash(plai
 export type Session = { uid: number; org: number; csrf: string; epoch: number };
 declare module "express-serve-static-core" {
   interface Request {
+    requestId?: string;
     user?: User;
     session?: Session;
   }
@@ -86,7 +87,7 @@ export async function signIn(
   if (!row || !ok) return { ok: false, message: "That email and password do not match." };
   noteLoginSuccess(email, address);
   await startSession(req, res, { uid: row.id, org: row.org_id, epoch: row.session_epoch });
-  await inOrg(db, row.org_id, (q) => audit(q, { id: row.id, orgId: row.org_id, address }, "sign_in"));
+  await inOrg(db, row.org_id, (q) => audit(q, { id: row.id, orgId: row.org_id, address, requestId: req.requestId }, "sign_in"));
   return { ok: true };
 }
 
@@ -129,7 +130,8 @@ export async function changePassword(
         user.id,
       ])
     )[0];
-    await audit(q, user, "change_password");
+    // A password is never written anywhere, so this row says only that it changed.
+    await audit(q, user, "change_password", { kind: "user", id: user.id }, "the password itself is not recorded");
     return up.session_epoch as number;
   });
   if (epoch === null) return { ok: false, message: "The current password is not right." };
@@ -166,6 +168,7 @@ export function sessions(db: Db) {
             role: u.role,
             credentials: u.credentials,
             address: addressOf(req),
+            requestId: req.requestId,
             style: { style: u.note_style, length: u.note_length },
           };
         }

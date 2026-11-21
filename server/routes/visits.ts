@@ -1,6 +1,6 @@
 /** Patients and visits: lists, new visits (typed, file, captions or a recording), details, speakers, and the visit page. */
 import { env } from "../env";
-import { audit } from "../audit";
+import { audit, changed } from "../audit";
 import { Refused } from "../approvals";
 import { suggestionsOf } from "../codes";
 import { extractText, MAX_FILE_MB } from "../engine/readFile";
@@ -62,6 +62,7 @@ export function register(c: Routes): void {
     only(req.user!, "clinician", "staff");
     const pid = id(req.params.id);
     await walled(req, async (q, u) => {
+      const before = (await q("SELECT *, date_of_birth::text AS date_of_birth FROM patients WHERE id = $1", [pid]))[0];
       const cols = parseKind("patient", req.body);
       const names = Object.keys(cols);
       const done = await q(
@@ -69,7 +70,7 @@ export function register(c: Routes): void {
         [...names.map((n) => cols[n]), pid],
       );
       if (!done.length) throw new NotFound("That patient was not found.");
-      await audit(q, u, "edit_patient", { kind: "patient", id: pid });
+      await audit(q, u, "edit_patient", { kind: "patient", id: pid }, undefined, changed(before, cols, names));
     });
     flashTo(res, `/patients/${pid}`, "Patient details saved. Documents already made keep the values they were filled with.");
   });
@@ -129,6 +130,7 @@ export function register(c: Routes): void {
           "edit_visit",
           { kind: "visit", id: vid },
           label ? `the clinician is the speaker labelled ${label}` : "which speaker is the clinician: not said",
+          [{ field: "clinician_label", before: visit.clinician_label ?? null, after: label }],
         );
       }
       return { lines: renamed.text === visit.transcript ? 0 : renamed.lines, changedLabel };

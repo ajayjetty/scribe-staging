@@ -21,6 +21,7 @@
     "notes.draft_snapshot": "The lines of the draft as first written, for the what-changed view. Text lines, not figures.",
     "form_templates.blank_map": "Which field fills each blank of a template: a map of names to names.",
     "note_formats.sections": "The sections of a custom format.",
+    "audit_events.changes": "For each field a change touched, its value before and after, as the values were.",
     "visits.transcript_marks": "For each caption or segment, its place in the transcript and its time in seconds. Numbers stored as numbers."
   }
 }

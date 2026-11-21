@@ -210,12 +210,15 @@ describe("two people drafting at the same moment", () => {
       }),
     );
     const a = await signIn("clinician@harbor.demo");
-    const throat = await visitId(w, w.orgA, "Diabetes"),
-      knee = await visitId(w, w.orgA, "knee");
-    await w.db.q(
-      "UPDATE visits SET transcript = 'Clinician: a made-up line about a sore ankle that is long enough.' WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM notes WHERE visit_id = $1 AND status <> 'draft')",
-      [throat],
-    );
+    const knee = await visitId(w, w.orgA, "knee");
+    // A visit of its own with a short made-up transcript, so no demo visit is altered.
+    const throat = (
+      await w.db.q(
+        `INSERT INTO visits (org_id, patient_id, clinician_id, visit_date, visit_type, transcript, transcript_source, created_by)
+         SELECT org_id, patient_id, clinician_id, current_date, 'office', 'Clinician: a made-up line about a sore ankle that is long enough.', 'typed', created_by FROM visits WHERE id = $1 RETURNING id`,
+        [knee],
+      )
+    )[0].id as number;
     await w.db.q("DELETE FROM model_calls");
     const draft = (vid: number) =>
       fetch(`${base}/visits/${vid}/draft`, {
@@ -232,6 +235,143 @@ describe("two people drafting at the same moment", () => {
     expect(short.tries).toBe(2);
     if (long) expect(long.tries).toBe(1);
     setModel(standinModel());
+  });
+});
+
+describe("every change is in the audit trail with the old value, the new value, who, when and the request (J1)", () => {
+  it("editing a patient, a note line, a typed fact, a blank on a document and a setting each leave a row that says exactly what changed", async () => {
+    const s = await signIn("clinician@harbor.demo");
+    const post = (path: string, body: Record<string, string>, c = s) =>
+      fetch(base + path, {
+        method: "POST",
+        redirect: "manual",
+        headers: { cookie: c.cookie, "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ ...body, _csrf: c.csrf }),
+      });
+    const last = async (action: string) =>
+      (
+        await within(w, w.orgA, (q) =>
+          q(
+            "SELECT e.*, u.name AS who, e.at IS NOT NULL AS timed FROM audit_events e JOIN users u ON u.id = e.user_id WHERE e.action = $1 ORDER BY e.id DESC LIMIT 1",
+            [action],
+          ),
+        )
+      )[0];
+
+    // A patient's insurer changes; the phone does not.
+    const pid = (await within(w, w.orgA, (q) => q("SELECT id FROM patients WHERE record_number = 'HS-0003'")))[0].id;
+    const res = await post(`/patients/${pid}`, {
+      recordNumber: "HS-0003",
+      givenName: "Morgan",
+      familyName: "Delacroix (demo)",
+      dateOfBirth: "1962-01-05",
+      sex: "female",
+      phone: "555-0113",
+      insurerName: "Example Health Plan",
+      memberId: "SM-000113",
+    });
+    let row = await last("edit_patient");
+    expect(row.changes).toEqual([{ field: "insurer_name", before: "Sample Mutual", after: "Example Health Plan" }]);
+    expect([row.who, row.timed, row.subject_kind, row.subject_id]).toEqual(["Dr. Robin Vale", true, "patient", pid]);
+    expect(row.request_id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(row.request_id).toBe(res.headers.get("x-request-id")); // the row names the request that asked for it
+
+    // A line of a draft note is edited, then removed, then put back.
+    const vid = await visitId(w, w.orgA, "Diabetes");
+    const visit = await within(w, w.orgA, (q) => getVisit(q, vid));
+    const draft = await getModel().draft(visit.transcript, "soap");
+    const { noteId } = await within(w, w.orgA, (q) => storeDraft(q, doc, visit, "soap", draft, "test"));
+    const full = await within(w, w.orgA, (q) => getNote(q, noteId));
+    const line = full.items[0];
+    await post(`/items/${line.id}`, { text: "Feels well. Walks most mornings." });
+    row = await last("edit_note");
+    expect(row.changes).toEqual([
+      { field: "text", before: line.text, after: "Feels well. Walks most mornings." },
+      { field: "source", before: "transcript", after: "clinician" },
+    ]);
+    await post(`/items/${line.id}/remove`, {});
+    expect((await last("edit_note")).changes[0]).toEqual({ field: "removed", before: false, after: true });
+    await post(`/restore/item/${line.id}`, {});
+    expect((await last("edit_note")).changes).toEqual([{ field: "removed", before: true, after: false }]);
+
+    // A typed fact: only the dose changes.
+    const med = full.facts.medication.find((m) => m.name === "lisinopril")!;
+    await post(`/facts/medication/${med.id}`, {
+      name: "lisinopril",
+      doseValue: "40",
+      doseUnit: "mg",
+      route: "oral",
+      frequency: "once a day",
+    });
+    row = await last("edit_note");
+    expect(row.changes).toEqual([
+      { field: "dose_value", before: 20, after: 40 },
+      { field: "source", before: "transcript", after: "clinician" },
+    ]);
+
+    // Signing, then a blank on a document typed by hand, then the approval.
+    await post(`/notes/${noteId}/sign`, { yes: "1" });
+    expect((await last("sign_note")).changes).toEqual([{ field: "status", before: "draft", after: "signed" }]);
+    const tid = (await within(w, w.orgA, (q) => q("SELECT id FROM form_templates WHERE kind = 'lab_requisition'")))[0].id;
+    const made = await post(`/notes/${noteId}/documents`, { templateId: String(tid) });
+    const did = Number(made.headers.get("location")!.match(/documents\/(\d+)/)![1]);
+    const field = (
+      await within(w, w.orgA, (q) => q("SELECT id, value FROM document_fields WHERE document_id = $1 AND token = '[Member ID]'", [did]))
+    )[0];
+    await post(`/fields/${field.id}`, { value: "SM-000113-B" });
+    row = await last("edit_document");
+    expect(row.changes).toEqual([
+      { field: "value", before: "SM-000113", after: "SM-000113-B" },
+      { field: "source", before: "record", after: "clinician" },
+    ]);
+    await post(`/documents/${did}/approve`, { yes: "1" });
+    expect((await last("approve_document")).changes).toEqual([{ field: "status", before: "draft", after: "approved" }]);
+
+    // A setting, changed by an admin.
+    const a = await signIn("admin@harbor.demo");
+    await post("/settings/recordings", { policy: "days", days: "14" }, a);
+    row = await last("change_settings");
+    expect(row.changes).toEqual([
+      { field: "recording_policy", before: "never", after: "days" },
+      { field: "recording_keep_days", before: null, after: 14 },
+    ]);
+    expect(row.who).toBe("Pat Lindqvist");
+    // Saving the same thing again changes nothing, and the row says so by carrying no change.
+    await post("/settings/recordings", { policy: "days", days: "14" }, a);
+    expect((await last("change_settings")).changes).toBeNull();
+
+    // The admin reads it on the audit page, and still cannot rewrite it.
+    const page = await (await fetch(`${base}/audit`, { headers: { cookie: a.cookie } })).text();
+    expect(page).toContain("<b>insurer name</b>");
+    expect(page).toContain("Sample Mutual");
+    await expect(within(w, w.orgA, (q) => q("UPDATE audit_events SET changes = NULL"))).rejects.toThrow(/permission denied/i);
+  });
+
+  it("a password change is recorded without the password, and a view carries no change", async () => {
+    const s = await signIn("staff@harbor.demo");
+    await fetch(`${base}/account/password`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { cookie: s.cookie, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ _csrf: s.csrf, current: DEMO_PASSWORD, next: "a-brand-new-made-up-password" }),
+    });
+    const row = (
+      await within(w, w.orgA, (q) =>
+        q("SELECT detail, changes FROM audit_events WHERE action = 'change_password' ORDER BY id DESC LIMIT 1"),
+      )
+    )[0];
+    expect(row).toEqual({ detail: "the password itself is not recorded", changes: null });
+    // Put the demo password back (through the same form), so the tests after this one start from the same accounts.
+    const again = await signIn("staff@harbor.demo", "a-brand-new-made-up-password");
+    await fetch(`${base}/account/password`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { cookie: again.cookie, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ _csrf: again.csrf, current: "a-brand-new-made-up-password", next: DEMO_PASSWORD }),
+    });
+    const all = JSON.stringify(await within(w, w.orgA, (q) => q("SELECT * FROM audit_events")));
+    expect(all).not.toContain("a-brand-new-made-up-password");
+    expect(all).not.toContain(DEMO_PASSWORD);
   });
 });
 

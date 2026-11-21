@@ -3,7 +3,7 @@
  * Every function here runs inside the wall (the `q` it is given is already scoped to one organisation).
  */
 import type { Q, Row } from "./db";
-import { audit, type Actor } from "./audit";
+import { audit, changed, type Actor } from "./audit";
 import { fingerprint, Refused, requireApproval, type Role } from "./approvals";
 import {
   FORMATS,
@@ -225,7 +225,14 @@ export async function editItem(q: Q, user: User, itemId: number, text: string): 
       "UPDATE note_items SET text = $1, source = 'clinician', source_start = NULL, source_end = NULL, edited_by = $2, edited_at = now() WHERE id = $3",
       [t, user.id, itemId],
     );
-    await audit(q, user, "edit_note", { kind: "note", id: item.note_id }, "line edited");
+    await audit(
+      q,
+      user,
+      "edit_note",
+      { kind: "note", id: item.note_id },
+      `line ${itemId} edited`,
+      changed(item, { text: t, source: "clinician" }, ["text", "source"]),
+    );
   }
   return item.note_id;
 }
@@ -237,35 +244,53 @@ export async function addItem(q: Q, user: User, noteId: number, section: string,
   const t = text.trim();
   if (!t) throw new NotValid("Type the line to add.");
   const pos = await one(q, "SELECT coalesce(max(position), -1) + 1 AS p FROM note_items WHERE note_id = $1", [noteId]);
-  await q(
-    "INSERT INTO note_items (org_id, note_id, section, position, text, source, edited_by, edited_at) VALUES ($1,$2,$3,$4,$5,'clinician',$6, now())",
+  const added = await q(
+    "INSERT INTO note_items (org_id, note_id, section, position, text, source, edited_by, edited_at) VALUES ($1,$2,$3,$4,$5,'clinician',$6, now()) RETURNING id",
     [user.orgId, noteId, section, pos!.p, t, user.id],
   );
-  await audit(q, user, "edit_note", { kind: "note", id: noteId }, "line added");
+  await audit(
+    q,
+    user,
+    "edit_note",
+    { kind: "note", id: noteId },
+    `line ${added[0].id} added`,
+    changed(null, { section, text: t, source: "clinician" }, ["section", "text", "source"]),
+  );
 }
 
 export async function removeItem(q: Q, user: User, itemId: number): Promise<number> {
   mayEdit(user);
-  const item = await one(q, "SELECT note_id FROM note_items WHERE id = $1", [itemId]);
+  const item = await one(q, "SELECT note_id, text, removed_at FROM note_items WHERE id = $1", [itemId]);
   if (!item) throw new NotFound("That line was not found.");
   await draftNote(q, item.note_id);
   await q("UPDATE note_items SET removed_at = now(), removed_by = $1 WHERE id = $2 AND removed_at IS NULL", [user.id, itemId]);
-  await audit(q, user, "edit_note", { kind: "note", id: item.note_id }, "line removed");
+  await audit(q, user, "edit_note", { kind: "note", id: item.note_id }, `line ${itemId} removed (kept, marked)`, [
+    { field: "removed", before: false, after: true },
+    { field: "text", before: item.text, after: item.text },
+  ]);
   return item.note_id;
 }
 
 export async function addFact(q: Q, user: User, noteId: number, kind: FactKind, input: Record<string, unknown>): Promise<void> {
   mayEdit(user);
   await draftNote(q, noteId);
-  const ins = insertSql(KINDS[kind].table, { org_id: user.orgId, note_id: noteId, ...parseKind(kind, input), source: "clinician" });
+  const added = parseKind(kind, input);
+  const ins = insertSql(KINDS[kind].table, { org_id: user.orgId, note_id: noteId, ...added, source: "clinician" });
   await q(ins.text, ins.params);
-  await audit(q, user, "edit_note", { kind: "note", id: noteId }, `${KINDS[kind].label.toLowerCase()} added`);
+  await audit(
+    q,
+    user,
+    "edit_note",
+    { kind: "note", id: noteId },
+    `${KINDS[kind].label.toLowerCase()} added`,
+    changed(null, added, Object.keys(added)),
+  );
 }
 
 /** Change a typed fact in place. From then on it is the clinician's own entry; the words first said stay beside it. */
 export async function editFact(q: Q, user: User, kind: FactKind, id: number, input: Record<string, unknown>): Promise<number> {
   mayEdit(user);
-  const row = await one(q, `SELECT note_id FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
+  const row = await one(q, `SELECT * FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
   if (!row) throw new NotFound("That entry was not found.");
   await draftNote(q, row.note_id);
   const cols = parseKind(kind, input);
@@ -274,7 +299,14 @@ export async function editFact(q: Q, user: User, kind: FactKind, id: number, inp
     `UPDATE ${KINDS[kind].table} SET ${names.map((n, i) => `${n} = $${i + 1}`).join(", ")}, source = 'clinician', source_start = NULL, source_end = NULL WHERE id = $${names.length + 1}`,
     [...names.map((n) => cols[n]), id],
   );
-  await audit(q, user, "edit_note", { kind: "note", id: row.note_id }, `${KINDS[kind].label.toLowerCase()} edited`);
+  await audit(
+    q,
+    user,
+    "edit_note",
+    { kind: "note", id: row.note_id },
+    `${KINDS[kind].label.toLowerCase()} ${id} edited`,
+    changed(row, { ...cols, source: "clinician" }, [...names, "source"]),
+  );
   return row.note_id;
 }
 
@@ -311,16 +343,19 @@ export async function editVisit(q: Q, user: User, visitId: number, input: Record
     "edit_visit",
     { kind: "visit", id: visitId },
     transcript !== visit.transcript ? "details and transcript" : "details",
+    changed(visit, cols, ["clinician_id", "visit_date", "visit_type", "reason", "transcript"]),
   );
 }
 
 export async function removeFact(q: Q, user: User, kind: FactKind, id: number): Promise<number> {
   mayEdit(user);
-  const row = await one(q, `SELECT note_id FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
+  const row = await one(q, `SELECT * FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
   if (!row) throw new NotFound("That entry was not found.");
   await draftNote(q, row.note_id);
   await q(`UPDATE ${KINDS[kind].table} SET removed_at = now(), removed_by = $1 WHERE id = $2 AND removed_at IS NULL`, [user.id, id]);
-  await audit(q, user, "edit_note", { kind: "note", id: row.note_id }, `${KINDS[kind].label.toLowerCase()} removed`);
+  await audit(q, user, "edit_note", { kind: "note", id: row.note_id }, `${KINDS[kind].label.toLowerCase()} ${id} removed (kept, marked)`, [
+    { field: "removed", before: false, after: true },
+  ]);
   return row.note_id;
 }
 
@@ -435,7 +470,9 @@ export async function signNote(q: Q, user: User, noteId: number, saidYes: boolea
     noteFingerprint(full),
     noteId,
   ]);
-  await audit(q, user, "sign_note", { kind: "note", id: noteId }, `version ${full.note.version}`);
+  await audit(q, user, "sign_note", { kind: "note", id: noteId }, `version ${full.note.version}`, [
+    { field: "status", before: "draft", after: "signed" },
+  ]);
 }
 
 /** A correction to a signed note: a new draft version that starts as a copy and must be signed again. */
@@ -593,7 +630,8 @@ export async function restore(q: Q, user: User, what: Removable, id: number): Pr
       user,
       "edit_note",
       { kind: "note", id: row.note_id },
-      `${what === "item" ? "line" : KINDS[what].label.toLowerCase()} put back`,
+      `${what === "item" ? "line" : KINDS[what].label.toLowerCase()} ${id} put back`,
+      [{ field: "removed", before: true, after: false }],
     );
   }
   return row.note_id;

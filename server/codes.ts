@@ -58,6 +58,8 @@ export async function decideCode(q: Q, user: User, id: number, state: "accepted"
   const s = (await q("SELECT * FROM code_suggestions WHERE id = $1", [id]))[0];
   if (!s) throw new NotFound("That suggestion was not found.");
   await q("UPDATE code_suggestions SET state = $1, decided_by = $2, decided_at = now() WHERE id = $3", [state, user.id, id]);
-  await audit(q, user, "decide_code", { kind: "note", id: s.note_id }, `${s.code} ${state}`);
+  await audit(q, user, "decide_code", { kind: "note", id: s.note_id }, `${s.code} ${state}`, [
+    { field: "state", before: s.state, after: state },
+  ]);
   return s.note_id;
 }

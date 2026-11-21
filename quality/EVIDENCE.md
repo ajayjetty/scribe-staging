@@ -65,7 +65,7 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 | I6 | 3 | NOT RUN | Scorecard not run (private repo) |
 | I7 | 3 | NOT DONE | No badge |
 | I8 | 3 | FAIL | No dependency update config; workflow actions are pinned to tags (`@v4`), not commits |
-| J1 | 1 | FAIL | The audit trail records who, what, which record and when. It does not record the old value and the new value of a change, or the request |
+| J1 | 1 | PASS | 2026-11-21. `npx vitest run tests/quality.test.ts` passes "every change is in the audit trail with the old value, the new value, who, when and the request (J1)": a patient edit, a note line edit, removal and put-back, a typed fact edit, a signature, a document blank, an approval and a setting each leave a row whose `changes` hold the field, the value before and the value after; the row's `request_id` equals the response's `X-Request-Id`. The role the app works as cannot rewrite the rows. A password change records no value |
 | J2 | 1 | FAIL | Each model call is recorded with size (characters) and time (`tests/modelcalls.test.ts`). Cost is not recorded, and no command prints the last calls (there is an admin page) |
 | J3 | 2 | NOT DONE | No `PERFORMANCE.md`; nothing measured |
 | J4 | 1 | PASS | 2026-11-21. The written list of every limit is `quality/LIMITS.md` (14 rows). No limit cuts work part way or shortens a value silently: `tests/pdf.test.ts` (a value longer than a PDF field allows is written whole and named), `tests/model.test.ts` "a long visit" (about 20,000 words drafted in parts, every line still traced), `tests/quality.test.ts` "an input that is too long is refused in plain words, never cut", `tests/modelcalls.test.ts` "the monthly ceiling" (an operator setting, warned from four fifths, refused before any call with the reason). Open: the web server's own 1 MB message for pasted text is not in plain words |
@@ -93,4 +93,4 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 
 ## Where that leaves Scribe
 
-Level 1 (private build) needs 19 checks. Today: 12 pass, 2 do not apply (with reasons), 2 partly, 3 fail (J1, J2, A6). **Scribe does not hold level 1.** It holds no level, and must not be described as holding one.
+Level 1 (private build) needs 19 checks. Today: 13 pass, 2 do not apply (with reasons), 2 partly, 2 fail (J2, A6). **Scribe does not hold level 1.** It holds no level, and must not be described as holding one.

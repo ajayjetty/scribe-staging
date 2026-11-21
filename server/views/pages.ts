@@ -500,9 +500,17 @@ export function accountPage(user: User, csrf: string, minPassword: number): Html
 }
 
 export function auditPage(events: Row[]): Html {
-  return `<h1>Audit trail</h1><p class="muted">Who viewed, signed, approved and exported what. Rows are added and read, never changed or removed. Showing the latest ${events.length}.</p>
-  <div class="card"><table class="stack"><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th>Detail</th><th>From</th></tr>
-  ${events.map((e) => `<tr><td>${esc(when(e.at))}</td><td>${esc(e.user_name ?? "")}</td><td>${esc(words(e.action))}</td><td>${e.subject_kind ? `${esc(e.subject_kind)} ${e.subject_id}` : ""}</td><td>${esc(e.detail)}</td><td class="muted">${esc(e.address)}</td></tr>`).join("")}</table></div>`;
+  const say = (v: unknown): string => (v == null ? "nothing" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  const change = (e: Row): Html =>
+    ((e.changes as Array<{ field: string; before: unknown; after: unknown }> | null) ?? [])
+      .map(
+        (c) =>
+          `<div><b>${esc(words(c.field))}</b>: <span style="color:var(--bad)">${esc(say(c.before))}</span> to <span style="color:var(--ok)">${esc(say(c.after))}</span></div>`,
+      )
+      .join("");
+  return `<h1>Audit trail</h1><p class="muted">Who viewed, signed, approved and exported what, and for each change the value before and after. Rows are added and read; the app cannot change or remove them. Showing the latest ${events.length}.</p>
+  <div class="card"><table class="stack"><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th>Detail</th><th>Before and after</th><th>From</th></tr>
+  ${events.map((e) => `<tr><td>${esc(when(e.at))}</td><td>${esc(e.user_name ?? "")}</td><td>${esc(words(e.action))}</td><td>${e.subject_kind ? `${esc(e.subject_kind)} ${e.subject_id}` : ""}</td><td>${esc(e.detail)}</td><td>${change(e)}</td><td class="muted">${esc(e.address)}${e.request_id ? `<div title="The request that asked for this">${esc(String(e.request_id).slice(0, 8))}</div>` : ""}</td></tr>`).join("")}</table></div>`;
 }
 
 export const SEX_OPTIONS = SEXES;

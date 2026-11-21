@@ -6,13 +6,12 @@ The standard is `QUALITY.md` in the private plan repository (84 checks, three le
 
 ## Where Scribe stands
 
-**Scribe does not hold level 1 (private build), so it holds no level.** Of the 19 level 1 checks: 12 pass, 2 do not apply (the model is given no tools and Scribe sends no messages), 2 pass partly, and 3 fail (J1, J2, A6). Nothing below is hidden; each failing check is also in `KNOWN_ISSUES.md`.
+**Scribe does not hold level 1 (private build), so it holds no level.** Of the 19 level 1 checks: 13 pass, 2 do not apply (the model is given no tools and Scribe sends no messages), 2 pass partly, and 2 fail (J2, A6). Nothing below is hidden; each failing check is also in `KNOWN_ISSUES.md`.
 
 ## Level 1 failures, worst first, and the plan for each
 
 | Order | Check | What fails | The fix |
 |---|---|---|---|
-| 4 | **J1** audit log has old and new values | The audit trail says who did what to which record and when, not what the value was before and after, or which request | Add old value, new value and a request id to every change row |
 | 6 | **J2** every model call recorded with size, time and cost | No cost, and no command that prints the calls | Record tokens when the provider reports them and cost from operator-set prices (unknown is written as unknown); add `npm run calls` |
 | 7 | **A6** one write path per table | Templates are inserted from four files; users, visits, patients, organisations, documents, recordings and audit rows from two or more | One store module per table and a build check |
 | 11 | **M4** every screen has its phone side | Seven newer screens were never checked at phone width | Check them and record it |
@@ -31,6 +30,7 @@ After level 1: the level 2 checks that fail or were not run are listed in `quali
 | **A2** boundaries enforced by a check | Boundaries were habit | A test reads every file's imports: the copied engine files stand alone; the model providers know nothing of the database, the wall, the routes or the pages; the pages never reach the database; only the web layer imports the web framework; the product never imports its tests or scripts | `tests/structure.test.ts`, "module boundaries (A2)" (five tests), in CI. On its first run it failed on a real import and had to be made precise, which shows it can fail |
 | **B3** every table typed by contract or reviewed | Fourteen tables were neither under contract nor on a reviewed list | `quality/tables.json` names every table outside the contracts with why its columns are typed as they are, and every JSON column with why it is structure and not a figure. A test fails on a new table or a new JSON column until it is reviewed, and checks that the clinical figures are numeric with a checked unit beside them | `tests/structure.test.ts`, "every stored value has a real type (B3)" |
 | **K1** migrations proven on old data | No test migrated an older database up | A test builds a database with only the first migration, fills it by plain SQL as the first version would have (a signed note, an approved document, an audit row), runs every later migration, and reads it with today's code: the old signature still verifies, the old approval still allows export, and nothing is lost. One migration renames a column (`011`); the test passes through it | `tests/structure.test.ts`, "upgrading a database made by the first version (K1)", in CI on both databases. There is no release yet, so "the previous release" is the first schema |
+| **J1** every change in the audit log with old value, new value, who, when, request | The trail said who did what to which record and when, not what the value was before and after, or which request | Every edit writes the fields it changed with the value before and after, and the id of the request, which is also sent back in the response header. Covers patients, visits, note lines and typed facts (edit, remove, put back), document blanks, signing, approval, code decisions, template maps, settings, the model limit, drafting style and people. A password change is recorded without the password. The audit page shows before and after | `tests/quality.test.ts`, "every change is in the audit trail ... (J1)" (two tests). Limit: drafting again records counts in the row's detail; the earlier lines themselves are kept as rows marked removed |
 
 ## Fixed before the standard arrived
 

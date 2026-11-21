@@ -4,6 +4,7 @@
  * inside its own organisation's wall.
  */
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from "express";
+import { randomUUID } from "node:crypto";
 import cookieParser from "cookie-parser";
 import multer from "multer";
 import type { Db, Q } from "./db";
@@ -56,7 +57,10 @@ export function createApp(db: Db): express.Express {
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_MB * 1024 * 1024, files: 1 } });
   const uploadVisit = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_AUDIO_MB * 1024 * 1024, files: 1 } });
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
+    // One id per request: sent back in the response and written on every audit row the request makes.
+    req.requestId = randomUUID();
+    res.setHeader("X-Request-Id", req.requestId);
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");

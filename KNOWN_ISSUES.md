@@ -49,7 +49,6 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 
 Scribe has been checked against the project's quality standard (84 checks, three levels). It does not yet hold the first level. Every verdict is in `quality/EVIDENCE.md`; the plan is in `QUALITY-AUDIT.md`. The checks that fail today:
 
-- **The audit trail does not keep old and new values (J1).** It records who changed which record and when, not what the value was before and after.
 - **Model cost is not recorded (J2).** Size and time are.
 - **More than one piece of code writes to the same table (A6).**
 - **A signature's fingerprint depends on the fields a typed fact has today.** If a later version adds a field to medications, vitals, problems or plan items, notes signed before it would stop verifying as intact unless the fingerprint is versioned first. The upgrade test will fail if that happens.
