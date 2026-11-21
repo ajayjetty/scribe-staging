@@ -43,6 +43,10 @@ Tests need no key, no network and no database server. Please keep it that way: a
 - If you change `server/engine/docx.ts`, say so clearly: it is shared with the OpenJetty engine.
 - Say what you tested by hand. `MANUAL_TEST.md` is the list.
 
+## Maintainer
+
+Ajay Jetty (`ajayjetty` on GitHub) maintains this project and decides what is merged and released. Conduct is covered by `CODE_OF_CONDUCT.md`; security reports by `SECURITY.md`. Changes are listed in `CHANGELOG.md`.
+
 ## Licence
 
 By contributing you agree that your work is released under the MIT licence of this repository.

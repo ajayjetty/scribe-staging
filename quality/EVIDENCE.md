@@ -54,11 +54,11 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 | H1 | 2 | NOT RUN | `gitleaks` not run. A manual `git grep` for key shapes found none |
 | H2 | 1 | PASS | `git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v example` prints nothing |
 | H3 | 3 | NOT APPLICABLE | No user tokens are stored |
-| H4 | 2 | NOT DONE | No name-guard check in CI |
+| H4 | 2 | NOT RUN, the check exists | 2026-11-21. `scripts/check-names.mjs` searches every tracked file and every commit message for a word list kept outside the repository (`NAME_GUARD_WORDS`), and is a step in CI. Tried by hand: with a made-up list of two words it printed `2 words searched for in 159 text files and 41 commit messages, none found`; with a phrase known to be in the repository it listed three places and exited 1. **It has never been run with the owner's real list:** the repository has no `NAME_GUARD_WORDS` secret yet, and with no list the step prints NOT RUN. Waiting on the owner |
 | H5 | 3 | PASS | `tests/quality.test.ts`, "the server log": a failing request writes one line with no message or detail |
 | H6 | 3 | FAIL | No export or erase of a patient's data |
 | I1 | 2 | PASS | `npm audit --omit=dev --audit-level high` prints `found 0 vulnerabilities` |
-| I2 | 2 | NOT RUN | No licence check, no `THIRD_PARTY_NOTICES` |
+| I2 | 2 | PASS | 2026-11-21. `node scripts/third-party.mjs` prints `135 packages installed for running Scribe, every licence on the reviewed list, notices file current`; in `npm run verify` and CI. It reads the licence each package declares from `package-lock.json`, fails on one that is not on its reviewed list, and fails if `THIRD_PARTY_NOTICES.md` is stale. Counts: MIT 120, Apache-2.0 5, MIT AND Zlib 2, BSD-3-Clause 2, ISC 2, Unlicense 2, 0BSD 1, and one offered as MIT OR GPL-3.0 (pizzip, used under MIT). Two packages declare MIT in an older form and were read by hand. `npx license-checker --production --summary` on the installed packages agrees: no GPL-only and no unknown licence. Declared licences only: nobody has read every licence text |
 | I3 | 1 | PASS | `git ls-files | grep -c -E 'pnpm-lock.yaml|package-lock.json|yarn.lock'` prints 1; CI and the Dockerfile install with `npm ci` |
 | I4 | 3 | NOT DONE | No SBOM |
 | I5 | 3 | NOT DONE | No releases, nothing signed |
@@ -79,9 +79,9 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 | L1 | 2 | PARTLY | A claims table is in `QUALITY-AUDIT.md`; no `quality/CLAIMS.md` and no check that every README bullet has a row |
 | L2 | 2 | PASS (reviewed) | README reviewed against proof on 2026-11-21; three claims reworded. A review, not a check |
 | L3 | 2 | PASS | CI job `compose` runs `docker compose up` in a fresh container and signs in: CI run 44941876880 and later runs on main (github.com/ajayjetty/scribe-staging/actions, private) |
-| L4 | 2 | NOT DONE | No check that `.env.example` matches the settings the code reads |
+| L4 | 2 | PASS | 2026-11-21. `node scripts/check-settings.mjs` prints `17 settings read in server/env.ts, the same 17 in .env.example, each marked required or optional`; in `npm run verify` and CI. It also fails if any file but `server/env.ts` reads `process.env` (one command-line password is excused by name). Shown to fail: with the `DATA_DIR` line removed it printed `.env.example does not list DATA_DIR, which server/env.ts reads` and exited 1. The check found `DATA_DIR` undocumented; it is now listed |
 | L5 | 2 | NOT RUN | Link check not run |
-| L6 | 2 | FAIL | `ls LICENSE SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md CHANGELOG.md`: `CODE_OF_CONDUCT.md` and `CHANGELOG.md` do not exist. No named maintainer |
+| L6 | 2 | PASS, one line for the owner to confirm | 2026-11-21. `ls LICENSE SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md CHANGELOG.md` lists all five. The maintainer is named in `CONTRIBUTING.md` from the repository's own commit author; the owner should confirm that line, and how conduct reports reach him, before publishing |
 | M1 | 2 | NOT RUN | No automated accessibility run |
 | M2 | 3 | NOT DONE | No keyboard walk |
 | M3 | 3 | NOT DONE | Contrast not measured |

@@ -1,0 +1,27 @@
+# Changelog
+
+What changed, for people who run Scribe. Newest first. Nothing has been released yet: everything below is in the private staging copy and has no version number.
+
+When a release is made, its section says what a person upgrading must do, and every schema change is a new file in `migrations/` that runs by itself on start.
+
+## Not released
+
+### What it does today
+
+- Draft a note from a visit transcript (typed, pasted, a text or Word file, a caption file, or a recording), in one of nine built-in formats (SOAP, history and physical, DAP, progress note and five specialty formats) or in a format an organisation defines.
+- Every line and typed fact of a draft carries the words of the transcript it came from. A line whose words are not found is marked, and the note cannot be signed until a clinician deals with it.
+- The clinician edits, then signs. A signed note is fingerprinted and checked each time it is read. A correction makes a new version; the old one is kept.
+- Fill Word and PDF templates from a signed note, with a source on every blank; a person approves each document before it can be exported.
+- Suggest codes from a loaded list, each resting on words of the signed note. Suggestions only.
+- A wall between organisations in the database, an audit trail with the value before and after each change, and a log of every model call with its size, time and cost.
+- Runs with one command on made-up demo data with no key. A stand-in replays recorded drafts for the demo visits; it is not a model.
+
+### Not done, and said plainly
+
+- No draft has been made with a real model, and no recording has been transcribed by a real transcription server.
+- No clinician has reviewed any output.
+- See `KNOWN_ISSUES.md` for the full list and `quality/EVIDENCE.md` for what has been proven.
+
+### Schema
+
+Migrations `001` to `017`. None drops a table or a column; `011` renames one column. A test builds a database from the first migration alone, fills it, runs the rest, and reads it with today's code.

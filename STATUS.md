@@ -140,7 +140,13 @@ Quality before features. Level 1 holds: A4, K3, B5, J4, A2, B3, K1, J1, J2, M4, 
 
 How the code is laid out since A6, for whoever continues: each table is written from one file, named in `quality/write-paths.json` (`server/people.ts` for organisations and sign-ins, `server/visits.ts` for patients and visits, `server/notes.ts` for notes and their facts, `server/paperwork.ts` for templates and documents, `server/recordings.ts`, `server/formats.ts`, `server/codes.ts`, `server/audit.ts`, `server/modelCalls.ts`). Routes, seeds and scripts call functions there. A new table needs an owner on that list or `npm run verify` fails. When a change replaces a path, add the old text to `quality/replaced.json` in the same change.
 
-Now work the level 2 list in `quality/EVIDENCE.md`, largest first. Done: C4 (three deliberate breaks, `quality/BREAKS.md`), D1 (success criteria in `eval/README.md`, judged by `npm run eval`). Next: L1 (`quality/CLAIMS.md` with a check), L6 (code of conduct, changelog, maintainer), H1 and H4 (secret scan and name guard in CI), I2 (licence list), L4 (settings check), M1 (accessibility run), A1 (`ARCHITECTURE.md`), A3 (unused code check). C6 and D2 (a real-model run) wait for a key. After that, feature tasks from 58.
+Now work the level 2 list in `quality/EVIDENCE.md`, largest first. Done: C4 (three deliberate breaks, `quality/BREAKS.md`), D1 (success criteria in `eval/README.md`, judged by `npm run eval`), L4 (settings check), L6 (code of conduct, changelog, maintainer), I2 (licence list and `THIRD_PARTY_NOTICES.md`), H1 (secret scan in CI), H4 (name guard written and in CI, not yet run with a real list). Next: L1 (`quality/CLAIMS.md` with a check), A1 (`ARCHITECTURE.md`), A3 (unused code check), M1 (accessibility run). C6 and D2 (a real-model run) wait for a key. After that, feature tasks from 58.
+
+Waiting on the owner (nothing here blocks the build session):
+
+- **Name guard list.** Add a repository secret `NAME_GUARD_WORDS` on the private repository: one name or phrase per line that must never appear (real customers, people, addresses). Until then the CI step prints NOT RUN and check H4 is not passed.
+- **Maintainer line.** `CONTRIBUTING.md` names the maintainer from the commit author. Confirm it, and how conduct reports should reach you, before publishing.
+- **The bars in `eval/README.md`.** They were set by the build session before any model was measured (0 made up, at most 2% not found, at most 10% missed). Move them if you disagree.
 
 Skipped, with the reason. Come back when the reason is gone:
 

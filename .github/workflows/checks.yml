@@ -23,6 +23,8 @@ jobs:
           --health-cmd "pg_isready -U scribe" --health-interval 3s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the name guard reads every commit message
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -35,10 +37,25 @@ jobs:
       - run: npm run check:writes
       - run: npm run check:model
       - run: npm run check:replaced
+      - run: npm run check:settings
+      - run: npm run check:licences
+      - name: Name guard (says NOT RUN when the repository has no NAME_GUARD_WORDS secret)
+        run: npm run check:names
+        env:
+          NAME_GUARD_WORDS: ${{ secrets.NAME_GUARD_WORDS }}
       - run: npm test
       - run: npm run test:postgres
         env:
           TEST_DATABASE_URL: postgres://scribe:ci-only@localhost:5432/scribe
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # every commit, not only the newest
+      - name: No secret in the code or in its history (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.18.4 detect --source /repo --no-banner --redact
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 15
