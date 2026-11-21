@@ -4,6 +4,8 @@ import { APPROVALS } from "../approvals";
 import { formatOf, FORMATS, KINDS, NOTE_FORMATS, PARTS, SEXES, VISIT_TYPES, type Field } from "../kinds";
 import { FACT_KINDS, type Change, type FactKind, type FullNote, type User } from "../notes";
 import { unusedClinicianSentences } from "../provenance";
+import { speakersOf } from "../speakers";
+import { clock, secondsAt } from "../transcribe/captions";
 import { FIELDS, sayMedication, sayVital, TEMPLATE_KIND_LABEL, TEMPLATE_KINDS, type FullDocument } from "../paperwork";
 import { csrfField, esc, option, SAFETY_LINE, words, type Html } from "./layout";
 
@@ -54,7 +56,7 @@ export function patientPage(p: Row, visits: Row[], user: User, csrf: string): Ht
   <div class="card"><table class="stack">${visits.map((v) => `<tr><td>${esc(day(v.visit_date))}</td><td><a href="/visits/${v.id}">${esc(v.reason || words(v.visit_type))}</a></td></tr>`).join("") || `<tr><td class="muted">No visits yet.</td></tr>`}</table></div>`;
 }
 
-export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csrf: string, patientId: number | undefined, audio: { demo: boolean; keep: boolean; transcriber: string; keys: string[] }): Html {
+export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csrf: string, patientId: number | undefined, audio: { demo: boolean; keep: boolean; transcriber: string; keys: string[]; waiting: number }): Html {
   const today = new Date().toISOString().slice(0, 10);
   return `<h1>New visit</h1><div class="card"><form method="post" action="/visits" enctype="multipart/form-data">${csrfField(csrf)}
   <div class="grid"><div><label>Patient</label><select name="patientId" required>${patients.map((p) => option(String(p.id), `${p.given_name} ${p.family_name} (${p.record_number})`, p.id === patientId)).join("")}</select></div>
@@ -63,8 +65,8 @@ export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csr
   <div><label>Visit type</label><select name="visitType">${VISIT_TYPES.map((t) => option(t, words(t))).join("")}</select></div>
   <div><label>Reason for visit (optional)</label><input name="reason"></div></div>
   <label>Transcript: type or paste it here</label><textarea name="transcript" rows="14" placeholder="Clinician: ...&#10;Patient: ..."></textarea>
-  <label>Or upload a transcript file (.txt, .docx or .pdf) or a recording of the visit (.wav, .mp3, .m4a, .webm)</label><input type="file" name="file" accept=".txt,.md,.docx,.pdf,.vtt,.srt,.wav,.mp3,.m4a,.mp4,.webm,.ogg,.flac,audio/*">
-  <p class="muted">A recording is turned into a transcript by: <b>${esc(audio.transcriber)}</b>. ${audio.keep ? "This server keeps the recording beside the visit." : "The recording is not kept once its transcript is saved."} Record only with the consent your organisation requires.</p>
+  <label>Or upload a transcript file (.txt, .docx, .pdf, or captions as .vtt or .srt) or a recording of the visit (.wav, .mp3, .m4a, .webm)</label><input type="file" name="file" accept=".txt,.md,.docx,.pdf,.vtt,.srt,.wav,.mp3,.m4a,.mp4,.webm,.ogg,.flac,audio/*">
+  <p class="muted">A recording is turned into a transcript by: <b>${esc(audio.transcriber)}</b>. ${audio.keep ? "This server keeps the recording beside the visit." : "The recording is not kept once its transcript is saved."} Record only with the consent your organisation requires.${audio.waiting ? ` ${audio.waiting} recording${audio.waiting === 1 ? " is" : "s are"} being transcribed now; yours will wait its turn.` : ""}</p>
   ${audio.demo ? `<p class="muted">Demo recordings to try (a plain tone each, not speech; the stand-in hands back that demo visit's made-up transcript): ${audio.keys.map((k) => `<a href="/demo/recordings/${k}.wav">${k}</a>`).join(", ")}.</p>` : ""}
   <p><button>Save visit</button></p></form></div>`;
 }
@@ -81,7 +83,7 @@ const sayFact: Record<FactKind, (r: Row) => string> = {
   planItem: (r) => `${words(r.kind)}: ${r.description}${r.target ? ` (${r.target})` : ""}`,
 };
 
-export function visitPage(a: { customFormats: Row[]; visit: Row; full: FullNote | null; versions: Row[]; documents: Row[]; templates: Row[]; codes: Row[]; clinicians: Row[]; user: User; csrf: string }): Html {
+export function visitPage(a: { hasRecording: boolean; customFormats: Row[]; visit: Row; full: FullNote | null; versions: Row[]; documents: Row[]; templates: Row[]; codes: Row[]; clinicians: Row[]; user: User; csrf: string }): Html {
   const { visit, full, user, csrf } = a;
   const isClinician = user.role === "clinician";
   const draft = full?.note.status === "draft";
@@ -95,14 +97,15 @@ export function visitPage(a: { customFormats: Row[]; visit: Row; full: FullNote 
   let noteHtml = `<div class="card"><h2>Note</h2><p class="muted">No note has been drafted for this visit yet.${isClinician ? "" : " A clinician drafts and signs the note."}</p>${draftForm}</div>`;
   if (full) {
     const f = formatOf(full.note);
-    const span = (i: Row): string => (i.source === "transcript" ? ` data-start="${i.source_start}" data-end="${i.source_end}" title="Show these words in the transcript" style="cursor:pointer"` : "");
+    const said = (i: Row): number | null => (i.source === "transcript" ? secondsAt(visit.transcript_marks, i.source_start) : null);
+    const span = (i: Row): string => (i.source === "transcript" ? ` data-start="${i.source_start}" data-end="${i.source_end}" data-seconds="${said(i) ?? ""}" title="Show these words in the transcript" style="cursor:pointer"` : "");
     const sections = f.sections.map((s) => {
       const items = full.items.filter((i) => i.section === s.key);
       return `<h3>${esc(s.label)} ${editable ? `<form class="inline" method="post" action="/notes/${full.note.id}/sections/${s.key}/redraft">${csrfField(csrf)}<button class="small quiet" title="Replaces the lines of this section only">Draft this section again</button></form>` : ""}</h3>${items.map((i) => `<div class="item ${i.source === "untraced" ? "untraced" : ""}">
         ${editable ? `<form method="post" action="/items/${i.id}">${csrfField(csrf)}<textarea name="text" rows="2">${esc(i.text)}</textarea>
           <div class="row"><button class="small quiet">Save edit</button><button class="small quiet" formaction="/items/${i.id}/remove">Remove</button></div></form>`
           : `<div${span(i)}>${esc(i.text)}</div>`}
-        <div class="src"${span(i)}>${sourceLine(i)}</div></div>`).join("") || `<p class="muted">Nothing was said for this section.</p>`}
+        <div class="src"${span(i)}>${sourceLine(i)}${said(i) != null ? ` <span class="tag">at ${clock(said(i)!)}</span>` : ""}</div></div>`).join("") || `<p class="muted">Nothing was said for this section.</p>`}
         ${editable ? `<form method="post" action="/notes/${full.note.id}/items" class="row">${csrfField(csrf)}<input type="hidden" name="section" value="${s.key}"><input name="text" placeholder="Add a line to ${esc(s.label)}" style="flex:1"><button class="small quiet">Add</button></form>` : ""}`;
     }).join("");
     const facts = FACT_KINDS.map((k) => `<h3>${esc(KINDS[k].label)}s</h3>
@@ -152,8 +155,14 @@ export function visitPage(a: { customFormats: Row[]; visit: Row; full: FullNote 
     <div><label>Reason for visit (optional)</label><input name="reason" value="${esc(visit.reason)}"></div></div>
     ${a.versions.length ? `<p class="muted">The transcript cannot be changed once a note has been drafted from it.</p>` : `<label>Transcript</label><textarea name="transcript" rows="10">${esc(visit.transcript)}</textarea>`}
     <p><button class="quiet">Save details</button></p></form></details>` : "";
+  const speakers = speakersOf(visit.transcript);
+  const speakerForm = user.role !== "admin" && !a.versions.length && speakers.length ? `<details style="margin-top:10px"><summary>Who is speaking</summary><form method="post" action="/visits/${visit.id}/speakers">${csrfField(csrf)}
+    <p class="muted">Rename a speaker on every line it has. Only the labels change, never the words. This can be done until a note is drafted.</p>
+    ${speakers.map((sp) => `<div class="row"><label style="margin:0;min-width:150px">${esc(sp.label)} <span class="muted">(${sp.lines} line${sp.lines === 1 ? "" : "s"})</span></label><input name="speaker:${esc(sp.label)}" value="${esc(sp.label)}" maxlength="40"></div>`).join("")}
+    <p><button class="quiet">Rename speakers</button></p></form></details>` : "";
+  const player = a.hasRecording ? `<audio id="recording" controls preload="none" src="/visits/${visit.id}/recording" style="width:100%;margin:6px 0"></audio>` : "";
   const how = visit.transcript_source === "audio" ? `From a recording, transcribed by ${esc(visit.transcribed_by)}.` : visit.transcript_source === "file" ? "From an uploaded file." : "Typed or pasted.";
-  return `${head}<div class="two"><div><div class="card sticky"><h2 style="margin-top:0">Transcript</h2><p class="muted" style="margin-top:0">${how}</p><div id="transcript" class="transcript">${esc(visit.transcript)}</div>${editVisit}</div></div>
+  return `${head}<div class="two"><div><div class="card sticky"><h2 style="margin-top:0">Transcript</h2><p class="muted" style="margin-top:0">${how}${visit.transcript_marks ? " Times in the recording are known for each part." : ""}</p>${player}<div id="transcript" class="transcript">${esc(visit.transcript)}</div>${speakerForm}${editVisit}</div></div>
     <div>${noteHtml}${paperwork}${versions}</div></div><script src="/app.js"></script>`;
 }
 
@@ -232,6 +241,20 @@ export function changesPage(full: FullNote, visit: Row, changes: Change[]): Html
     ${changes.filter((c) => c.section === s.key).map((c) => `<tr><td>${c.before == null ? "" : c.kind === "kept" ? esc(c.before) : `<span style="${c.kind === "removed" ? "text-decoration:line-through;" : ""}color:var(--bad)">${esc(c.before)}</span>`}</td>
       <td>${c.after == null ? "" : c.kind === "kept" ? esc(c.after) : `<span style="color:var(--ok)">${esc(c.after)}</span>`}</td>
       <td>${c.kind === "kept" ? "" : tag(c.kind === "removed" ? "untraced" : c.kind === "added" ? "clinician" : "draft", c.kind)}${c.by ? `<div class="muted">${esc(c.by)}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">Nothing in this section.</td></tr>`}</table>`).join("")}</div>`;
+}
+
+export function settingsPage(org: Row, csrf: string, serverKeeps: boolean): Html {
+  return `<h1>Settings</h1><div class="card"><div class="grid"><div><div class="muted">Organisation</div>${esc(org.name)}</div><div><div class="muted">Address</div>${esc(org.address) || "not stated"}</div><div><div class="muted">Phone</div>${esc(org.phone) || "not stated"}</div></div></div>
+  <div class="card" style="max-width:640px"><h2 style="margin-top:0">Recordings</h2><form method="post" action="/settings/recordings">${csrfField(csrf)}
+  <label style="color:var(--ink)"><input type="radio" name="policy" value="never" ${org.recording_policy === "never" ? "checked" : ""}> Do not keep recordings. Each is dropped once its transcript is saved.</label>
+  <label style="color:var(--ink)"><input type="radio" name="policy" value="days" ${org.recording_policy === "days" ? "checked" : ""}> Keep each recording for <input name="days" type="number" min="1" max="3650" value="${org.recording_keep_days ?? 30}" style="width:90px"> days, then remove it.</label>
+  <label style="color:var(--ink)"><input type="radio" name="policy" value="keep" ${org.recording_policy === "keep" ? "checked" : ""}> Keep recordings until someone removes them.</label>
+  <p><button class="quiet">Save</button></p>
+  <p class="muted">A kept recording can be played back from the visit, and each play is in the audit trail. Removal runs about once an hour.${serverKeeps ? " This server is also set to keep every recording (KEEP_RECORDINGS=1), which overrides \"do not keep\"." : ""} How long recordings may be kept is your organisation's decision.</p></form></div>
+  <div class="card" style="max-width:640px"><h2 style="margin-top:0">Your word list</h2><form method="post" action="/settings/vocabulary">${csrfField(csrf)}
+  <label>One word or phrase per line: names of medicines, clinics and people as you spell them</label><textarea name="vocabulary" rows="8">${esc(org.vocabulary)}</textarea>
+  <p><button class="quiet">Save word list</button></p>
+  <p class="muted">The list is given to the transcriber as a hint, and after transcription any listed word found in another letter case is written exactly as listed. It does not correct a word the transcriber heard as a different word.</p></form></div>`;
 }
 
 export function formatsPage(custom: Row[], csrf: string): Html {

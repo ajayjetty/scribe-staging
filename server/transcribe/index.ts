@@ -17,8 +17,11 @@ export interface Transcriber {
   name: string;
   /** True when the recording is sent to a service outside this server. */
   leavesServer: boolean;
-  transcribe(audio: Buffer, fileName: string, mimeType?: string): Promise<string>;
+  /** `hints`: the organisation's own words (names of medicines, clinics, people), to help the transcriber spell them. */
+  transcribe(audio: Buffer, fileName: string, mimeType?: string, hints?: string): Promise<Heard>;
 }
+/** What a transcriber hands back: the words, and when it can, the time each stretch was said. */
+export type Heard = { text: string; segments?: Array<{ seconds: number; text: string }> };
 
 export class CannotTranscribe extends Error { status = 400; }
 
@@ -38,7 +41,7 @@ export function standinTranscriber(): Transcriber {
     async transcribe(audio) {
       const text = known.get(sha(audio));
       if (!text) throw new CannotTranscribe("The stand-in transcriber cannot hear. It only knows the made-up demo recordings. Set a transcriber in .env (TRANSCRIBE_PROVIDER), or paste the transcript.");
-      return text;
+      return { text };
     },
   };
 }
@@ -48,19 +51,22 @@ export function openAiCompatibleTranscriber(baseUrl: string, apiKey: string, mod
   return {
     name: `openai-compatible:${model}`,
     leavesServer: !isLocalUrl(baseUrl),
-    async transcribe(audio, fileName, mimeType) {
+    async transcribe(audio, fileName, mimeType, hints) {
       const form = new FormData();
       form.append("model", model);
-      form.append("response_format", "json");
+      form.append("response_format", "verbose_json");
+      if (hints?.trim()) form.append("prompt", hints.trim().split("\n").join(", ").slice(0, 800));
       form.append("file", new Blob([new Uint8Array(audio)], { type: mimeType || "application/octet-stream" }), fileName || "recording");
       let res: Response;
       try {
         res = await fetch(`${baseUrl.replace(/\/+$/, "")}/audio/transcriptions`, { method: "POST", headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {}, body: form });
       } catch { throw new CannotTranscribe("The transcription server could not be reached. Nothing was saved."); }
       if (!res.ok) throw new CannotTranscribe(`The transcription server answered ${res.status}. Nothing was saved.`);
-      const text = String(((await res.json()) as { text?: unknown }).text ?? "").trim();
+      const body = (await res.json()) as { text?: unknown; segments?: Array<{ start?: unknown; text?: unknown }> };
+      const text = String(body.text ?? "").trim();
       if (!text) throw new CannotTranscribe("The transcription came back empty. Nothing was saved.");
-      return text;
+      const segments = Array.isArray(body.segments) ? body.segments.filter((x) => typeof x?.start === "number" && typeof x?.text === "string").map((x) => ({ seconds: x.start as number, text: x.text as string })) : undefined;
+      return { text, ...(segments?.length ? { segments } : {}) };
     },
   };
 }
@@ -74,3 +80,15 @@ export function getTranscriber(): Transcriber {
 }
 /** For tests. */
 export function setTranscriber(t: Transcriber | undefined): void { chosen = t; }
+
+// ONE RECORDING AT A TIME. Transcription is the heaviest thing this server does; on a modest machine two at
+// once would starve everything else. Each job waits for the one before it.
+let line: Promise<unknown> = Promise.resolve();
+let waitingNow = 0;
+export const transcriptionsWaiting = (): number => waitingNow;
+export function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  waitingNow++;
+  const run = line.then(job, job).finally(() => { waitingNow--; });
+  line = run.catch(() => {});
+  return run;
+}

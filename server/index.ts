@@ -5,6 +5,7 @@ import { loadSecret } from "./auth";
 import { createApp } from "./app";
 import { seedDemo } from "./demo/seed";
 import { getModel } from "./model";
+import { purgeRecordings } from "./recordings";
 
 async function main(): Promise<void> {
   const db = env.databaseUrl ? await openPostgres(env.databaseUrl) : await openPglite(env.dataDir);
@@ -17,6 +18,11 @@ async function main(): Promise<void> {
   console.log(`[db] ${env.databaseUrl ? "PostgreSQL" : `in-process database at ${env.dataDir} (set DATABASE_URL for a real PostgreSQL)`}`);
   if (env.demoMode) console.log("[demo] DEMO MODE is on: demo sign-ins are shown on the sign-in page. Do not put real patient data in a demo server.");
   const server = createApp(db).listen(env.port, () => console.log(`Scribe is running at http://localhost:${env.port}`));
+  // Recordings kept "for N days" are removed once they are older than that. Runs across organisations as the app's own login.
+  const purge = (): void => { purgeRecordings(db).then((n) => { if (n) console.log(`[recordings] removed ${n} past their keep time`); }).catch((e) => console.error("[recordings]", e)); };
+  purge();
+  const purging = setInterval(purge, 3600_000);
+  purging.unref();
   const stop = (): void => { server.close(() => { db.close().finally(() => process.exit(0)); }); server.closeAllConnections(); };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);

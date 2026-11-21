@@ -51,7 +51,7 @@ describe("the stand-in transcriber", () => {
       const wav = demoRecording(k);
       expect(wav.subarray(0, 4).toString()).toBe("RIFF");
       expect(wav.length).toBe(16044);
-      expect(await t.transcribe(wav, `${k}.wav`)).toBe(DEMO_VISITS[k].transcript);
+      expect((await t.transcribe(wav, `${k}.wav`)).text).toBe(DEMO_VISITS[k].transcript);
     }
   });
   it("refuses any other audio in plain words and never invents a transcript", async () => {
@@ -68,7 +68,7 @@ describe("a transcription server with the OpenAI audio API", () => {
     const t = openAiCompatibleTranscriber(fakeUrl, "made-up-key", "made-up-model");
     expect(t.leavesServer).toBe(false); // this machine
     expect(openAiCompatibleTranscriber("https://api.example.com/v1", "", "m").leavesServer).toBe(true);
-    expect(await t.transcribe(demoRecording("kneePain"), "visit.wav", "audio/wav")).toBe("Clinician: made up words from the fake server.");
+    expect((await t.transcribe(demoRecording("kneePain"), "visit.wav", "audio/wav")).text).toBe("Clinician: made up words from the fake server.");
     const last = seen.at(-1)!;
     expect(last.auth).toBe("Bearer made-up-key");
     expect(last.type).toContain("multipart/form-data");

@@ -41,6 +41,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 - Evaluation set of 40 made-up visits and a runner (`npm run eval`); the stand-in's baseline is in `eval/results/` (tasks 23, 24).
 - Long visits drafted in parts (task 26). A clinician's drafting style, drafting one section again, and a view of what changed before signing (tasks 31 to 33). Blog draft 2 and the clinician review protocol (tasks 35, 36).
 - Note formats an organisation builds for itself (task 30). January is complete except tasks 21 and 22, which are blocked.
+- Audio, second pass: caption files, times on note lines, naming speakers before drafting, an organisation word list, rules for keeping recordings with hourly removal, one transcription at a time, transcript correction before drafting (tasks 38, 40, 45, 47, 48, 49, 50).
 - A stand-in model so everything runs with no key. Providers for Anthropic and for any OpenAI-compatible server.
 - `README.md`, `MANUAL_TEST.md`, `KNOWN_ISSUES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.
 
@@ -48,7 +49,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 114 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| 125 tests pass on the in-process database | `npm test` | 2026-11-21 |
 | The same 108 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
@@ -70,7 +71,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## Next task
 
-Task 39 of `TASKS.md` onward (February, audio). Task 37 (a local Whisper service) and task 46 (word error rate on recordings) need a transcription server and are skipped until one can be run: this laptop must stay light and has no Docker.
+Task 39 (finish: check playback by ear in a browser), then 41 to 44 (recording in the browser, chunked upload), 51 to 53. Task 37 (a local Whisper service) and task 46 (word error rate on recordings) need a transcription server and are skipped until one can be run: this laptop must stay light and has no Docker.
 
 Waiting on a person: the first clinician review (`docs/clinician-review.md`).
 

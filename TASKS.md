@@ -51,19 +51,19 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 ## February 2027: Audio for real
 
 37. [ ] Local Whisper transcriber through whisper.cpp or faster-whisper as an optional service. Proof: compose profile `transcribe`; test with a made-up recording.
-38. [ ] Timestamps on transcript lines, kept with each note line's source. Proof: clicking a line gives the time in the recording.
+38. [x] Timestamps on transcript lines, kept with each note line's source. Proof: clicking a line gives the time in the recording.
 39. [ ] Play the recording from a note line's source. Proof: browser test.
-40. [ ] Speaker labels from a diarization step, correctable by the clinician before drafting. Proof: test: relabelled speakers change the draft's sections.
+40. [x] Speaker labels from a diarization step, correctable by the clinician before drafting. Proof: test: relabelled speakers change the draft's sections.
 41. [ ] Record in the browser with a visible recording state and a consent reminder the organisation words itself. Proof: browser test at desktop and phone width.
 42. [ ] Pause, resume and discard a recording. Proof: browser test.
 43. [ ] Chunked upload so a long recording survives a dropped connection. Proof: test resumes at the last chunk.
 44. [ ] Dictation mode: the clinician speaks the note, not the visit. Proof: a format that treats the speaker as the author; test.
-45. [ ] Telehealth: upload the call's audio or its caption file. Proof: tests for .vtt and .srt with speakers.
+45. [x] Telehealth: upload the call's audio or its caption file. Proof: tests for .vtt and .srt with speakers.
 46. [ ] Word error rate harness on made-up recordings read by volunteers or synthetic voices. Proof: `npm run eval:audio` prints a table.
-47. [ ] Medical vocabulary hints for the transcriber from the organisation's own list. Proof: test: a listed drug name is spelled as listed.
-48. [ ] Transcript correction screen before drafting. Proof: test: corrections are logged with who and when.
-49. [ ] Delete-the-audio policy per organisation (never keep, keep for N days, keep). Proof: scheduled job test.
-50. [ ] Transcription queue so one job runs at a time on a modest server. Proof: test: second job waits; status shown.
+47. [x] Medical vocabulary hints for the transcriber from the organisation's own list. Proof: test: a listed drug name is spelled as listed.
+48. [x] Transcript correction screen before drafting. Proof: test: corrections are logged with who and when.
+49. [x] Delete-the-audio policy per organisation (never keep, keep for N days, keep). Proof: scheduled job test.
+50. [x] Transcription queue so one job runs at a time on a modest server. Proof: test: second job waits; status shown.
 51. [ ] Phone-first recording page that works as an installed web app. Proof: manifest, offline shell, screenshot.
 52. [ ] Blog draft 3: an ambient scribe that never leaves the building. Proof: `docs/blog/03-local-audio.md`.
 53. [ ] Example: full flow from a made-up recording to a signed note. Proof: `docs/examples/from-audio.md` produced by the real flow.

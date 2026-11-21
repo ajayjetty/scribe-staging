@@ -12,7 +12,9 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 
 ## Not built yet
 
-- **Live audio.** A recording can be uploaded and is turned into a transcript by a transcriber you configure. There is no recording in the browser yet, no speaker separation, and no timestamps. The paid scribes capture the conversation as it happens; this is still the largest gap.
+- **Live audio.** A recording or a caption file (.vtt, .srt) can be uploaded. There is no recording in the browser yet. Scribe does not separate voices itself: when a transcriber or a caption file labels speakers, a person names them before drafting. Times in the recording are known only from caption files or from a transcriber that returns timed segments. The paid scribes capture the conversation as it happens; this is still the largest gap.
+- **Playing a kept recording from a note line** is wired (the player jumps to the line's time) but has only been tested as far as the page and the audio route, not by ear in a browser.
+- **The word list only fixes letter case and spelling of words the transcriber already heard correctly.** It cannot correct a word heard as a different word. When it changes anything, the times for that transcript are dropped.
 - **No connection to any health record system.** Nothing is read from or written to one. Export is a Word file that a person handles.
 - **Sending.** Scribe does not fax, email or submit anything. That is on purpose for now.
 - **PDF output.** Documents are exported as Word files only.

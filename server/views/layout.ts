@@ -12,7 +12,7 @@ export type PageOpts = { title: string; user?: User; csrf?: string; flash?: stri
 export function page(o: PageOpts, body: Html): Html {
   const nav = o.user ? `<nav>
       <a href="/">Visits</a><a href="/patients">Patients</a>
-      ${o.user.role === "admin" ? `<a href="/templates">Templates</a><a href="/formats">Formats</a><a href="/team">People</a><a href="/model-use">Model use</a><a href="/audit">Audit trail</a>` : ""}
+      ${o.user.role === "admin" ? `<a href="/templates">Templates</a><a href="/formats">Formats</a><a href="/team">People</a><a href="/model-use">Model use</a><a href="/settings">Settings</a><a href="/audit">Audit trail</a>` : ""}
       <span class="who"><a href="/account">${esc(o.user.name)}</a> · ${esc(o.user.role)}${o.orgName ? ` · ${esc(o.orgName)}` : ""}</span>
       <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="${esc(o.csrf)}"><button class="link">Sign out</button></form>
     </nav>` : "";
@@ -70,5 +70,6 @@ button,.btn{padding:9px 14px}button.small{padding:6px 10px;font-size:13px}input,
 export const JS = `
 document.addEventListener('click',function(e){var el=e.target.closest('[data-start]');if(!el)return;var t=document.getElementById('transcript');if(!t)return;
 var raw=t.dataset.raw||(t.dataset.raw=t.textContent);var s=+el.dataset.start,n=+el.dataset.end;if(!(n>s))return;
+var sec=el.dataset.seconds,au=document.getElementById('recording');if(au&&sec!==undefined&&sec!==''){try{au.currentTime=+sec;au.play()}catch(x){}}
 t.textContent='';t.append(raw.slice(0,s));var m=document.createElement('mark');m.textContent=raw.slice(s,n);t.append(m);t.append(raw.slice(n));t.scrollTop=Math.max(0,m.offsetTop-t.offsetTop-t.clientHeight/3);});
 `;
