@@ -101,12 +101,15 @@ Your own templates: any Word (.docx) file with each blank written in square brac
 
 **Builders.** A working base to build a product on: typed records with one contract per kind, a stand-in model so tests and demos need no key, an approval pattern enforced in the database, and form filling into the customer's own Word files.
 
+Walk-throughs with real output from the made-up demo data: [a family clinic](docs/use-cases/clinic.md), [a hospital outpatient department](docs/use-cases/hospital-department.md), [a builder](docs/use-cases/builder.md), and the administrative angle, [a referral coordinator's morning](docs/use-cases/referral-coordinator.md). One example of each document is in [docs/examples](docs/examples/).
+
 ### For startups
 
 - Start from a finished flow: draft, review, sign, paperwork, approval, export.
 - Change the note formats and record kinds in one file (`server/kinds.ts`) and the letter fields in another (`server/paperwork.ts`).
 - Tests run with no key and no database server, so continuous integration is one command.
 - MIT: build a commercial product on it, hosted or not.
+- More: [docs/for-startups.md](docs/for-startups.md).
 
 ### For enterprises
 
@@ -115,6 +118,7 @@ Your own templates: any Word (.docx) file with each blank written in square brac
 - The audit trail cannot be rewritten by the application's own database role.
 - The model is your choice, including one inside your network.
 - Read the code. It is small enough to review.
+- More, including what is not there yet: [docs/for-enterprises.md](docs/for-enterprises.md).
 
 ## How it works
 
@@ -146,6 +150,10 @@ TEST_DATABASE_URL=postgres://user@localhost:5432/postgres npm run test:postgres
 ```
 
 They cover the wall between organisations, signing and approval (in the app and in the database), the source of every line and blank, and the wording rules.
+
+## Where it is going
+
+[ROADMAP.md](ROADMAP.md) is the twelve month plan, [TASKS.md](TASKS.md) the 200 tasks behind it, [docs/STATE-OF-THE-ART.md](docs/STATE-OF-THE-ART.md) the sourced research and gap list, and [STATUS.md](STATUS.md) what is done and proven today.
 
 ## Licence
 

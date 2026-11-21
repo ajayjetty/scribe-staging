@@ -34,6 +34,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 - Note drafting in four formats with the source of every line, clinician edit and signature, corrections as new versions.
 - Paperwork from the signed note: referral letter, prior-authorization letter, patient visit summary, suggested billing codes. One made-up example of each in `docs/examples/`, produced by the real flow and pinned by tests.
 - Recording upload with a pluggable transcriber (stand-in, or any server with the OpenAI audio API). Recordings are dropped once transcribed unless the server is set to keep them. Tasks 1 to 5.
+- Use-case walk-throughs (`docs/use-cases/`), pages for startups and for enterprises, and a draft launch post (`docs/launch-post-draft.md`, not published). Tasks 8 to 11.
 - A stand-in model so everything runs with no key. Providers for Anthropic and for any OpenAI-compatible server.
 - `README.md`, `MANUAL_TEST.md`, `KNOWN_ISSUES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.
 
@@ -57,7 +58,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## In progress
 
-- Task 8 of `TASKS.md`: use-case walk-throughs in `docs/use-cases/`.
+- Task 12 of `TASKS.md`: password change for a signed-in person.
 
 ## Next task
 
