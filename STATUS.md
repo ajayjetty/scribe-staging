@@ -45,7 +45,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 | The same suite passes on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; it found and fixed two bugs in that path | 2026-11-20 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
-| Draft, edit, sign, fill, approve, download, correct | By hand in a browser and over HTTP on demo data | 2026-11-20 |
+| `MANUAL_TEST.md` walked at desktop width, layout checked at phone width | `docs/manual-test-runs/2026-11-21.md` | 2026-11-21 |
 
 ## Not proven
 
@@ -53,11 +53,11 @@ Tests need no key, no network and no database server. To run them on a real Post
 - No draft has been made with a live model key. No key is on file for this project.
 - No real transcription server has been run; the provider is tested against a fake server.
 - No clinician has reviewed any output.
-- `MANUAL_TEST.md` has not been walked at phone width.
+- `MANUAL_TEST.md` steps C6 (open the file in Word), F3 and J (real model) have not been run. At phone width the layout was checked page by page; the flows were not all clicked through again.
 
 ## In progress
 
-- Task 6 of `TASKS.md`: walk `MANUAL_TEST.md` in a browser at desktop width.
+- Task 8 of `TASKS.md`: use-case walk-throughs in `docs/use-cases/`.
 
 ## Next task
 

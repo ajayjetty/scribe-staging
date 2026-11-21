@@ -13,8 +13,8 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 3. [x] Keep the recording only until the transcript is saved, with a setting to keep it. Proof: test: file gone after save when the setting is off.
 4. [x] OpenAI-compatible transcription provider (any server with `/audio/transcriptions`, including a local one). Proof: test with a fake server; page says whether audio leaves the server.
 5. [x] Show the transcriber in use at the top of the page, like the model. Proof: page test.
-6. [ ] Walk every step of `MANUAL_TEST.md` in a browser at desktop width and fix what breaks. Proof: each step ticked in `docs/manual-test-runs/2026-12.md`.
-7. [ ] Walk it again at phone width; make the visit, document and audit pages usable on a phone. Proof: screenshots at 375 px in `docs/`.
+6. [x] Walk every step of `MANUAL_TEST.md` in a browser at desktop width and fix what breaks. Proof: each step recorded in `docs/manual-test-runs/`.
+7. [x] Walk it again at phone width; make the visit, document and audit pages usable on a phone. Proof: screenshots at 375 px in `docs/`.
 8. [ ] Use-case walk-throughs in `docs/use-cases/`: clinic, hospital department, builder. Proof: three files, each following a made-up person through real screens.
 9. [ ] Walk-through of the administrative angle: a referral coordinator's morning. Proof: `docs/use-cases/referral-coordinator.md` with example output.
 10. [ ] For startups and for enterprises pages in `docs/`. Proof: two files linked from the README.

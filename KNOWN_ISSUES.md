@@ -36,4 +36,5 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 - **The app's own database login can do anything.** The wall binds the role the app switches to for each request. The login is used for sign-in lookup, migrations and seeding. Keep `DATABASE_URL` secret.
 - **The no-Docker mode runs one database transaction at a time.** It is for demos and tests, not for a busy server.
 - **Removing a person** stops their sign-in at once, but their name stays on what they signed and in the audit trail.
+- **Record numbers in addresses count up across all organisations.** The wall stops anyone opening another organisation's record, but the gaps in the numbers hint at how many records others have made.
 - **Demo mode** shows the demo sign-ins and their shared password on the sign-in page. Never put real data in a server started with `DEMO_MODE=1`.
