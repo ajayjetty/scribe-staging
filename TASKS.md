@@ -33,8 +33,8 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 
 21. [ ] Run the Anthropic provider with a key the owner puts on file for this project. Proof: a recorded run in `docs/model-runs/`, with no patient data.
 22. [ ] Run the OpenAI-compatible provider against a local model server. Proof: a recorded run naming the model and its untraced rate on the eval set.
-23. [ ] Evaluation set: 40 made-up visits across 8 visit kinds with expected facts. Proof: `eval/visits/` and a loader test.
-24. [ ] Evaluation runner: untraced rate, missed facts, invented facts, per model. Proof: `npm run eval` prints a table; stand-in baseline committed.
+23. [x] Evaluation set: 40 made-up visits across 8 visit kinds with expected facts. Proof: `eval/visits/` and a loader test.
+24. [x] Evaluation runner: untraced rate, missed facts, invented facts, per model. Proof: `npm run eval` prints a table; stand-in baseline committed.
 25. [x] Refusal and cut-off handling with a retry and a plain message. Proof: tests with a fake provider for each stop reason.
 26. [ ] Long transcripts: split by turns, draft in parts, merge with sources intact. Proof: test on a 20,000 word made-up transcript.
 27. [x] Model call log per organisation: when, which model, sizes, never the content. Proof: table, admin page, test that no transcript text is stored in it.

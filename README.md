@@ -151,6 +151,14 @@ TEST_DATABASE_URL=postgres://user@localhost:5432/postgres npm run test:postgres
 
 They cover the wall between organisations, signing and approval (in the app and in the database), the source of every line and blank, and the wording rules.
 
+## Measuring a model
+
+```bash
+npm run eval
+```
+
+Drafts 40 made-up visits with the model in `.env` and prints how many lines could not be found in the transcript, how many stated facts were missed, and how many were made up. The stand-in's result is in [eval/results](eval/results/). No real model has been measured yet.
+
 ## Where it is going
 
 [ROADMAP.md](ROADMAP.md) is the twelve month plan, [TASKS.md](TASKS.md) the 200 tasks behind it, [docs/STATE-OF-THE-ART.md](docs/STATE-OF-THE-ART.md) the sourced research and gap list, and [STATUS.md](STATUS.md) what is done and proven today.
