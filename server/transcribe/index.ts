@@ -21,7 +21,7 @@ export interface Transcriber {
   transcribe(audio: Buffer, fileName: string, mimeType?: string, hints?: string): Promise<Heard>;
 }
 /** What a transcriber hands back: the words, and when it can, the time each stretch was said. */
-export type Heard = { text: string; segments?: Array<{ seconds: number; text: string }> };
+type Heard = { text: string; segments?: Array<{ seconds: number; text: string }> };
 
 export class CannotTranscribe extends Error {
   status = 400;

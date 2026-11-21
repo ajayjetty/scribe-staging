@@ -15,7 +15,7 @@ import { addressOf, countLoginTry, EMAIL_MAX, loginGate, noteLoginSuccess } from
 import { inOrg } from "./wall";
 import type { User } from "./notes";
 
-export const COOKIE = "scribe_session";
+const COOKIE = "scribe_session";
 const SESSION_HOURS = 12;
 export const MIN_PASSWORD = 10;
 
@@ -93,7 +93,7 @@ export async function signIn(
 }
 
 /** Set the session cookie for a person. A new form token is made each time. */
-export async function startSession(req: Request, res: Response, who: { uid: number; org: number; epoch: number }): Promise<void> {
+async function startSession(req: Request, res: Response, who: { uid: number; org: number; epoch: number }): Promise<void> {
   const session: Session = { ...who, csrf: randomBytes(18).toString("base64url") };
   const token = await new SignJWT(session)
     .setProtectedHeader({ alg: "HS256" })

@@ -4,7 +4,7 @@
  */
 import PizZip from "pizzip";
 const DOC_PART = "word/document.xml";
-export function xmlForms(token: string): string[] {
+function xmlForms(token: string): string[] {
   const three = token.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return Array.from(new Set([escapeXml(token), three, token]));
 }
@@ -156,7 +156,7 @@ function readParagraph(para: string): {
   }
   return { text, parts };
 }
-export function putInRange(para: string, start: number, end: number, value: string): string {
+function putInRange(para: string, start: number, end: number, value: string): string {
   const { parts } = readParagraph(para);
   const reach = parts
     .map((p) => {
@@ -201,7 +201,7 @@ function joinSplitBlanks(para: string, tokens: string[]): string {
   }
   return out;
 }
-export function mergeRuns(xml: string, tokens?: string[]): string {
+function mergeRuns(xml: string, tokens?: string[]): string {
   return xml.replace(PARAGRAPH, (para) => {
     if (tokens) {
       const wanted = [...tokens, "[[", "]]"];
@@ -214,237 +214,10 @@ export function mergeRuns(xml: string, tokens?: string[]): string {
     return joinParagraph(para, true);
   });
 }
-export type Placeholder = {
-  token: string;
-  label: string;
-  count: number;
-  trailingWord: string;
-  leadingWord?: string;
-  leadingMark?: string;
-  trailingWords?: string;
-  rowLabel: string;
-};
-export function blankTokensOf(text: string, keys: string[]): Map<string, string> {
-  const out = new Map<string, string>();
-  const named = new Set(keys.map((k) => String(k ?? "").trim()));
-  const wholeLines = new Set((text ?? "").split("\n").map((l) => l.trim().replace(/:$/, "")));
-  for (const raw of keys) {
-    const k = String(raw ?? "").trim();
-    if (!k) continue;
-    const marked = wholeLines.has(k)
-      ? undefined
-      : [`(${k})`, `*${k}*`, `#${k}`, `$${k}`].find((t) => !named.has(t) && (text ?? "").includes(t));
-    const asGiven = marked ?? k;
-    const inBrackets = bracketedBlank(asGiven);
-    out.set(raw, (text ?? "").includes(inBrackets) ? inBrackets : asGiven);
-  }
-  return out;
-}
-export function bracketedBlank(token: string): string {
-  const t = String(token ?? "").trim();
-  const groups = t.match(/\([^()]*\)/g);
-  return groups && groups.length === 1 && groups[0] !== t ? groups[0] : t;
-}
-const NOT_A_SIGN = new RegExp("[\\p{L}\\p{N}(\\[{\"'“‘:]", "u");
-export function aroundBlank(
-  before: string,
-  after: string,
-): {
-  leadingMark?: string;
-  trailingWords?: string;
-} {
-  const run = before.match(/(\S+)$/)?.[1] ?? "";
-  const mark = run && !NOT_A_SIGN.test(run) ? run : "";
-  const phrase = after
-    .split(/[.;:()\[\]]/)[0]
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 8)
-    .join(" ");
-  return { ...(mark ? { leadingMark: mark } : {}), ...(phrase ? { trailingWords: phrase } : {}) };
-}
-const PRINTED_BLANK =
-  /<<[^<>\n]{1,60}>>|<[^<>\s][^<>\n]{0,59}>|\{\{[^{}\n]{1,60}\}\}|\{[^{}\n]{1,60}\}|\[[ _\u00a0]+\]|\([ _\u00a0]{3,}\)|_{3,}/g;
-export const EMPTY_CELL_LINE = "____________";
-export function formBytes(buffer: Buffer): Buffer {
-  const zip = new PizZip(buffer);
-  const part = zip.file(DOC_PART);
-  if (!part) return buffer;
-  const xml = part.asText();
-  const cellText = (cell: string) =>
-    Array.from(cell.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g) as Iterable<RegExpMatchArray>)
-      .map((m) => m[1])
-      .join("")
-      .trim();
-  let changed = false;
-  const out = xml.replace(/<w:tr\b[\s\S]*?<\/w:tr>/g, (row) => {
-    let seenText = false;
-    return row.replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, (cell) => {
-      if (cellText(cell)) {
-        seenText = true;
-        return cell;
-      }
-      if (!seenText || cell.includes("<w:tbl")) return cell;
-      changed = true;
-      const run = `<w:r><w:t xml:space="preserve">${EMPTY_CELL_LINE}</w:t></w:r>`;
-      if (/<w:p\b[^>]*\/>/.test(cell) && !/<w:p\b[^>]*[^/]>/.test(cell)) return cell.replace(/<w:p\b([^>]*)\/>/, `<w:p$1>${run}</w:p>`);
-      return cell.replace(/<\/w:p>/, `${run}</w:p>`);
-    });
-  });
-  if (!changed) return buffer;
-  zip.file(DOC_PART, out);
-  return zip.generate({ type: "nodebuffer" }) as Buffer;
-}
-export function placesInText(text: string, token: string): number[] {
-  return placesIn(text ?? "", token);
-}
-export function printedBlanks(text: string): Array<{
-  token: string;
-  part: string;
-  rowLabel: string;
-}> {
-  const lines = (text ?? "").split("\n");
-  const once = (t: string) => placesInText(text, t).length === 1;
-  const hasWords = (t: string) => NOT_A_SIGN.test(t.replace(PRINTED_BLANK, ""));
-  const out: Array<{
-    token: string;
-    part: string;
-    rowLabel: string;
-  }> = [];
-  lines.forEach((line, n) => {
-    const runs = Array.from(line.matchAll(PRINTED_BLANK) as Iterable<RegExpMatchArray>).map((m) => ({ at: m.index!, run: m[0] }));
-    const above =
-      lines
-        .slice(0, n)
-        .reverse()
-        .find((l) => l.trim()) ?? "";
-    runs.forEach((r, k) => {
-      const from = k ? runs[k - 1].at + runs[k - 1].run.length : 0;
-      const to = k + 1 < runs.length ? runs[k + 1].at : line.length;
-      const before = line.slice(from, r.at),
-        after = line.slice(r.at + r.run.length, to);
-      const candidates = [
-        ...(before.trim() ? [`${before.trimStart()}${r.run}`] : []),
-        ...(after.trim() ? [`${r.run}${after.trimEnd()}`] : []),
-        ...(above ? [`${above}\n${line.slice(0, r.at + r.run.length)}`] : []),
-      ];
-      const token = candidates.find((c) => once(c) && !out.some((o) => o.token === c)) ?? candidates[0] ?? r.run;
-      const onLine = line
-        .slice(0, r.at)
-        .trim()
-        .replace(/[:\-\u2013\u2014\s]+$/, "")
-        .trim();
-      const caption =
-        after
-          .trim()
-          .match(/^\(([^()]+)\)/)?.[1]
-          ?.trim() ?? "";
-      out.push({ token, part: r.run, rowLabel: (hasWords(onLine) ? onLine : caption || above.trim()).slice(-80) });
-    });
-  });
-  return out;
-}
-export function blanksIn(text: string, tokens: string[], parts?: Record<string, string | undefined>): Placeholder[] {
-  const lines = (text ?? "").split("\n");
-  const out: Placeholder[] = [];
-  for (const token of Array.from(new Set(tokens.map((t) => String(t ?? "").trim()).filter(Boolean)))) {
-    let count = 0;
-    let first: {
-      line: string;
-      at: number;
-    } | null = null;
-    const lead = token.includes("\n") ? token.slice(0, token.lastIndexOf("\n") + 1) : "";
-    if (lead) {
-      const at = placesInText(text, token);
-      count = at.length;
-      if (at.length) {
-        const start = at[0] + lead.length;
-        const lineStart = (text ?? "").lastIndexOf("\n", start - 1) + 1;
-        const lineEnd = (text ?? "").indexOf("\n", start);
-        first = { line: (text ?? "").slice(lineStart, lineEnd < 0 ? undefined : lineEnd), at: start - lineStart };
-      }
-    } else {
-      for (const line of lines) {
-        for (let i = line.indexOf(token); i >= 0; i = line.indexOf(token, i + token.length)) {
-          count++;
-          first ??= { line, at: i };
-        }
-      }
-    }
-    if (!first) continue;
-    const part = parts?.[token];
-    const partAt = part ? token.slice(lead.length).indexOf(part) : -1;
-    const blank = part && partAt >= 0 ? part : token.slice(lead.length);
-    const at = first.at + Math.max(0, partAt);
-    const before = first.line
-      .slice(0, at)
-      .trim()
-      .replace(/[:\-\u2013\u2014\s]+$/, "")
-      .trim();
-    const after = first.line.slice(at + blank.length).trim();
-    out.push({
-      token,
-      label: blank.replace(/^[(*#$]+|[)*:]+$/g, "").trim() || "blank",
-      count,
-      rowLabel: before.slice(-80),
-      trailingWord: after.match(/^([A-Za-z]+)/)?.[1] ?? "",
-      leadingWord: before.match(/([A-Za-z]+)$/)?.[1] ?? "",
-      ...aroundBlank(first.line.slice(0, at), after),
-    });
-  }
-  return out;
-}
 const BARE_WORD = /^[A-Za-z][A-Za-z ]*:?$/;
-export const isBareWord = (token: string): boolean => BARE_WORD.test(token);
 const aloneOnLine = (token: string): RegExp =>
   new RegExp(`^${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${token.endsWith(":") ? "" : ":?"}$`);
-export function standsAlone(text: string, token: string): boolean {
-  const want = aloneOnLine(token);
-  return (text ?? "").split("\n").some((l) => want.test(l.trim()));
-}
-export function standingMarks(
-  pageText: string,
-  marks: string[],
-  within: string[],
-): Array<{
-  mark: string;
-  line: string;
-}> {
-  const out: Array<{
-    mark: string;
-    line: string;
-  }> = [];
-  const page = pageText ?? "";
-  const held = new Array<boolean>(page.length).fill(false);
-  for (const w of within) for (let at = w ? page.indexOf(w) : -1; at >= 0; at = page.indexOf(w, at + 1)) held.fill(true, at, at + w.length);
-  let from = 0;
-  for (const raw of page.split("\n")) {
-    const line = raw
-      .split("")
-      .map((ch, i) => (held[from + i] ? "\u0000" : ch))
-      .join("");
-    for (const mark of marks) for (const at of placesIn(line, mark)) out.push({ mark, line: lineAround(raw, at, mark.length) });
-    from += raw.length + 1;
-  }
-  return out;
-}
-export function aroundMark(line: string, mark: string): string {
-  const text = String(line ?? "")
-    .replace(/\s+/g, " ")
-    .trim();
-  const at = mark ? text.indexOf(mark) : -1;
-  if (at < 0) return text;
-  const before = text.slice(0, at).trim().split(" ").filter(Boolean);
-  const after = text
-    .slice(at + mark.length)
-    .trim()
-    .split(" ")
-    .filter(Boolean);
-  const kept = [...before.slice(-3), mark, ...after.slice(0, 3)].join(" ");
-  return `${before.length > 3 ? "… " : ""}${kept}${after.length > 3 ? " …" : ""}`;
-}
-export function fillWholeParagraphs(xml: string, token: string, value: string): string {
+function fillWholeParagraphs(xml: string, token: string, value: string): string {
   const want = aloneOnLine(token);
   return xml.replace(PARAGRAPH, (para) => {
     const text = xmlToText(para).trim();
@@ -460,19 +233,6 @@ export function fillWholeParagraphs(xml: string, token: string, value: string): 
       `<w:r>${rPr}${endsOnTab ? "" : "<w:tab/>"}<w:t xml:space="preserve">${escapeXml(value)}</w:t></w:r></w:p>`,
     );
   });
-}
-export function withTopLine(buffer: Buffer, text: string): Buffer {
-  const t = String(text ?? "").trim();
-  if (!t) return buffer;
-  const zip = new PizZip(buffer);
-  const xml = zip.file(DOC_PART)?.asText();
-  if (!xml) return buffer;
-  const at = xml.search(/<w:body[^>]*>/);
-  if (at < 0) return buffer;
-  const open = xml.slice(at).match(/<w:body[^>]*>/)![0];
-  const line = `<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${escapeXml(t)}</w:t></w:r></w:p>`;
-  zip.file(DOC_PART, xml.slice(0, at + open.length) + line + xml.slice(at + open.length));
-  return zip.generate({ type: "nodebuffer", compression: "DEFLATE" }) as Buffer;
 }
 export type WordTextMode = "form" | "stored";
 export function wordText(buffer: Buffer, mode: WordTextMode): string {
@@ -491,7 +251,7 @@ export function textOf(buffer: Buffer): string {
   return wordText(buffer, "form");
 }
 const LETTERHEAD_PART = /^word\/(header|footer)\d*\.xml$/;
-export function writtenAsBlank(token: string): boolean {
+function writtenAsBlank(token: string): boolean {
   const t = String(token ?? "").trim();
   if (t.length < 2) return false;
   return (
@@ -502,7 +262,7 @@ export function writtenAsBlank(token: string): boolean {
   );
 }
 const WRITTEN_AS_BLANK = /\([^()\n]*\)|\*[^*\n]+\*|[#$][A-Za-z][A-Za-z0-9]*/g;
-export function marksInLine(line: string, outside = ""): string[] {
+function marksInLine(line: string, outside = ""): string[] {
   const bare = outside
     ? String(line ?? "")
         .split(outside)
@@ -510,35 +270,7 @@ export function marksInLine(line: string, outside = ""): string[] {
     : String(line ?? "");
   return Array.from(new Set(bare.match(WRITTEN_AS_BLANK) ?? []));
 }
-export function formTextOf(buffer: Buffer): string {
-  const body = textOf(buffer);
-  const marked = letterheadText(buffer)
-    .split("\n")
-    .flatMap((line) => line.match(WRITTEN_AS_BLANK) ?? []);
-  return marked.length ? `${body}\n${marked.join("\n")}` : body;
-}
-export function letterheadText(buffer: Buffer): string {
-  const zip = new PizZip(buffer);
-  return zip
-    .file(LETTERHEAD_PART)
-    .map((f) => xmlToText(f.asText()))
-    .join("\n")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join("\n");
-}
-export function letterheadHasPicture(buffer: Buffer): boolean {
-  return new PizZip(buffer).file(LETTERHEAD_PART).some((f) => /<w:drawing[\s>]|<w:pict[\s>]/.test(f.asText()));
-}
-export function letterheadPartOf(buffer: Buffer, text: string): "header" | "footer" | null {
-  const zip = new PizZip(buffer);
-  for (const f of zip.file(LETTERHEAD_PART)) {
-    if (xmlToText(f.asText()).indexOf(text) >= 0) return f.name.indexOf("footer") >= 0 ? "footer" : "header";
-  }
-  return null;
-}
-export function xmlToText(xml: string): string {
+function xmlToText(xml: string): string {
   return xml
     .replace(/<w:tabs>[\s\S]*?<\/w:tabs>/g, "")
     .replace(/<w:p\b[^>]*\/>/g, "\n")
@@ -565,7 +297,7 @@ export type BlankNaming = {
   everyPlace?: boolean;
   ofRecord?: boolean;
 };
-export type NotTaken = {
+type NotTaken = {
   token: string;
   why: "inside" | "places" | "part" | "absent";
   lines: string[];
@@ -587,64 +319,7 @@ function lineAround(text: string, at: number, length: number): string {
     .replace(/\s+/g, " ")
     .trim();
 }
-export function placesToName(
-  buffer: Buffer,
-  named: ReadonlyArray<{
-    token: string;
-    field?: string | null;
-    everyPlace?: boolean;
-  }>,
-  optional: string,
-  written: readonly string[] = [],
-): Array<{
-  mark: string;
-  line: string;
-  where?: "letterhead";
-}> {
-  const tokens = [...named.map((p) => p.token), ...written].filter(Boolean).sort((a, b) => b.length - a.length);
-  const masked = (line: string) => tokens.reduce((t, w) => t.split(w).join("\u0000".repeat(w.length)), line);
-  const out: Array<{
-    mark: string;
-    line: string;
-    where?: "letterhead";
-  }> = [];
-  const letterhead = letterheadText(buffer).split("\n");
-  for (const raw of textOf(buffer).split("\n")) {
-    const line = masked(raw).trim();
-    if (!line) continue;
-    if (BARE_WORD.test(line) && line.endsWith(":") && line.split(" ").length <= 3) {
-      out.push({ mark: line, line });
-      continue;
-    }
-    if (BARE_WORD.test(line) && !line.includes(" ") && letterhead.some((l) => wholeWordAt(l, line).length)) {
-      if (!out.some((o) => o.mark === line)) out.push({ mark: line, line });
-      continue;
-    }
-    const dashes = line.split(/[\s\u0000]+/).filter((w) => /^[-\u2013\u2014]+$/.test(w));
-    const single = dashes.filter((d) => d.length === 1 && d !== "\u2014");
-    const marks = [...dashes.filter((d) => d.length >= 2), ...(single.length >= 2 ? single : [])];
-    if (marks.length) out.push({ mark: marks[0], line: lineAround(raw, Math.max(0, raw.indexOf(marks[0])), marks[0].length) });
-  }
-  for (const p of named) {
-    if (
-      !p.field ||
-      p.field === optional ||
-      p.everyPlace !== undefined ||
-      (p.field.startsWith("$") &&
-        !(
-          p as {
-            part?: string;
-          }
-        ).part) ||
-      writtenAsBlank(p.token)
-    )
-      continue;
-    const at = letterhead.find((l) => wholeWordAt(l, p.token).length);
-    if (at) out.push({ mark: p.token, line: at.replace(/\s+/g, " ").trim(), where: "letterhead" });
-  }
-  return out;
-}
-export function wholeWordAt(text: string, token: string): number[] {
+function wholeWordAt(text: string, token: string): number[] {
   const wordChar = (c: string | undefined) => !!c && /[A-Za-z0-9]/.test(c);
   return placesIn(text, token).filter((at) => !wordChar(text[at - 1]) && !wordChar(text[at + token.length]));
 }
@@ -841,7 +516,7 @@ export function fillDocx(
     ...(naming ? { notTaken } : {}),
   };
 }
-export function addLineAfter(xml: string, token: string, label: string, text: string): string {
+function addLineAfter(xml: string, token: string, label: string, text: string): string {
   const paras = Array.from(xml.matchAll(PARAGRAPH)).filter((m) => textsOf(m[0]).some((t) => t.includes(token)));
   const hit = paras[paras.length - 1];
   if (!hit || hit.index == null) return xml;
@@ -856,21 +531,13 @@ export function addLineAfter(xml: string, token: string, label: string, text: st
 }
 const CLAUSE_OPEN = /\[\[clause:([a-z0-9_-]+)\]\]/i;
 const CLAUSE_CLOSE = /\[\[\/clause\]\]/i;
-export function findClauseBlocks(buffer: Buffer): string[] {
-  const text = textOf(buffer);
-  const out: string[] = [];
-  const re = new RegExp(CLAUSE_OPEN.source, "gi");
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) if (!out.includes(m[1])) out.push(m[1]);
-  return out;
-}
 function replaceParagraphText(para: string, text: string): string {
   const pPr = para.match(/<w:pPr\b[\s\S]*?<\/w:pPr>/)?.[0] ?? "";
   const rPr = para.match(/<w:rPr\b[\s\S]*?<\/w:rPr>/)?.[0] ?? "";
   const open = para.match(/^<w:p\b[^>]*>/)?.[0] ?? "<w:p>";
   return `${open}${pPr}<w:r>${rPr}<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p>`;
 }
-export function applyClauseBlocks(
+function applyClauseBlocks(
   xml: string,
   include: string[],
 ): {

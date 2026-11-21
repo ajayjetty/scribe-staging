@@ -25,7 +25,7 @@
     "reviewed": "2026-11-21"
   },
   "server/engine/docx.ts": {
-    "count": 173,
+    "count": 107,
     "formatOnly": "The structure of a Word file's markup and the marks a template writes a blank with (brackets, underscores, runs, paragraphs, entities). Copied from the OpenJetty engine, where each pattern is commented as parse-only. It never reads what a document says.",
     "reviewed": "2026-11-21"
   },
@@ -35,7 +35,7 @@
     "reviewed": "2026-11-21"
   },
   "server/engine/redline.ts": {
-    "count": 19,
+    "count": 18,
     "formatOnly": "The markup of tracked changes in a Word file. Copied from the OpenJetty engine. Structure only.",
     "reviewed": "2026-11-21"
   },

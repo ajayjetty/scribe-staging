@@ -1,7 +1,7 @@
 /** The pages. Each takes plain data and returns HTML; nothing here touches the database. */
 import type { Row } from "../db";
 import { APPROVALS } from "../approvals";
-import { formatOf, FORMATS, KINDS, NOTE_FORMATS, PARTS, SEXES, VISIT_TYPES, type Field } from "../kinds";
+import { formatOf, FORMATS, KINDS, NOTE_FORMATS, PARTS, VISIT_TYPES, type Field } from "../kinds";
 import { FACT_KINDS, NOT_INTACT, type Change, type FactKind, type FullNote, type User } from "../notes";
 import { unusedClinicianSentences } from "../provenance";
 import { speakersOf } from "../speakers";
@@ -512,5 +512,3 @@ export function auditPage(events: Row[]): Html {
   <div class="card"><table class="stack"><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th>Detail</th><th>Before and after</th><th>From</th></tr>
   ${events.map((e) => `<tr><td>${esc(when(e.at))}</td><td>${esc(e.user_name ?? "")}</td><td>${esc(words(e.action))}</td><td>${e.subject_kind ? `${esc(e.subject_kind)} ${e.subject_id}` : ""}</td><td>${esc(e.detail)}</td><td>${change(e)}</td><td class="muted">${esc(e.address)}${e.request_id ? `<div title="The request that asked for this">${esc(String(e.request_id).slice(0, 8))}</div>` : ""}</td></tr>`).join("")}</table></div>`;
 }
-
-export const SEX_OPTIONS = SEXES;

@@ -11,7 +11,7 @@ export type TrackedChange = {
   on: string | null;
   context: string;
 };
-export const CHANGES_HEADING = "# Tracked changes in this file";
+const CHANGES_HEADING = "# Tracked changes in this file";
 const decode = (s: string) =>
   s
     .replace(/&lt;/g, "<")
@@ -30,7 +30,7 @@ const textOf = (xml: string): string => {
     out += m[2] !== undefined ? decode(m[2]) : " ";
   return out;
 };
-export function changesInXml(xml: string): TrackedChange[] {
+function changesInXml(xml: string): TrackedChange[] {
   const out: TrackedChange[] = [];
   xml = xml.replace(/<w:(ins|del|moveFrom|moveTo)\b[^>]*\/>/g, "");
   for (const p of Array.from(xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g))) {
@@ -98,7 +98,7 @@ const day = (iso: string | null) =>
   iso
     ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })
     : null;
-export function changeLine(c: TrackedChange): string {
+function changeLine(c: TrackedChange): string {
   const what =
     c.struck && c.added ? `replaced ${q(c.struck)} with ${q(c.added)}` : c.added ? `added ${q(c.added)}` : `struck ${q(c.struck)}`;
   const who = `${c.author ? `by ${c.author.replace(/[()]/g, "")}` : "no name recorded"}${c.on ? ` on ${day(c.on)}` : ""}`;
@@ -110,24 +110,4 @@ export function changesSection(changes: TrackedChange[]): string {
     `${CHANGES_HEADING} (${changes.length}): what was struck and what was added, with who and when, as the file records them.`,
     ...changes.map(changeLine),
   ].join("\n");
-}
-const LINE =
-  /^- (\d+)\. (?:replaced "([^"]*)" with "([^"]*)"|added "([^"]*)"|struck "([^"]*)") \((?:by ([^()]*?)|no name recorded)(?: on ([A-Z][a-z]+ \d{1,2}, \d{4}))?\), in: "([^"]*)"$/;
-export function changesFromText(text: string): TrackedChange[] {
-  const at = text.lastIndexOf(CHANGES_HEADING);
-  if (at < 0) return [];
-  const out: TrackedChange[] = [];
-  for (const line of text.slice(at).split("\n").slice(1)) {
-    const m = LINE.exec(line.trim());
-    if (!m) continue;
-    out.push({
-      n: Number(m[1]),
-      struck: m[2] ?? m[5] ?? "",
-      added: m[3] ?? m[4] ?? "",
-      author: m[6] ?? null,
-      on: m[7] ?? null,
-      context: m[8],
-    });
-  }
-  return out;
 }

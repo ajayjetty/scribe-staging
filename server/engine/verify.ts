@@ -15,7 +15,7 @@ export type FilledField = {
   field?: string | null;
 };
 
-export type CheckRow = {
+type CheckRow = {
   token: string;
   label: string;
   value: string | null;
@@ -54,7 +54,7 @@ export function checkFilled(fields: FilledField[]): Check {
   return { rows, problems, headline: headlineFor(rows), readyToApprove: problems === 0 && rows.length > 0 };
 }
 
-export const READ_BEFORE_IT_GOES = "A blank written another way would not have been found, so read the document before you approve it.";
+const READ_BEFORE_IT_GOES = "A blank written another way would not have been found, so read the document before you approve it.";
 
 function headlineFor(rows: CheckRow[]): string {
   const untraced = rows.filter((r) => r.state === "untraced").length;

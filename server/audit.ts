@@ -5,7 +5,7 @@
  */
 import type { Q } from "./db";
 
-export const AUDIT_ACTIONS = [
+const AUDIT_ACTIONS = [
   "sign_in",
   "sign_out",
   "view_patient",

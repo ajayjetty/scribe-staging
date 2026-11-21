@@ -25,7 +25,8 @@
     "check:licences": "node scripts/third-party.mjs",
     "check:names": "node scripts/check-names.mjs",
     "check:paths": "node scripts/check-paths.mjs",
-    "verify": "prettier --check . && tsc --noEmit && node scripts/check-no-word-decisions.mjs && node scripts/check-catches.mjs && node scripts/check-one-write-path.mjs && node scripts/check-one-model-path.mjs && node scripts/check-replaced.mjs && node scripts/check-settings.mjs && node scripts/third-party.mjs && node scripts/check-paths.mjs && vitest run",
+    "check:unused": "knip --no-progress",
+    "verify": "prettier --check . && tsc --noEmit && node scripts/check-no-word-decisions.mjs && node scripts/check-catches.mjs && node scripts/check-one-write-path.mjs && node scripts/check-one-model-path.mjs && node scripts/check-replaced.mjs && node scripts/check-settings.mjs && node scripts/third-party.mjs && node scripts/check-paths.mjs && knip --no-progress && vitest run",
     "create-admin": "tsx scripts/create-admin.ts",
     "eval": "tsx scripts/eval.ts",
     "calls": "tsx scripts/calls.ts",
@@ -52,6 +53,7 @@
     "@types/express": "4.17.21",
     "@types/multer": "^2.0.0",
     "@types/node": "^24.7.0",
+    "knip": "6.47.0",
     "prettier": "^3.10.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"

@@ -18,7 +18,7 @@
  */
 import type { Db, Q } from "./db";
 
-export const WALL_ROLE = "scribe_app";
+const WALL_ROLE = "scribe_app";
 
 export function usableOrgId(id: unknown): id is number {
   return typeof id === "number" && Number.isInteger(id) && id > 0;

@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 
-export type FieldType =
+type FieldType =
   | { type: "text"; max: number }
   | { type: "integer" }
   | { type: "number" }
@@ -33,7 +33,7 @@ const choice = <V extends readonly [string, ...string[]]>(column: string, label:
   ...(required ? { required } : {}),
 });
 
-export const SEXES = ["female", "male", "other", "not_stated"] as const;
+const SEXES = ["female", "male", "other", "not_stated"] as const;
 export const VISIT_TYPES = ["office", "telehealth", "follow_up", "annual", "urgent", "other"] as const;
 export const NOTE_FORMATS = [
   "soap",
@@ -59,7 +59,7 @@ export const VITAL_KINDS = [
 ] as const;
 export const VITAL_UNITS = ["mmHg", "bpm", "F", "C", "breaths_per_min", "percent", "lb", "kg", "in", "cm"] as const;
 export const PLAN_KINDS = ["referral", "prior_authorization", "follow_up", "test", "medication_change", "instruction", "other"] as const;
-export const SOURCES = ["transcript", "record", "clinician", "untraced"] as const;
+const SOURCES = ["transcript", "record", "clinician", "untraced"] as const;
 export type Source = (typeof SOURCES)[number];
 
 export const KINDS = {

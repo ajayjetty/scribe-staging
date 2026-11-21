@@ -223,7 +223,7 @@ const STANDARD: Record<string, string> = {
   "[Patient Phone]": "patient.phone",
 };
 /** The field a blank is mapped to when its words are one of the standard blank names; the admin confirms or changes the map. */
-export const standardMap = (tokens: string[]): Record<string, string> =>
+const standardMap = (tokens: string[]): Record<string, string> =>
   Object.fromEntries(tokens.filter((t) => STANDARD[t]).map((t) => [t, STANDARD[t]]));
 
 const plainName = (t: string): string => t.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -244,7 +244,7 @@ const sign: Para[] = [
 ];
 const h = (text: string): Para => ({ text, bold: true, spaceAfter: 60 });
 
-export const DEFAULT_TEMPLATES: Array<{ name: string; kind: TemplateKind; paras: Para[] }> = [
+const DEFAULT_TEMPLATES: Array<{ name: string; kind: TemplateKind; paras: Para[] }> = [
   {
     name: "Referral letter",
     kind: "referral_letter",
@@ -466,7 +466,7 @@ export async function addTemplate(
  * The one insert into `form_templates`. An admin's upload goes through `addTemplate`, which checks the file
  * first; setting up a new organisation with the default templates calls this directly.
  */
-export async function insertTemplate(
+async function insertTemplate(
   q: Q,
   t: {
     orgId: number;
@@ -713,7 +713,7 @@ export async function exportDocument(q: Q, user: User, id: number): Promise<{ fi
   };
 }
 
-export const defaultTemplateFiles = (): Array<{ name: string; kind: TemplateKind; docx: Buffer }> =>
+const defaultTemplateFiles = (): Array<{ name: string; kind: TemplateKind; docx: Buffer }> =>
   DEFAULT_TEMPLATES.map((t) => ({ name: t.name, kind: t.kind, docx: makeDocx(t.paras) }));
 
 /**

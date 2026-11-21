@@ -164,7 +164,7 @@ ${noteLines.join("\n")}
   };
 }
 
-export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
+const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
 
 export function anthropicModel(apiKey: string, modelName: string): Model {
   const client = new Anthropic({ apiKey });

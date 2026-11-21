@@ -6,7 +6,7 @@ import type { Db, Q } from "../db";
 import { type User } from "../notes";
 import { NotFound } from "../kinds";
 
-export type Handler = (req: Request, res: Response) => Promise<void>;
+type Handler = (req: Request, res: Response) => Promise<void>;
 
 export type Routes = {
   app: express.Express;

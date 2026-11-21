@@ -386,7 +386,7 @@ export function requireIntact(full: FullNote): void {
 }
 
 /** What a signature covers: every line and every typed fact, in order. */
-export function noteFingerprint(full: FullNote): string {
+function noteFingerprint(full: FullNote): string {
   return fingerprint({
     format: full.note.format,
     version: full.note.version,

@@ -13,4 +13,6 @@ These files were copied from the OpenJetty engine (MIT licensed, same owner) at 
 
 Patterns rewritten small from the engine, not copied: `server/wall.ts` (from `server/tenant.ts`), `server/approvals.ts` (from `shared/approvals.ts`, `shared/bands.ts`, `server/heldSteps.ts`), `server/kinds.ts` (from `server/entities/`).
 
+On 2026-11-21 every function in these files that Scribe does not use was removed (`docx.ts`, `redline.ts`, `loginLimit.ts`), so they are now cut-down copies: a fix in the engine has to be carried across by hand, function by function. `npm run check:unused` keeps unused code from coming back.
+
 If you change `docx.ts`, run `npm test`: the template tests fill real Word files.

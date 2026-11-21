@@ -12,7 +12,8 @@ Thank you for helping. A few rules keep this project safe to use in healthcare.
 6. **Wording.** No medical advice, no diagnosis, no claim that this is a medical device, no claim of any compliance or certification, no invented numbers. `tests/wording.test.ts` checks some of this.
 7. **One file writes each table.** `quality/write-paths.json` names it. Routes, seeds and scripts call a function there; they do not write SQL that inserts, updates or deletes. A new table needs an owner on that list. `npm run check:writes` fails otherwise.
 8. **The app calls the model in one way.** Every call goes through `logged` in `server/modelCalls.ts`, which records it. `npm run check:model` fails otherwise.
-9. **A new path removes the old one in the same change.** Add the old path's text to `quality/replaced.json` in that change. `npm run check:replaced` fails if it ever comes back.
+9. **No unused code.** `npm run check:unused` fails on a file, export or dependency that nothing uses.
+10. **A new path removes the old one in the same change.** Add the old path's text to `quality/replaced.json` in that change. `npm run check:replaced` fails if it ever comes back.
 
 ## Working on it
 

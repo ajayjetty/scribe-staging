@@ -2,10 +2,10 @@
  * A limit on wrong passwords: tries are counted per email and address, per address, and per email, in a fifteen minute window.
  * Copied from the OpenJetty engine (MIT). See server/engine/README.md.
  */
-export const LOGIN_WINDOW_MS = 15 * 60000;
+const LOGIN_WINDOW_MS = 15 * 60000;
 export const MAX_PER_PAIR = 10;
-export const MAX_PER_ADDRESS = 30;
-export const MAX_PER_EMAIL = 100;
+const MAX_PER_ADDRESS = 30;
+const MAX_PER_EMAIL = 100;
 export const EMAIL_MAX = 320;
 const MAX_KEYS = 20000;
 const fails = new Map<string, number[]>();
@@ -60,8 +60,4 @@ export function noteLoginSuccess(email: string, address = ""): void {
     if (at.length) fails.set(key, at);
     else fails.delete(key);
   }
-}
-export function maskEmail(email: string): string {
-  const [name, domain] = email.split("@");
-  return (domain ? `${name.slice(0, 2)}***@${domain}` : `${email.slice(0, 2)}***`).slice(0, 80);
 }
