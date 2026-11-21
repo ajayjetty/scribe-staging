@@ -53,7 +53,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 151 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| 153 tests pass on the in-process database | `npm test` | 2026-11-21 |
 | The same 137 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
@@ -63,7 +63,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## Evidence for every ticked task
 
-A task is ticked only when the thing in this column exists. Run all the tests with `npm run verify`; they also run on every push (latest green run: 44941876880 on commit `09a3dc7`).
+A task is ticked only when the thing in this column exists. Run the format check, the type check and all the tests with `npm run verify`; they also run on every push (latest green run: 44941876880 on commit `09a3dc7`).
 
 | Task | Evidence |
 |---|---|
@@ -136,7 +136,7 @@ Quality: `QUALITY-AUDIT.md` lists what a careful reviewer would object to, what 
 
 ## Next task
 
-When `QUALITY.md` appears in the plan repository: redo `QUALITY-AUDIT.md` against it and fix worst first, before new features. Until then: the open findings in `QUALITY-AUDIT.md` that need no outside help (11 split the routes file, 12 typed rows, 13 linter, 17 session secret, 20 sign-in token), then task 58.
+When `QUALITY.md` appears in the plan repository: redo `QUALITY-AUDIT.md` against it and fix worst first, before new features. Until then: the open findings in `QUALITY-AUDIT.md` that need no outside help (12 typed rows and splitting the pages file, 14 files held in memory, 20 a token on the sign-in form), then task 58.
 
 Skipped, with the reason. Come back when the reason is gone:
 

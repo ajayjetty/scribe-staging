@@ -18,6 +18,8 @@ How to read it: findings are ordered worst first. "Fixed" means changed in this 
 | 6 | **Three tests only restated a constant** (the list of approvals, the safety line, the number of formats). | They would pass for wrong behaviour and fail for a harmless rename. | Removed. What they guarded is tested where it is enforced. | `git log` for this commit |
 | 7 | **"Calls nothing outside unless told to" was a claim with no check.** | A CTO would ask how we know. | A test scans the server code: only the model provider and the transcription provider may open a connection. | `tests/quality.test.ts`, last test |
 | 8a | **The session secret was made up and kept in the database, even in real use**, and a misspelled provider name silently became the stand-in. | A secret in the database is one backup away from forged sessions; a silent fallback hides a misconfiguration. | With demo mode off the server refuses to start without a `SESSION_SECRET` of 32 characters or more, and refuses a provider that is misspelled or half set. | `tests/quality.test.ts`, "starting for real use" |
+| 8b | **Every route lived in one 900-line function.** | Hard to read, hard to review a change to one area. | Split into `server/routes/` (account, visits, notes, paperwork, admin) with one shared context; `server/app.ts` keeps only what every request passes through. No behaviour change. | The same 153 tests pass before and after; CI on the commit |
+| 8c | **No formatter, and nothing stopped unused code piling up.** | Inconsistent style and dead imports are the first thing a reviewer sees. | Prettier, checked in CI; unused names are now a compile error (`noUnusedLocals`). | `npm run verify` runs the format check, the type check and the tests |
 | 8 | **A commit was pushed with a test file that did not compile** (`f82cf0f`), because the test output was filtered and the commit command did not depend on the tests passing. | The main branch was red for one commit. | `npm run verify` (types, then tests); commits now depend on it. CI caught it, which is what CI is for. | CI run 44941800177 (red), 44941876880 (green) |
 
 ## Open, worst first
@@ -26,9 +28,7 @@ How to read it: findings are ordered worst first. "Fixed" means changed in this 
 |---|---|---|---|
 | 9 | **No real model, no real transcriber and no clinician has ever touched this.** Every claim about drafting quality rests on a stand-in and on scripted visits. | High | A key or model server for this project; a clinician; then publish the numbers, good or bad. |
 | 10 | **The source check proves presence, not meaning.** A line is accepted if its quoted words are in the transcript, even if the line misreads them. A model could quote "no chest pain" and write "chest pain". | High (and stated in `KNOWN_ISSUES.md`) | An entailment check, or showing source words more prominently than the line. Today the clinician's reading is the only defence. |
-| 11 | **`server/app.ts` is one 600-line function** holding every route, and `server/views/pages.ts` is long template strings. | Medium | Split routes by area (visits, notes, paperwork, admin). No behaviour change; tests already cover the routes. |
-| 12 | **Database rows are untyped** (`Record<string, any>`). A misspelled column is a runtime `undefined`, not a compile error. | Medium | Row types per table, or generated types. |
-| 13 | **No linter or formatter, and about 116 lines over 220 characters.** | Medium | Add one, reformat once in its own commit. |
+| 12 | **Database rows are untyped** (`Record<string, any>`). A misspelled column is a runtime `undefined`, not a compile error. `server/views/pages.ts` is still long HTML template strings. | Medium | Row types per table, or generated types; split the pages file by area as the routes were. |
 | 14 | **Whole files are held in memory.** A 50 MB recording is read into memory, stored as one database value when kept, and a Word template is unzipped in memory with no limit on its unpacked size. | Medium | Stream to disk or object storage; cap unpacked size. |
 | 15 | **Only sign-in is rate limited**, and that limit is per process and resets on restart. | Medium | Limits in the database or at the proxy; a general per-user limit on model calls exists only as the monthly ceiling. |
 | 16 | **The app's own database login is all-powerful.** The wall binds the role used for requests; migrations, seeding, sign-in lookup and the recording purge run above it. | Medium | Separate logins for migration and for run time. |
@@ -47,4 +47,4 @@ How to read it: findings are ordered worst first. "Fixed" means changed in this 
 npm run verify
 ```
 
-Types, then 150-odd tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.
+Format check, types, then 150-odd tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.

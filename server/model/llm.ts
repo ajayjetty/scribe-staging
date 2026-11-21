@@ -8,7 +8,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { defOf, type FormatRef } from "../kinds";
-import { codesSchema, draftSchema, ModelDeclined, ModelUnreadable, plainSchema, type CatalogCode, type Model, type Style } from "./types";
+import { codesSchema, draftSchema, ModelDeclined, ModelUnreadable, plainSchema, type Model, type Style } from "./types";
 
 type Ask = <S extends z.ZodTypeAny>(system: string, user: string, schema: S) => Promise<z.infer<S>>;
 
