@@ -12,7 +12,7 @@ import { DEMO_ORGS, DEMO_PASSWORD } from "./demo/seed";
 import { extractText, MAX_FILE_MB } from "./engine/readFile";
 import { insertSql, NOTE_FORMATS, NotValid, parseKind, type NoteFormat } from "./kinds";
 import { getModel } from "./model";
-import { addFact, addItem, amendNote, editFact, editItem, editVisit, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
+import { addFact, addItem, amendNote, editFact, editItem, editVisit, exportNote, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
 import { addTemplate, approveDocument, createDocument, editField, exportDocument, FIELDS, getDocument, getTemplate, loadContext, mapTemplate, plainSourceLines, type TemplateKind } from "./paperwork";
 import { demoRecording, DEMO_RECORDING_KEYS } from "./demo/recordings";
 import { CannotTranscribe, getTranscriber, isAudio, MAX_AUDIO_MB } from "./transcribe";
@@ -246,6 +246,22 @@ export function createApp(db: Db): express.Express {
   post("/notes/:id/amend", async (req, res) => {
     const next = await walled(req, (q, u) => amendNote(q, u, id(req.params.id)));
     await backToNote(req, res, next, "This is a correction in draft. The earlier signed version stays in force until you sign this one.");
+  });
+
+  get("/notes/:id/print", async (req, res) => {
+    const data = await walled(req, async (q, u) => {
+      const full = await getNote(q, id(req.params.id));
+      const visit = await getVisit(q, full.note.visit_id);
+      await audit(q, u, "print_note", { kind: "note", id: full.note.id }, `version ${full.note.version}, ${full.note.status}`);
+      return { full, visit, org: (await q("SELECT name FROM orgs WHERE id = current_org_id()"))[0] };
+    });
+    res.send(pages.printNotePage(data.full, data.visit, data.org.name));
+  });
+  get("/notes/:id/download", async (req, res) => {
+    const f = await walled(req, (q, u) => exportNote(q, u, id(req.params.id)));
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    res.setHeader("Content-Disposition", `attachment; filename="${f.fileName}"`);
+    res.send(f.docx);
   });
 
   // ── Paperwork ──

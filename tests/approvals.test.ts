@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { APPROVALS, fingerprint, mayApprove, requireApproval } from "../server/approvals";
 
 describe("approvals", () => {
-  it("is exactly these three, with these roles", () => {
+  it("is exactly these four, with these roles", () => {
     expect(Object.fromEntries(Object.entries(APPROVALS).map(([k, v]) => [k, v.who]))).toEqual({
       sign_note: ["clinician"],
       approve_document: ["clinician"],
       export_document: ["clinician", "staff", "admin"],
+      export_note: ["clinician", "staff"],
     });
   });
   it("staff and admins can never sign a note or approve a document", () => {

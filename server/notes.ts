@@ -7,6 +7,7 @@ import { audit, type Actor } from "./audit";
 import { fingerprint, Refused, requireApproval, type Role } from "./approvals";
 import { FORMATS, insertSql, KINDS, NotValid, parseKind, sectionOf, type KindName, type NoteFormat, type Source } from "./kinds";
 import { locate } from "./provenance";
+import { makeDocx, type Para } from "./docxBuild";
 import type { Draft } from "./model/types";
 
 export type User = Actor & { name: string; role: Role; email: string; credentials: string | null };
@@ -232,4 +233,48 @@ export async function amendNote(q: Q, user: User, noteId: number): Promise<numbe
   }
   await audit(q, user, "amend_note", { kind: "note", id: next.id }, `correction of version ${full.note.version}`);
   return next.id;
+}
+
+const sayFactLine: Record<FactKind, (r: Row) => string> = {
+  medication: (m) => [m.name, m.dose_value != null ? `${Number(m.dose_value)} ${m.dose_unit ?? ""}`.trim() : null, m.route, m.frequency].filter(Boolean).join(", "),
+  vital: (v) => `${String(v.kind).replace(/_/g, " ")}: ${Number(v.value)}${v.value2 != null ? `/${Number(v.value2)}` : ""} ${String(v.unit).replace(/_/g, " ")}`,
+  problem: (p) => p.description,
+  planItem: (p) => `${String(p.kind).replace(/_/g, " ")}: ${p.description}${p.target ? ` (${p.target})` : ""}`,
+};
+const sourceSaid = (i: Row): string => i.source === "transcript" ? `from the transcript: "${i.source_words}"` : i.source === "clinician" ? `typed or edited by ${i.edited_by_name ?? "a clinician"}` : i.source;
+
+/**
+ * THE SIGNED NOTE AS A WORD FILE: the note, its signature line, and after it the source of every line.
+ * Only the current signed version leaves this way; a draft or a replaced version is refused.
+ */
+export async function exportNote(q: Q, user: User, noteId: number): Promise<{ fileName: string; docx: Buffer }> {
+  requireApproval("export_note", user.role, true);
+  const full = await getNote(q, noteId);
+  if (full.note.status !== "signed") throw new Refused(full.note.status === "draft" ? "A note that is not signed cannot be exported." : "This version was replaced by a correction. Export the current signed version.", 409);
+  const visit = await getVisit(q, full.note.visit_id);
+  const org = (await q("SELECT name FROM orgs WHERE id = current_org_id()"))[0];
+  const f = FORMATS[full.note.format as NoteFormat];
+  const paras: Para[] = [
+    { text: org.name, bold: true, size: 14, spaceAfter: 60 },
+    { text: `${f.label} note, version ${full.note.version}`, bold: true, size: 13 },
+    { text: `Patient: ${visit.given_name} ${visit.family_name}    Record number: ${visit.record_number}`, spaceAfter: 0 },
+    { text: `Visit date: ${visit.visit_date}    Reason: ${visit.reason ?? "not stated"}` },
+  ];
+  for (const s of f.sections) {
+    paras.push({ text: s.label, bold: true, spaceAfter: 60 });
+    const items = full.items.filter((i) => i.section === s.key);
+    for (const i of items) paras.push({ text: i.text, spaceAfter: 60 });
+    if (!items.length) paras.push({ text: "Nothing was said for this section.", spaceAfter: 60 });
+  }
+  for (const k of FACT_KINDS) {
+    if (!full.facts[k].length) continue;
+    paras.push({ text: `${KINDS[k].label}s`, bold: true, spaceAfter: 60 });
+    for (const r of full.facts[k]) paras.push({ text: sayFactLine[k](r), spaceAfter: 60 });
+  }
+  paras.push({ text: "" }, { text: `Signed by ${full.note.signed_by_name}${full.note.signed_by_credentials ? `, ${full.note.signed_by_credentials}` : ""} on ${String(full.note.signed_at).slice(0, 16)}`, bold: true },
+    { text: `Drafted by: ${full.note.drafted_by}. Reviewed and signed by the clinician named above.` },
+    { text: "Where each line came from", bold: true, size: 12, spaceAfter: 60 });
+  for (const i of full.items) paras.push({ text: `${i.text}  [${sourceSaid(i)}]`, size: 9, spaceAfter: 40 });
+  await audit(q, user, "export_note", { kind: "note", id: noteId }, `version ${full.note.version}`);
+  return { fileName: `note-${visit.record_number}-${visit.visit_date}-v${full.note.version}.docx`.replace(/[^A-Za-z0-9.-]+/g, "-").toLowerCase(), docx: makeDocx(paras) };
 }

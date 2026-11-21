@@ -86,7 +86,7 @@ Copied as files, with no git history, from the OpenJetty engine (`origin/main`, 
 | Limit on wrong passwords | `server/_core/loginLimit.ts` | `server/engine/loginLimit.ts`, code as is |
 | Session cookie settings | `server/_core/cookies.ts` | `server/engine/cookies.ts`, code as is |
 | The wall: a role that cannot bypass row rules, set inside each transaction | `server/tenant.ts`, `server/tenantPolicies.ts` | `server/wall.ts`: the same method, rewritten small. Here it has no off switch. |
-| Approval before anything leaves: a closed list of actions that need a yes, and a check that the thing approved is still current | `shared/approvals.ts`, `shared/bands.ts`, `server/heldSteps.ts` | `server/approvals.ts`: the same pattern for three actions (sign note, approve document, export document) |
+| Approval before anything leaves: a closed list of actions that need a yes, and a check that the thing approved is still current | `shared/approvals.ts`, `shared/bands.ts`, `server/heldSteps.ts` | `server/approvals.ts`: the same pattern for four actions (sign note, approve document, export document, export note) |
 | Typed storage: one contract per kind, real typed columns, "not stated" instead of a guess, the words as said kept beside the value | `server/entities/defineEntity.ts`, `facts.ts` | `server/kinds.ts`: the same pattern, without the chat-tool generation |
 
 Not taken: the chat loop, the real estate module, channels, the web client. The engine has no stand-in model and no local storage; both are built new here.

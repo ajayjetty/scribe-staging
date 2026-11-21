@@ -19,6 +19,8 @@ export const APPROVALS = {
   approve_document: { who: ["clinician"] as Role[], says: "I have read this document and approve it." },
   /** An approved document is downloaded. Scribe itself sends nothing; the file leaves by a person's hand. */
   export_document: { who: ["clinician", "staff", "admin"] as Role[], says: "" },
+  /** A signed note is downloaded as a file. Only the current signed version; never a draft. */
+  export_note: { who: ["clinician", "staff"] as Role[], says: "" },
 } as const;
 
 export type Approval = keyof typeof APPROVALS;
@@ -33,7 +35,7 @@ export function mayApprove(action: Approval, role: Role): boolean {
 }
 
 export function requireApproval(action: Approval, role: Role, saidYes: boolean): void {
-  if (!mayApprove(action, role)) throw new Refused(action === "export_document" ? "You may not export documents." : "Only a clinician can do this.");
+  if (!mayApprove(action, role)) throw new Refused(action === "export_document" ? "You may not export documents." : action === "export_note" ? "You may not export notes." : "Only a clinician can do this.");
   if (!saidYes) throw new Refused("Tick the box to confirm you have read it.", 400);
 }
 

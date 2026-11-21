@@ -4,7 +4,7 @@ import { APPROVALS } from "../approvals";
 import { FORMATS, KINDS, NOTE_FORMATS, SEXES, VISIT_TYPES, type Field, type NoteFormat } from "../kinds";
 import { FACT_KINDS, type FactKind, type FullNote, type User } from "../notes";
 import { FIELDS, sayMedication, sayVital, TEMPLATE_KIND_LABEL, TEMPLATE_KINDS, type FullDocument } from "../paperwork";
-import { csrfField, esc, option, words, type Html } from "./layout";
+import { csrfField, esc, option, SAFETY_LINE, words, type Html } from "./layout";
 
 const tag = (kind: string, label?: string): Html => `<span class="tag ${esc(kind)}">${esc(label ?? words(kind))}</span>`;
 const day = (v: unknown): string => String(v ?? "").slice(0, 10);
@@ -118,6 +118,8 @@ export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[
       <p class="muted">Nothing is final until you sign. A signed note cannot be changed; a correction is a new version that you sign again.</p></div>`
       : `<p class="muted">This note is a draft. A clinician must review and sign it before any paperwork can be made.</p>`) : "";
     const signed = full.note.status !== "draft" ? `<p>${tag(full.note.status)} Signed by <b>${esc(full.note.signed_by_name)}${full.note.signed_by_credentials ? `, ${esc(full.note.signed_by_credentials)}` : ""}</b> on ${esc(when(full.note.signed_at))}.
+      <a class="btn quiet" style="padding:2px 8px;font-size:12px" href="/notes/${full.note.id}/print" target="_blank" rel="noopener">Print view</a>
+      ${full.note.status === "signed" && user.role !== "admin" ? `<a class="btn quiet" style="padding:2px 8px;font-size:12px" href="/notes/${full.note.id}/download">Download as Word</a>` : ""}
       ${full.note.status === "signed" && isClinician ? `<form class="inline" method="post" action="/notes/${full.note.id}/amend">${csrfField(csrf)}<button class="small quiet">Make a correction (new version)</button></form>` : ""}</p>` : "";
 
     noteHtml = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(f.label)} note <span class="muted">version ${full.note.version}</span> ${tag(full.note.status)}</h2>${draftForm}</div>
@@ -196,6 +198,22 @@ export function teamPage(people: Row[], me: User, csrf: string, minPassword: num
   <div><label>Email</label><input name="email" type="email" required></div>
   <div><label>Role</label><select name="role">${["clinician", "staff", "admin"].map((r) => option(r, r)).join("")}</select></div>
   <div><label>First password (at least ${minPassword} characters)</label><input name="password" type="password" minlength="${minPassword}" required></div></div><p><button>Add person</button></p></form></div>`;
+}
+
+/** A note laid out for paper: no navigation and no controls. A draft says so in large letters. */
+export function printNotePage(full: FullNote, visit: Row, orgName: string): Html {
+  const f = FORMATS[full.note.format as NoteFormat];
+  const signed = full.note.status !== "draft";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(f.label)} note · ${esc(visit.given_name)} ${esc(visit.family_name)}</title>
+<style>body{font:12pt/1.45 Georgia,serif;color:#000;max-width:7in;margin:0.6in auto;padding:0 12px}h1{font-size:15pt;margin:0}h2{font-size:12pt;margin:14pt 0 4pt;border-bottom:1px solid #999}p{margin:3pt 0}.meta{color:#333;font-size:10.5pt}
+.draft{border:2px solid #900;color:#900;padding:6pt;text-align:center;font:bold 13pt sans-serif;margin:10pt 0}.sig{margin-top:22pt;border-top:1px solid #000;padding-top:6pt}.small{font-size:9pt;color:#444;margin-top:18pt}</style></head><body>
+<h1>${esc(orgName)}</h1><p class="meta">${esc(f.label)} note, version ${full.note.version}${full.note.status === "replaced" ? " (replaced by a later correction)" : ""}</p>
+<p class="meta">Patient: ${esc(visit.given_name)} ${esc(visit.family_name)} · Record number: ${esc(visit.record_number)} · Visit date: ${esc(day(visit.visit_date))}</p>
+${signed ? "" : `<div class="draft">DRAFT. NOT SIGNED. NOT PART OF THE RECORD.</div>`}
+${f.sections.map((s) => `<h2>${esc(s.label)}</h2>${full.items.filter((i) => i.section === s.key).map((i) => `<p>${esc(i.text)}</p>`).join("") || "<p>Nothing was said for this section.</p>"}`).join("")}
+${FACT_KINDS.filter((k) => full.facts[k].length).map((k) => `<h2>${esc(KINDS[k].label)}s</h2>${full.facts[k].map((r) => `<p>${esc(sayFact[k](r))}</p>`).join("")}`).join("")}
+${signed ? `<p class="sig"><b>Signed by ${esc(full.note.signed_by_name)}${full.note.signed_by_credentials ? `, ${esc(full.note.signed_by_credentials)}` : ""}</b> on ${esc(when(full.note.signed_at))}</p>` : ""}
+<p class="small">Drafted by: ${esc(full.note.drafted_by)}. ${esc(SAFETY_LINE)}</p></body></html>`;
 }
 
 export function accountPage(user: User, csrf: string, minPassword: number): Html {

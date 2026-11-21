@@ -24,10 +24,10 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 14. [x] Edit a typed fact in place. Proof: test: an edited fact is marked as the clinician's.
 15. [ ] Run `docker compose up` on a machine that has Docker, or in continuous integration. Proof: a green run recorded in `STATUS.md`; until then the README keeps saying it is unrun.
 16. [ ] Continuous integration file: type check, tests, PostgreSQL service. Proof: workflow file present; first green run recorded when the repo has CI minutes.
-17. [ ] Seed script for a larger made-up clinic (30 patients, 90 visits) for demos. Proof: `npm run seed:large` and a test that every recorded draft traces.
-18. [ ] Print view for a signed note. Proof: page test: no edit controls, signature block present.
-19. [ ] Export a signed note as a Word file with its source table. Proof: test opens the file and finds the signature line.
-20. [ ] Blog draft 1: why every line of a note should show its source. Proof: `docs/blog/01-show-the-source.md`.
+17. [x] Seed script for a larger made-up clinic (30 patients, 90 visits) for demos. Proof: `npm run seed:large` and a test that every recorded draft traces.
+18. [x] Print view for a signed note. Proof: page test: no edit controls, signature block present.
+19. [x] Export a signed note as a Word file with its source table. Proof: test opens the file and finds the signature line.
+20. [x] Blog draft 1: why every line of a note should show its source. Proof: `docs/blog/01-show-the-source.md`.
 
 ## January 2027: A real model, measured
 
