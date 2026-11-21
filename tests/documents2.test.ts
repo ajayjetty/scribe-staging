@@ -73,18 +73,34 @@ describe("what a signed note calls for", () => {
         const ctx = await loadContext(q, note);
         return createCalledFor(q, staff, { ...ctx, plain: ctx.full.items.slice(0, 2).map((i) => ({ text: i.text, quote: i.text })) });
       });
-    const made = await fill(noteId);
+    const { made, noTemplate } = await fill(noteId);
+    expect(noTemplate).toEqual([]);
     expect(made.map((m) => m.title)).toEqual(["Referral letter", "Prior-authorization letter", "Visit summary for the patient"]);
     for (const m of made) expect((await within(w, w.orgA, (q) => getDocument(q, m.id))).doc.status).toBe("draft");
-    expect(await fill(noteId)).toEqual([]);
+    expect(await fill(noteId)).toEqual({ made: [], noTemplate: [] });
     const next = await within(w, w.orgA, (q) => amendNote(q, doc, noteId));
     await within(w, w.orgA, (q) => addItem(q, doc, next, "plan", "Correction: bring the earlier x-rays."));
     await within(w, w.orgA, (q) => signNote(q, doc, next, true));
-    expect((await fill(next)).map((m) => m.title)).toEqual([
+    expect((await fill(next)).made.map((m) => m.title)).toEqual([
       "Referral letter",
       "Prior-authorization letter",
       "Visit summary for the patient",
     ]);
+  });
+});
+
+describe("a document the note calls for that has no template", () => {
+  it("is named to the person, never skipped in silence", async () => {
+    const other = await w.user(w.orgB, "clinician");
+    const vid = await visitId(w, w.orgB, "Asthma");
+    const visit = await within(w, w.orgB, (q) => getVisit(q, vid));
+    const draft = await getModel().draft(visit.transcript, "soap");
+    const { noteId } = await within(w, w.orgB, (q) => storeDraft(q, other, visit, "soap", draft, "test"));
+    await within(w, w.orgB, (q) => signNote(q, other, noteId, true));
+    // This organisation has lost its patient summary template (done here as the database owner, to set the scene).
+    await w.db.q("UPDATE form_templates SET kind = 'other' WHERE org_id = $1 AND kind = 'patient_summary'", [w.orgB]);
+    const r = await within(w, w.orgB, async (q) => createCalledFor(q, other, { ...(await loadContext(q, noteId)), plain: [] }));
+    expect(r).toEqual({ made: [], noTemplate: ["Visit summary for the patient"] });
   });
 });
 

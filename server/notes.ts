@@ -72,7 +72,7 @@ export async function storeDraft(
   draft: Draft,
   modelName: string,
   custom?: FormatDef,
-): Promise<{ noteId: number; leftOut: number; untraced: number }> {
+): Promise<{ noteId: number; leftOut: number; untraced: number; misfiled: number }> {
   const def = custom ?? FORMATS[format as NoteFormat];
   if (!def) throw new NotValid("Pick a note format.");
   // Drafting again never deletes anything. The visit's open draft is kept as the same note; the lines and facts
@@ -103,6 +103,7 @@ export async function storeDraft(
   const fallback = def.sections[0].key;
   let untraced = 0,
     leftOut = 0,
+    misfiled = 0,
     position = 0;
   const snapshot: Array<{ section: string; text: string }> = [];
   for (const item of draft.items) {
@@ -110,7 +111,11 @@ export async function storeDraft(
     if (!text) continue;
     const s = sourceOf(item.quote, transcript);
     if (s.source === "untraced") untraced++;
-    const section = sectionOf(def, item.section) ? item.section : fallback;
+    // A line whose section this format does not have is kept (losing it would be worse) under the first
+    // section, counted, and reported to the clinician with the draft. It is never filed there silently.
+    const known = !!sectionOf(def, item.section);
+    if (!known) misfiled++;
+    const section = known ? item.section : fallback;
     await q(
       `INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, drafted_text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$5)`,
       [actor.orgId, note.id, section, position++, text, s.source, s.source_start, s.source_end, s.words],
@@ -147,8 +152,14 @@ export async function storeDraft(
       await q(ins.text, ins.params);
     }
   }
-  await audit(q, actor, "draft_note", { kind: "note", id: note.id }, `format ${format}, drafted by ${modelName}`);
-  return { noteId: note.id, leftOut, untraced };
+  await audit(
+    q,
+    actor,
+    "draft_note",
+    { kind: "note", id: note.id },
+    `format ${format}, drafted by ${modelName}${misfiled ? `, ${misfiled} line(s) named a section this format does not have` : ""}${leftOut ? `, ${leftOut} typed fact(s) did not fit and were left out` : ""}`,
+  );
+  return { noteId: note.id, leftOut, untraced, misfiled };
 }
 
 export type FullNote = {

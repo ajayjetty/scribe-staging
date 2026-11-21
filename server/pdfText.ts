@@ -14,7 +14,8 @@ export async function textToPdf(title: string, text: string): Promise<Buffer> {
     top = 720,
     bottom = 72,
     width = 612 - 2 * left;
-  // The built-in font knows Western letters only; anything else is written as "?" so the file is always made.
+  // The built-in font knows Western letters only. Anything else is written as "?", counted, and said at the end of the PDF.
+  let undrawn = 0;
   const safe = (s: string): string =>
     [...s.replace(/\t/g, "    ")]
       .map((ch) => {
@@ -22,6 +23,7 @@ export async function textToPdf(title: string, text: string): Promise<Buffer> {
           font.encodeText(ch);
           return ch;
         } catch {
+          undrawn++;
           return "?";
         }
       })
@@ -46,6 +48,13 @@ export async function textToPdf(title: string, text: string): Promise<Buffer> {
       } else line = next;
     }
     put(line);
+  }
+  if (undrawn) {
+    put("");
+    put(
+      `Note: ${undrawn} character${undrawn === 1 ? "" : "s"} could not be drawn in this plain PDF and ${undrawn === 1 ? "is" : "are"} shown as "?".`,
+    );
+    put("The Word file of this document is complete.");
   }
   return Buffer.from(await pdf.save());
 }

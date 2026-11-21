@@ -112,9 +112,8 @@ export function register(c: Routes): void {
   });
   post("/settings/consent", async (req, res) => {
     only(req.user!, "admin");
-    const words = String(req.body.consent ?? "")
-      .trim()
-      .slice(0, 600);
+    const words = String(req.body.consent ?? "").trim();
+    if (words.length > 600) throw new NotValid(`The reminder is ${words.length} characters. Keep it to 600 so it fits beside the button.`);
     if (!words) throw new NotValid("Write the reminder your organisation wants shown beside the record button.");
     await walled(req, async (q, u) => {
       await q("UPDATE orgs SET consent_reminder = $1 WHERE id = current_org_id()", [words]);
@@ -124,13 +123,13 @@ export function register(c: Routes): void {
   });
   post("/settings/vocabulary", async (req, res) => {
     only(req.user!, "admin");
-    const words = String(req.body.vocabulary ?? "")
+    const list = String(req.body.vocabulary ?? "")
       .replace(/\r/g, "")
       .split("\n")
       .map((t) => t.trim())
-      .filter(Boolean)
-      .slice(0, 500)
-      .join("\n");
+      .filter(Boolean);
+    if (list.length > 500) throw new NotValid(`The word list has ${list.length} entries. Keep it to 500.`);
+    const words = list.join("\n");
     await walled(req, async (q, u) => {
       await q("UPDATE orgs SET vocabulary = $1 WHERE id = current_org_id()", [words]);
       await audit(q, u, "change_settings", undefined, "word list");

@@ -27,7 +27,7 @@ export function renameSpeakers(
   let at = 0;
   const out = transcript.split("\n").map((line) => {
     const m = line.match(LABEL);
-    const next = m ? (names[m[1].trim()] ?? "").trim().replace(/[:\n]/g, "").slice(0, 40) : "";
+    const next = m ? (names[m[1].trim()] ?? "").trim().replace(/[:\n]/g, "") : "";
     let result = line;
     if (m && next && next !== m[1].trim()) {
       result = `${next}: ${line.slice(m[0].length)}`;

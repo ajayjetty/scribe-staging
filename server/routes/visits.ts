@@ -97,6 +97,8 @@ export function register(c: Routes): void {
           .filter(([k]) => k.startsWith("speaker:"))
           .map(([k, v]) => [k.slice(8), String(v)]),
       );
+      const long = Object.values(names).find((n) => n.trim().length > 40);
+      if (long) throw new NotValid(`"${long.trim()}" is longer than 40 characters. Use a shorter name for the speaker.`);
       const renamed = renameSpeakers(visit.transcript, names);
       if (renamed.text !== visit.transcript) {
         await editVisit(q, u, vid, {
@@ -233,7 +235,7 @@ export function register(c: Routes): void {
           await q("INSERT INTO recordings (org_id, visit_id, file_name, mime_type, bytes, transcribed_by) VALUES ($1,$2,$3,$4,$5,$6)", [
             u.orgId,
             row.id,
-            audio.originalname.slice(0, 200),
+            audio.originalname,
             audio.mimetype,
             audio.buffer,
             transcribedBy,

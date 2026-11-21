@@ -60,7 +60,7 @@ export function openAiCompatibleTranscriber(baseUrl: string, apiKey: string, mod
       const form = new FormData();
       form.append("model", model);
       form.append("response_format", "verbose_json");
-      if (hints?.trim()) form.append("prompt", hints.trim().split("\n").join(", ").slice(0, 800));
+      if (hints?.trim()) form.append("prompt", hints.trim().split("\n").join(", "));
       form.append("file", new Blob([new Uint8Array(audio)], { type: mimeType || "application/octet-stream" }), fileName || "recording");
       let res: Response;
       try {

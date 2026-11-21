@@ -1,0 +1,77 @@
+{
+  "scripts/create-admin.ts": {
+    "count": 1,
+    "whatHappens": "Prints the reason in plain words (an email already in use, or the error itself) and exits with a failure code.",
+    "reviewed": "2026-11-21"
+  },
+  "scripts/eval.ts": {
+    "count": 1,
+    "whatHappens": "A visit the model could not draft is counted, left out of the table, and the count is printed with the table. It is never scored as an empty draft.",
+    "reviewed": "2026-11-21"
+  },
+  "server/app.ts": {
+    "count": 3,
+    "whatHappens": "One passes a route's failure to the error handler, which shows a plain message. Two are for the case where drawing the error page itself fails: each writes the safe one-line form to the log and ends the response.",
+    "reviewed": "2026-11-21"
+  },
+  "server/auth.ts": {
+    "count": 2,
+    "whatHappens": "A session cookie that cannot be verified means 'not signed in': the caller gets a typed 'no session' and the person is sent to sign in. The other passes a failure while loading the session to the error handler.",
+    "reviewed": "2026-11-21"
+  },
+  "server/db.ts": {
+    "count": 1,
+    "whatHappens": "Keeps the in-process database's queue moving after a failed statement. The failure itself still reaches the caller through the promise it was given; nothing is hidden.",
+    "reviewed": "2026-11-21"
+  },
+  "server/engine/readFile.ts": {
+    "count": 2,
+    "whatHappens": "A PDF or Word file that cannot be read becomes a plain sentence naming the file and what to do. Thrown, never returned as empty text.",
+    "reviewed": "2026-11-21"
+  },
+  "server/index.ts": {
+    "count": 2,
+    "whatHappens": "A failed run of the recording removal job is written to the log in the safe one-line form. A failure during start is printed and the process exits.",
+    "reviewed": "2026-11-21"
+  },
+  "server/model/llm.ts": {
+    "count": 3,
+    "whatHappens": "An unreadable model answer is tried once more, the second try is counted in the call log, and a second failure is thrown as a plain message. A base address that is not a valid address is treated as 'not local', the cautious side, so the page says recordings or transcripts leave the server. A model answer that is not valid JSON is thrown as 'unreadable'.",
+    "reviewed": "2026-11-21"
+  },
+  "server/modelCalls.ts": {
+    "count": 1,
+    "whatHappens": "Records the failed call in the call log with its kind, then throws the same failure on.",
+    "reviewed": "2026-11-21"
+  },
+  "server/notes.ts": {
+    "count": 1,
+    "whatHappens": "A typed fact from a model that does not fit its contract is left out, counted, written to the audit trail, and reported to the clinician with the draft.",
+    "reviewed": "2026-11-21"
+  },
+  "server/paperwork.ts": {
+    "count": 2,
+    "whatHappens": "A template file that cannot be read as a PDF form or as a Word file is refused with a plain sentence.",
+    "reviewed": "2026-11-21"
+  },
+  "server/pdfText.ts": {
+    "count": 1,
+    "whatHappens": "A character the plain PDF's font cannot draw is written as '?', counted, and the count is printed at the end of the PDF itself with a pointer to the complete Word file.",
+    "reviewed": "2026-11-21"
+  },
+  "server/routes/admin.ts": {
+    "count": 1,
+    "whatHappens": "An email address already in use becomes a plain refusal; any other failure is thrown on.",
+    "reviewed": "2026-11-21"
+  },
+  "server/routes/visits.ts": {
+    "count": 2,
+    "whatHappens": "A caption file or a transcript file that cannot be read becomes a plain refusal with the reader's own sentence.",
+    "reviewed": "2026-11-21"
+  },
+  "server/transcribe/index.ts": {
+    "count": 2,
+    "whatHappens": "A transcription server that cannot be reached becomes a plain refusal and nothing is saved. The other keeps the one-at-a-time queue moving after a failed job; the failure still reaches the caller.",
+    "reviewed": "2026-11-21"
+  }
+}

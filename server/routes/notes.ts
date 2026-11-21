@@ -60,7 +60,7 @@ export function register(c: Routes): void {
     flashTo(
       res,
       `/visits/${vid}`,
-      `Draft ready. ${r.untraced ? `${r.untraced} line${r.untraced === 1 ? "" : "s"} could not be found in the transcript and ${r.untraced === 1 ? "is" : "are"} marked.` : "Every line was found in the transcript."}${r.leftOut ? ` ${r.leftOut} typed fact${r.leftOut === 1 ? "" : "s"} did not fit and ${r.leftOut === 1 ? "was" : "were"} left out.` : ""} Review it before signing.`,
+      `Draft ready. ${r.untraced ? `${r.untraced} line${r.untraced === 1 ? "" : "s"} could not be found in the transcript and ${r.untraced === 1 ? "is" : "are"} marked.` : "Every line was found in the transcript."}${r.leftOut ? ` ${r.leftOut} typed fact${r.leftOut === 1 ? "" : "s"} did not fit and ${r.leftOut === 1 ? "was" : "were"} left out.` : ""}${r.misfiled ? ` ${r.misfiled} line${r.misfiled === 1 ? "" : "s"} named a section this format does not have and ${r.misfiled === 1 ? "was" : "were"} placed under the first section: check where ${r.misfiled === 1 ? "it belongs" : "they belong"}.` : ""} Review it before signing.`,
     );
   });
   post("/items/:id", async (req, res) => {

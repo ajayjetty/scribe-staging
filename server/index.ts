@@ -2,7 +2,7 @@
 import { env, startupProblems } from "./env";
 import { migrate, openPglite, openPostgres } from "./db";
 import { loadSecret } from "./auth";
-import { createApp } from "./app";
+import { createApp, safeErrorLine } from "./app";
 import { lockDemoSignIns, seedDemo } from "./demo/seed";
 import { getModel } from "./model";
 import { purgeRecordings } from "./recordings";
@@ -40,7 +40,7 @@ async function main(): Promise<void> {
       .then((n) => {
         if (n) console.log(`[recordings] removed ${n} past their keep time`);
       })
-      .catch((e) => console.error("[recordings]", e));
+      .catch((e) => console.error(safeErrorLine("JOB", "remove recordings past their keep time", e)));
   };
   purge();
   const purging = setInterval(purge, 3600_000);

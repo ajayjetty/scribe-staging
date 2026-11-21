@@ -157,7 +157,10 @@ export function createApp(db: Db): express.Express {
   // ── Errors, said plainly ──
   app.use((req, res) => {
     res.status(404);
-    show(req, res, "Not found", `<div class="card"><h1>Not found</h1><p><a href="/">Back to visits</a></p></div>`).catch(() => res.end());
+    show(req, res, "Not found", `<div class="card"><h1>Not found</h1><p><a href="/">Back to visits</a></p></div>`).catch((e) => {
+      console.error(safeErrorLine(req.method, "(drawing the error page)", e));
+      res.end();
+    });
   });
   app.use((err: Error & { status?: number; code?: string }, req: Request, res: Response, _next: NextFunction) => {
     const known =
@@ -185,7 +188,10 @@ export function createApp(db: Db): express.Express {
       res,
       "Could not do that",
       `<div class="card"><h1>Could not do that</h1><p class="flash bad">${esc(message)}</p><p><a href="/">Visits</a></p></div>`,
-    ).catch(() => res.end());
+    ).catch((e) => {
+      console.error(safeErrorLine(req.method, "(drawing the error page)", e));
+      res.end();
+    });
   });
   return app;
 }

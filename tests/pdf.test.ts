@@ -67,20 +67,23 @@ describe("a PDF form", () => {
   });
 
   it("is filled and read back: values land in their fields, long text keeps its lines, a length limit is respected, nothing else is touched", async () => {
-    const filled = await fillPdf(form, {
+    const { file: filled, tooLong } = await fillPdf(form, {
       PatientName: "Casey Brook (demo)",
       ClinicalSummary: "line one\nline two",
       "Member ID": "EX-000112-and-far-too-long",
       NotAField: "ignored",
     });
+    // The form says "Member ID" allows 12 characters. The value is written whole, and the field is named for a person to check.
+    expect(tooLong).toEqual([{ field: "Member ID", allowed: 12, length: 26 }]);
     expect(await readPdfFields(filled)).toMatchObject({
       PatientName: "Casey Brook (demo)",
       ClinicalSummary: "line one\nline two",
-      "Member ID": "EX-000112-an",
+      "Member ID": "EX-000112-and-far-too-long",
       Insurer: "",
       PayerCaseNumber: "",
     });
     expect((await PDFDocument.load(filled)).getForm().getCheckBox("Urgent").isChecked()).toBe(false);
+    expect((await fillPdf(form, { "Member ID": "EX-000112" })).tooLong).toEqual([]);
   });
 
   it("standard field names are mapped whatever their spelling; the rest are left for a person or for the admin to map", () => {
@@ -122,6 +125,14 @@ describe("a PDF form as a template", () => {
     await expect(within(w, w.orgA, (q) => approveDocument(q, doc, did, true))).rejects.toThrow(/still blank/);
     await expect(within(w, w.orgA, (q) => exportDocument(q, staff, did))).rejects.toThrow(/has not approved/);
     await within(w, w.orgA, (q) => editField(q, staff, by.PayerCaseNumber.id, "not yet assigned"));
+    // A value longer than a field allows is never cut: it is written whole and the page says so.
+    await within(w, w.orgA, (q) => editField(q, staff, by["Member ID"].id, "EX-000112-with-a-long-suffix"));
+    const long = await within(w, w.orgA, (q) => getDocument(q, did));
+    expect(long.warnings).toEqual([
+      '"Member ID" holds 28 characters and the form says that field allows 12. The whole value was written. Open the PDF and check that it fits on the page.',
+    ]);
+    expect((await readPdfFields(long.file))["Member ID"]).toBe("EX-000112-with-a-long-suffix");
+    await within(w, w.orgA, (q) => editField(q, staff, by["Member ID"].id, "EX-000112"));
     d = await within(w, w.orgA, (q) => getDocument(q, did));
     expect(d.check.readyToApprove).toBe(true);
   });

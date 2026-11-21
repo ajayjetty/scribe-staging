@@ -35,11 +35,10 @@ export async function loadSecret(db: Db): Promise<void> {
 const NOBODY = bcrypt.hashSync(randomBytes(24).toString("hex"), 10);
 
 /** A short seal over some text, made with the server's own secret. Used for messages carried in an address. */
-export const sealOf = (text: string): string =>
-  createHmac("sha256", secret ?? "")
-    .update(text)
-    .digest("base64url")
-    .slice(0, 22);
+export const sealOf = (text: string): string => {
+  if (!secret) throw new Error("The session secret is not loaded.");
+  return createHmac("sha256", secret).update(text).digest("base64url").slice(0, 22);
+};
 
 export const hashPassword = (plain: string): Promise<string> => bcrypt.hash(plain, 10);
 

@@ -323,7 +323,8 @@ export function parseFormat(label: string, lines: string): FormatDef {
         .replace(/^_+|_+$/g, "")
         .slice(0, 40) || "section";
     while (sections.some((x) => x.key === key)) key += "_2";
-    sections.push({ key, label: sectionLabel.slice(0, 80), part });
+    if (sectionLabel.length > 80) throw new NotValid(`"${sectionLabel}" is longer than 80 characters. Use a shorter section name.`);
+    sections.push({ key, label: sectionLabel, part });
   }
   if (sections.length < 2 || sections.length > 12) throw new NotValid("A format has between two and twelve sections.");
   for (const need of ["history", "assessment", "plan"] as const)

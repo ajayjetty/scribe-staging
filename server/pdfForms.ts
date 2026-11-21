@@ -16,19 +16,29 @@ export async function pdfFields(bytes: Buffer): Promise<{ text: string[]; other:
   return { text, other };
 }
 
-/** Fill the named text fields and hand back the PDF. A field with no value is left empty, never guessed. */
-export async function fillPdf(bytes: Buffer, values: Record<string, string>): Promise<Buffer> {
+export type TooLong = { field: string; allowed: number; length: number };
+
+/**
+ * Fill the named text fields and hand back the PDF. A field with no value is left empty, never guessed.
+ * A value longer than the form says the field allows is written whole: the field's limit is lifted, never
+ * used to cut the value, and the field is named in `tooLong` so a person can check that it still fits on the page.
+ */
+export async function fillPdf(bytes: Buffer, values: Record<string, string>): Promise<{ file: Buffer; tooLong: TooLong[] }> {
   const pdf = await PDFDocument.load(bytes);
-  const form = pdf.getForm();
-  for (const f of form.getFields()) {
+  const tooLong: TooLong[] = [];
+  for (const f of pdf.getForm().getFields()) {
     if (!(f instanceof PDFTextField)) continue;
     const v = values[f.getName()];
     if (v == null) continue;
     if (v.includes("\n")) f.enableMultiline();
     const max = f.getMaxLength();
-    f.setText(max != null ? v.slice(0, max) : v);
+    if (max != null && v.length > max) {
+      tooLong.push({ field: f.getName(), allowed: max, length: v.length });
+      f.setMaxLength(undefined);
+    }
+    f.setText(v);
   }
-  return Buffer.from(await pdf.save());
+  return { file: Buffer.from(await pdf.save()), tooLong };
 }
 
 /** What the filled text fields of a PDF hold now, by field name. Used to read a filled form back. */

@@ -235,6 +235,93 @@ describe("two people drafting at the same moment", () => {
   });
 });
 
+describe("nothing fails quietly (B5)", () => {
+  it("a model line that names a section the format does not have is kept, counted, and reported", async () => {
+    const vid = await visitId(w, w.orgA, "Sore throat");
+    const visit = await within(w, w.orgA, (q) => getVisit(q, vid));
+    const draft: Draft = {
+      items: [
+        { section: "subjective", text: "Sore throat.", quote: "My throat has been sore" },
+        { section: "review_of_systems", text: "No cough.", quote: "No cough" },
+      ],
+      medications: [],
+      vitals: [],
+      problems: [],
+      planItems: [],
+    };
+    const r = await within(w, w.orgA, (q) => storeDraft(q, doc, visit, "soap", draft, "test"));
+    expect(r.misfiled).toBe(1);
+    const full = await within(w, w.orgA, (q) => getNote(q, r.noteId));
+    expect(full.items.map((i) => [i.section, i.text])).toEqual([
+      ["subjective", "Sore throat."],
+      ["subjective", "No cough."],
+    ]);
+    const audit = (
+      await within(w, w.orgA, (q) =>
+        q("SELECT detail FROM audit_events WHERE action = 'draft_note' AND subject_id = $1 ORDER BY id DESC LIMIT 1", [r.noteId]),
+      )
+    )[0];
+    expect(audit.detail).toContain("1 line(s) named a section this format does not have");
+    // And the person is told on screen when it happens through the app.
+    setModel(llmModel("fake", false, async (_s, _u, schema) => schema.parse(draft)));
+    const s = await signIn("clinician@harbor.demo");
+    const res = await fetch(`${base}/visits/${vid}/draft`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { cookie: s.cookie, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ _csrf: s.csrf, format: "soap" }),
+    });
+    setModel(standinModel());
+    expect(decodeURIComponent(res.headers.get("location")!)).toContain(
+      "1 line named a section this format does not have and was placed under the first section: check where it belongs.",
+    );
+  });
+
+  it("an input that is too long is refused in plain words, never cut", async () => {
+    const a = await signIn("admin@harbor.demo");
+    const post = (path: string, body: Record<string, string>) =>
+      fetch(base + path, {
+        method: "POST",
+        redirect: "manual",
+        headers: { cookie: a.cookie, "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ ...body, _csrf: a.csrf }),
+      });
+    const longReminder = await post("/settings/consent", { consent: "x".repeat(601) });
+    expect(longReminder.status).toBe(400);
+    expect(await longReminder.text()).toContain("The reminder is 601 characters. Keep it to 600");
+    const manyWords = await post("/settings/vocabulary", {
+      vocabulary: Array.from({ length: 501 }, (_, i) => `made-up-word-${i}`).join("\n"),
+    });
+    expect(manyWords.status).toBe(400);
+    expect(await manyWords.text()).toContain("The word list has 501 entries. Keep it to 500.");
+    expect((await within(w, w.orgA, (q) => q("SELECT vocabulary, consent_reminder FROM orgs")))[0]).toEqual({
+      vocabulary: "",
+      consent_reminder: "Record only with the consent your organisation requires.",
+    });
+    const longSection = await post("/formats", {
+      label: "x",
+      sections: `${"A very long section name ".repeat(5)} | history\nAssessment | assessment\nPlan | plan`,
+    });
+    expect(longSection.status).toBe(400);
+    expect(await longSection.text()).toContain("is longer than 80 characters");
+  });
+
+  it("a Word file that cannot be opened is an error when its tracked changes are read, not 'no tracked changes'", async () => {
+    const { trackedChanges } = await import("../server/engine/redline");
+    expect(() => trackedChanges(Buffer.from("not a Word file"))).toThrow();
+  });
+
+  it("a letter the plain PDF cannot draw is counted and said in the PDF itself", async () => {
+    const { textToPdf } = await import("../server/pdfText");
+    const { PDFParse } = await import("pdf-parse");
+    const read = async (b: Buffer): Promise<string> => (await new PDFParse({ data: b }).getText()).text.split(/\s+/).join(" ");
+    expect(await read(await textToPdf("t", "Zo\u0142a \u6f22 and plain words"))).toContain(
+      'Note: 2 characters could not be drawn in this plain PDF and are shown as "?". The Word file of this document is complete.',
+    );
+    expect(await read(await textToPdf("t", "Only plain words"))).not.toContain("could not be drawn");
+  });
+});
+
 describe("leaving demo mode", () => {
   it("locks every sign-in that still has the published demo password, ends its sessions, and leaves accounts with their own password alone", async () => {
     const before = await signIn("admin@harbor.demo");

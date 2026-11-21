@@ -99,7 +99,7 @@ function show(s){box.dataset.recording=s;state.textContent={idle:'Not recording'
 B('start').hidden=!(s==='idle'||s==='done'||s==='error');B('pause').hidden=s!=='recording';B('resume').hidden=s!=='paused';B('stop').hidden=!(s==='recording'||s==='paused');B('discard').hidden=!(s==='recording'||s==='paused'||s==='done');}
 function time(){var ms=(rec&&rec.state==='paused'?pausedAt:Date.now())-started-paused;var t=Math.max(0,Math.floor(ms/1000));clock.textContent=Math.floor(t/60)+':'+('0'+t%60).slice(-2);}
 function free(){if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;clearInterval(tick);}
-function clearFile(){try{file.value='';}catch(e){}}
+function clearFile(){file.value='';}
 B('start').onclick=function(){if(!navigator.mediaDevices||!window.MediaRecorder){state.textContent='This browser cannot record. Upload a recording instead.';show('error');return;}
 navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){stream=s;chunks=[];discarding=false;clearFile();rec=new MediaRecorder(s);
 rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
@@ -127,7 +127,7 @@ export const MANIFEST = JSON.stringify({
   icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
 });
 export const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="20" fill="#0b5d6b"/><path d="M26 30h44M26 46h44M26 62h28" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;
-export const PWA_JS = `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}`;
+export const PWA_JS = `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(e){console.warn('Scribe could not set up its offline page: '+e.message);});}`;
 export const OFFLINE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Offline · Scribe</title><link rel="stylesheet" href="/app.css"></head><body><header><span class="brand">Scribe</span></header><main><div class="card"><h1>You are offline</h1><p>Scribe keeps nothing about patients on this device, so there is nothing to show until the connection to your organisation's server is back.</p><p>A recording in progress on the new-visit page stays in that page until you save it.</p></div></main></body></html>`;
 export const SW_JS = `
 var SHELL='scribe-shell-1',KEEP=['/app.css','/offline'];
@@ -142,6 +142,6 @@ if(u.pathname==='/app.css'){e.respondWith(fetch(r).catch(function(){return cache
 export const JS = `
 document.addEventListener('click',function(e){var el=e.target.closest('[data-start]');if(!el)return;var t=document.getElementById('transcript');if(!t)return;
 var raw=t.dataset.raw||(t.dataset.raw=t.textContent);var s=+el.dataset.start,n=+el.dataset.end;if(!(n>s))return;
-var sec=el.dataset.seconds,au=document.getElementById('recording');if(au&&sec!==undefined&&sec!==''){try{au.currentTime=+sec;au.play()}catch(x){}}
+var sec=el.dataset.seconds,au=document.getElementById('recording');if(au&&sec!==undefined&&sec!==''){au.currentTime=+sec;au.play().catch(function(){var n=document.getElementById('recording-note');if(n)n.textContent='The recording could not be played from here. Use the player above.';});}
 t.textContent='';t.append(raw.slice(0,s));var m=document.createElement('mark');m.textContent=raw.slice(s,n);t.append(m);t.append(raw.slice(n));t.scrollTop=Math.max(0,m.offsetTop-t.offsetTop-t.clientHeight/3);});
 `;

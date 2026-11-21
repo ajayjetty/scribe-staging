@@ -5,7 +5,7 @@ These files were copied from the OpenJetty engine (MIT licensed, same owner) at 
 | File here | Engine file | What changed |
 |---|---|---|
 | `docx.ts` | `server/templates/docx.ts` | Comments removed. Two dash characters in one pattern are written as escapes. Otherwise unchanged. |
-| `redline.ts` | `server/redline.ts` | Comments removed. Code unchanged. |
+| `redline.ts` | `server/redline.ts` | Comments removed. One change: a file that cannot be opened now throws, where it used to return "no tracked changes". |
 | `loginLimit.ts` | `server/_core/loginLimit.ts` | Comments removed. The address of a request is read from `req.ip` only. |
 | `cookies.ts` | `server/_core/cookies.ts` | Comments removed. Code unchanged. |
 | `verify.ts` | `server/templates/verify.ts` | Sources renamed for clinical use (record, note, clinician, untraced). Same ordering rule: problems first. |

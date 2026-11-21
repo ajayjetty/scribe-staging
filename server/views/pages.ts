@@ -42,7 +42,7 @@ export function visitsPage(visits: Row[], user: User): Html {
       )
       .join("") || `<tr><td colspan="5" class="muted">No visits yet.</td></tr>`
   }
-  </table></div>`;
+  </table></div>${visits.length >= 200 ? `<p class="muted">Showing the newest 200 visits. Older visits are reached from each patient's page.</p>` : ""}`;
 }
 
 /** Inputs for a kind's fields. `row` is a stored record (keyed by column), to fill the inputs with what is on file. */
@@ -64,7 +64,7 @@ function kindInputs(fields: Record<string, Field>, skip: string[] = [], row: Row
 export function patientsPage(patients: Row[], csrf: string): Html {
   return `<h1>Patients</h1><div class="card"><table class="stack"><tr><th>Record number</th><th>Name</th><th>Date of birth</th><th>Insurer</th></tr>
   ${patients.map((p) => `<tr><td>${esc(p.record_number)}</td><td><a href="/patients/${p.id}">${esc(p.given_name)} ${esc(p.family_name)}</a></td><td>${esc(day(p.date_of_birth))}</td><td>${esc(p.insurer_name)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">No patients yet.</td></tr>`}
-  </table></div>
+  </table></div>${patients.length >= 500 ? `<p class="muted">Showing the first 500 patients by name. There are more; a search is not built yet.</p>` : ""}
   <div class="card"><h2>Add a patient</h2><form method="post" action="/patients">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS.patient.fields)}</div><p><button>Add patient</button></p></form></div>`;
 }
 
@@ -294,7 +294,7 @@ export function visitPage(a: {
         : `<details style="margin-top:10px"><summary>Which speaker is the clinician</summary><form method="post" action="/visits/${visit.id}/speakers">${csrfField(csrf)}${whoIsClinician}
     <p><button class="quiet">Save</button></p></form></details>`;
   const player = a.hasRecording
-    ? `<audio id="recording" controls preload="none" src="/visits/${visit.id}/recording" style="width:100%;margin:6px 0"></audio>`
+    ? `<audio id="recording" controls preload="none" src="/visits/${visit.id}/recording" style="width:100%;margin:6px 0"></audio><div id="recording-note" class="muted"></div>`
     : "";
   const kind = visit.transcript_kind === "dictation" ? " This is the clinician's own dictation, not a conversation." : "";
   const how =
@@ -336,6 +336,7 @@ export function documentPage(d: FullDocument, user: User, csrf: string): Html {
         : "";
   return `<p><a href="/visits/${d.doc.visit_id}">Back to the visit</a></p><h1>${esc(d.doc.title)} ${tag(d.doc.status)}</h1>${status}
     <div class="flash ${d.check.problems ? "bad" : ""}">${esc(d.check.headline)}</div>
+    ${d.warnings.map((x) => `<div class="flash bad">${esc(x)}</div>`).join("")}
     <div class="two"><div><div class="card"><h2 style="margin-top:0">Every blank and where its value came from</h2><table class="stack"><tr><th>Blank</th><th>Value</th><th>Source</th></tr>${rows}</table></div>${approve}</div>
     <div><div class="card"><h2 style="margin-top:0">${d.fileType === "pdf" ? "The form's fields" : "Preview"}</h2><div class="preview">${esc(d.text)}</div>
       ${d.fileType === "pdf" ? `<p class="muted">This is a PDF form. Its page is seen in the downloaded file.${d.untouched.length ? ` Tick boxes and choices are not filled by Scribe and are left for a person: ${esc(d.untouched.join(", "))}.` : ""}</p>` : ""}</div></div></div>`;
@@ -479,7 +480,7 @@ export function modelUsePage(calls: Row[], a: { limit: number | null; used: numb
   <form method="post" action="/model-use/limit" class="row">${csrfField(csrf)}<label style="margin:0">Limit on model calls in a month (empty for none)</label><input name="limit" type="number" min="0" step="1" value="${a.limit ?? ""}" style="width:110px"><button class="quiet">Save limit</button></form>
   <p class="muted">A warning shows from four fifths of the limit. At the limit, drafting stops with a plain message; notes can still be written and signed by hand.</p></div>
   <div class="card"><table class="stack"><tr><th>When</th><th>Who</th><th>What for</th><th>Model</th><th>Sent</th><th>Returned</th><th>Took</th><th>Result</th></tr>
-  ${calls.map((c) => `<tr><td>${esc(when(c.at))}</td><td>${esc(c.user_name)}</td><td>${esc(c.purpose)}</td><td>${esc(c.model)}${c.left_server ? ` ${tag("untraced", "left this server")}` : ""}</td><td>${c.input_chars} characters</td><td>${c.output_chars ?? ""}${c.output_chars != null ? " characters" : ""}</td><td>${c.ms} ms${c.tries > 1 ? `, ${c.tries} tries` : ""}</td><td>${c.ok ? tag("ok", "worked") : tag("untraced", c.failure === "declined" ? "declined by the model" : c.failure === "unreadable" ? "answer unreadable" : "failed")}</td></tr>`).join("") || `<tr><td colspan="8" class="muted">No model calls yet.</td></tr>`}</table></div>`;
+  ${calls.map((c) => `<tr><td>${esc(when(c.at))}</td><td>${esc(c.user_name)}</td><td>${esc(c.purpose)}</td><td>${esc(c.model)}${c.left_server ? ` ${tag("untraced", "left this server")}` : ""}</td><td>${c.input_chars} characters</td><td>${c.output_chars ?? ""}${c.output_chars != null ? " characters" : ""}</td><td>${c.ms} ms${c.tries > 1 ? `, ${c.tries} tries` : ""}</td><td>${c.ok ? tag("ok", "worked") : tag("untraced", c.failure === "declined" ? "declined by the model" : c.failure === "unreadable" ? "answer unreadable" : "failed")}</td></tr>`).join("") || `<tr><td colspan="8" class="muted">No model calls yet.</td></tr>`}</table></div>${calls.length >= 300 ? `<p class="muted">Showing the newest 300 calls. The count above covers the whole month.</p>` : ""}`;
 }
 
 export function accountPage(user: User, csrf: string, minPassword: number): Html {

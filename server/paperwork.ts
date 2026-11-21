@@ -544,6 +544,8 @@ export type FullDocument = {
   file: Buffer;
   fileType: "docx" | "pdf";
   untouched: string[];
+  /** Things a person should look at before approving, said plainly. Never hidden, never a reason to cut a value. */
+  warnings: string[];
   current: boolean;
 };
 
@@ -585,10 +587,25 @@ export async function getDocument(q: Q, id: number): Promise<FullDocument> {
   if (t.file_type === "pdf") {
     // A PDF form's preview is its fields in the form's order: the page itself is seen in the downloaded file.
     const text = t.tokens.map((name) => `${name}: ${values[name] ?? "(empty)"}`).join("\n");
-    return { doc, fields, check, file: await fillPdf(t.file, values), fileType: "pdf", untouched: t.untouched, text, current };
+    const filledPdf = await fillPdf(t.file, values);
+    const warnings = filledPdf.tooLong.map(
+      (x) =>
+        `"${x.field}" holds ${x.length} characters and the form says that field allows ${x.allowed}. The whole value was written. Open the PDF and check that it fits on the page.`,
+    );
+    return { doc, fields, check, file: filledPdf.file, fileType: "pdf", untouched: t.untouched, warnings, text, current };
   }
   const filled = fillDocx(t.file, values);
-  return { doc, fields, check, file: filled.buffer, fileType: "docx", untouched: [], text: wordText(filled.buffer, "stored"), current };
+  return {
+    doc,
+    fields,
+    check,
+    file: filled.buffer,
+    fileType: "docx",
+    untouched: [],
+    warnings: [],
+    text: wordText(filled.buffer, "stored"),
+    current,
+  };
 }
 
 export async function editField(q: Q, user: User, fieldId: number, value: string): Promise<number> {
@@ -655,11 +672,19 @@ export { FACT_KINDS };
  * Fill, in one step, every document the signed note calls for that has a template and is not already made
  * from this version of the note. Each one is still a draft that a clinician must approve.
  */
-export async function createCalledFor(q: Q, user: User, ctx: Context): Promise<Array<{ id: number; title: string }>> {
+export async function createCalledFor(
+  q: Q,
+  user: User,
+  ctx: Context,
+): Promise<{ made: Array<{ id: number; title: string }>; noTemplate: string[] }> {
   const made: Array<{ id: number; title: string }> = [];
+  const noTemplate: string[] = [];
   for (const want of documentsCalledFor(ctx.full)) {
     const t = (await q("SELECT id, name FROM form_templates WHERE kind = $1 ORDER BY id LIMIT 1", [want.kind]))[0];
-    if (!t) continue;
+    if (!t) {
+      noTemplate.push(TEMPLATE_KIND_LABEL[want.kind]);
+      continue;
+    }
     if (
       (await q("SELECT 1 FROM documents WHERE note_id = $1 AND template_id = $2 AND status <> 'out_of_date'", [ctx.full.note.id, t.id]))
         .length
@@ -667,5 +692,5 @@ export async function createCalledFor(q: Q, user: User, ctx: Context): Promise<A
       continue;
     made.push({ id: await createDocument(q, user, ctx, t.id), title: t.name });
   }
-  return made;
+  return { made, noTemplate };
 }

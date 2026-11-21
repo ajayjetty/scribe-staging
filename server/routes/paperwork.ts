@@ -46,14 +46,15 @@ export function register(c: Routes): void {
     if (first.full.note.status !== "signed") throw new Refused("A document can only be made from the current signed note.", 409);
     const lines = plainSourceLines(first.full);
     const plain = await logged(db, req.user!, getModel(), "plain", lines.join("\n").length, () => getModel().plain(lines));
-    const made = await walled(req, async (q, u) => createCalledFor(q, u, { ...(await loadContext(q, nid)), plain }));
+    const { made, noTemplate } = await walled(req, async (q, u) => createCalledFor(q, u, { ...(await loadContext(q, nid)), plain }));
+    const missing = noTemplate.length ? ` No template is loaded for: ${noTemplate.join(", ")}. An admin can add one under Templates.` : "";
     await backToNote(
       req,
       res,
       nid,
-      made.length
+      (made.length
         ? `Filled ${made.length} document${made.length === 1 ? "" : "s"}: ${made.map((m) => m.title).join(", ")}. Each still needs a clinician's approval.`
-        : "Every document this note calls for is already made.",
+        : "Every document this note calls for that has a template is already made.") + missing,
     );
   });
   get("/documents/:id", async (req, res) => {

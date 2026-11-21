@@ -89,12 +89,9 @@ export function changesInXml(xml: string): TrackedChange[] {
   return out;
 }
 export function trackedChanges(buffer: Buffer): TrackedChange[] {
-  try {
-    const xml = new PizZip(buffer).file("word/document.xml")?.asText();
-    return xml ? changesInXml(xml) : [];
-  } catch {
-    return [];
-  }
+  // A file that cannot be opened throws: a failed read is never reported as "no tracked changes".
+  const xml = new PizZip(buffer).file("word/document.xml")?.asText();
+  return xml ? changesInXml(xml) : [];
 }
 const q = (s: string) => `"${s.replace(/"/g, "\u201d")}"`;
 const day = (iso: string | null) =>
