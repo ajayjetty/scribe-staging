@@ -3,6 +3,7 @@
  * Anthropic (the builder's own key) and any server that speaks the OpenAI chat API, which includes
  * a model running on the organisation's own hardware.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -71,16 +72,19 @@ export function splitByTurns(transcript: string, max: number): string[] {
   return parts;
 }
 
-/** How many times the last call was sent, for the call log. */
-export const lastTries = { n: 1 };
+/**
+ * How many times the current call has been sent, for the call log. Kept per call (not in a shared variable),
+ * so two people drafting at the same moment never see each other's count.
+ */
+export const callTries = new AsyncLocalStorage<{ n: number }>();
 
 /** One more try when an answer is unreadable. A declined request is never sent again. */
 function withRetry(ask: Ask): Ask {
   return async (system, user, schema) => {
-    lastTries.n = 1;
+    const tries = callTries.getStore();
     try { return await ask(system, user, schema); } catch (e) {
       if (!(e instanceof ModelUnreadable)) throw e;
-      lastTries.n = 2;
+      if (tries) tries.n = 2;
       return ask(system, user, schema);
     }
   };

@@ -20,7 +20,8 @@
 
 ## What you must do when you deploy it
 
-- Set `DEMO_MODE=0`. Demo mode publishes its sign-ins on the sign-in page.
+- Set `DEMO_MODE=0`. Demo mode publishes its sign-ins on the sign-in page. When the server starts with demo mode off, any account that still has the published demo password is locked; make real accounts with `npm run create-admin`.
+- Read `QUALITY-AUDIT.md`: it lists what is still weak, worst first.
 - Serve it over https from your own reverse proxy and set `TRUST_PROXY=1`. Do not expose port 3000 directly.
 - Set a strong `POSTGRES_PASSWORD`. Do not publish the database port.
 - Encrypt the disk or volume that holds the database, and back it up.

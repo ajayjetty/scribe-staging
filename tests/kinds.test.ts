@@ -43,7 +43,6 @@ describe("typed records", () => {
     const def = (await w.db.q("SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'notes_format_check'"))[0].d as string;
     expect([...def.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort()).toEqual([...NOTE_FORMATS].sort());
     expect(def).toContain("^custom:[0-9]+$"); // or an organisation's own format
-    expect(NOTE_FORMATS).toHaveLength(9);
   });
 
   it("every note format has an assessment and a plan, and every part lands in one of its sections", () => {

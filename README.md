@@ -161,7 +161,7 @@ Drafts 40 made-up visits with the model in `.env` and prints how many lines coul
 
 ## Where it is going
 
-[ROADMAP.md](ROADMAP.md) is the twelve month plan, [TASKS.md](TASKS.md) the 200 tasks behind it, [docs/STATE-OF-THE-ART.md](docs/STATE-OF-THE-ART.md) the sourced research and gap list, and [STATUS.md](STATUS.md) what is done and proven today.
+[ROADMAP.md](ROADMAP.md) is the twelve month plan, [TASKS.md](TASKS.md) the 200 tasks behind it, [docs/STATE-OF-THE-ART.md](docs/STATE-OF-THE-ART.md) the sourced research and gap list, [STATUS.md](STATUS.md) what is done and the evidence for each finished task, and [QUALITY-AUDIT.md](QUALITY-AUDIT.md) what a careful reviewer would object to, fixed and still open.
 
 ## Licence
 

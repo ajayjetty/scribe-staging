@@ -1,0 +1,50 @@
+# Quality audit
+
+Date: 2026-11-21. Written by the build session, reading its own code the way a CTO would before adopting it.
+
+The owner's standard (`QUALITY.md` in the plan repository) did not exist yet when this was written. This audit uses three rules given ahead of it: a task is ticked only with evidence; no test that merely mirrors the code; no claim in the README without proof. When the full standard appears, this file is redone against it.
+
+How to read it: findings are ordered worst first. "Fixed" means changed in this repository with a test that fails without the fix. "Open" means still true today.
+
+## Fixed in this pass
+
+| # | Finding | Why it mattered | Fix | Proof |
+|---|---|---|---|---|
+| 1 | **Demo sign-ins survived leaving demo mode.** A server first started with `DEMO_MODE=1` and later switched to `0` kept every demo account, all sharing a password printed in this repository. | Anyone who read the README could sign in to a server that had moved to real use. | On start with demo mode off, every account that still has the published password is locked and its sessions ended. | `tests/quality.test.ts`, "leaving demo mode" |
+| 2 | **The server log could hold patient data.** An unexpected error was logged whole. A database error's details can quote an entire row, and a model error can quote what was sent to it. | Log files are copied, shipped and read by people who should never see a transcript. | Errors are logged as kind, error code, route pattern and code location only. Never the message or details. | `tests/quality.test.ts`, "the server log" (two tests) |
+| 3 | **The signature fingerprint was stored and never checked.** Signing recorded a hash of the note; nothing ever compared it again. | It looked like tamper evidence and was not. | Every read of a signed note recomputes the fingerprint. A mismatch is shown on screen and blocks export, new documents, approval and download. | `tests/quality.test.ts`: the guard trigger is switched off as the database owner, a signed line is rewritten, and each of the five paths refuses |
+| 4 | **Words in the address bar were shown as the app's own messages.** `?error=...` on any page printed that text in a red box. | A crafted link could put a convincing instruction on a real Scribe page. | Messages carried in an address need a seal made with the server's secret, bound to that exact message. | `tests/quality.test.ts`, "a message shown after a redirect" |
+| 5 | **A shared counter between requests.** The number of tries for a model call lived in one module variable. | Two people drafting at once could log each other's count. Small, but exactly the kind of bug that erodes trust in a log. | The count lives with the call (async context). | `tests/quality.test.ts`, "two people drafting at the same moment" |
+| 6 | **Three tests only restated a constant** (the list of approvals, the safety line, the number of formats). | They would pass for wrong behaviour and fail for a harmless rename. | Removed. What they guarded is tested where it is enforced. | `git log` for this commit |
+| 7 | **"Calls nothing outside unless told to" was a claim with no check.** | A CTO would ask how we know. | A test scans the server code: only the model provider and the transcription provider may open a connection. | `tests/quality.test.ts`, last test |
+| 8 | **A commit was pushed with a test file that did not compile** (`f82cf0f`), because the test output was filtered and the commit command did not depend on the tests passing. | The main branch was red for one commit. | `npm run verify` (types, then tests); commits now depend on it. CI caught it, which is what CI is for. | CI run 44941800177 (red), 44941876880 (green) |
+
+## Open, worst first
+
+| # | Finding | Severity | What it would take |
+|---|---|---|---|
+| 9 | **No real model, no real transcriber and no clinician has ever touched this.** Every claim about drafting quality rests on a stand-in and on scripted visits. | High | A key or model server for this project; a clinician; then publish the numbers, good or bad. |
+| 10 | **The source check proves presence, not meaning.** A line is accepted if its quoted words are in the transcript, even if the line misreads them. A model could quote "no chest pain" and write "chest pain". | High (and stated in `KNOWN_ISSUES.md`) | An entailment check, or showing source words more prominently than the line. Today the clinician's reading is the only defence. |
+| 11 | **`server/app.ts` is one 600-line function** holding every route, and `server/views/pages.ts` is long template strings. | Medium | Split routes by area (visits, notes, paperwork, admin). No behaviour change; tests already cover the routes. |
+| 12 | **Database rows are untyped** (`Record<string, any>`). A misspelled column is a runtime `undefined`, not a compile error. | Medium | Row types per table, or generated types. |
+| 13 | **No linter or formatter, and about 116 lines over 220 characters.** | Medium | Add one, reformat once in its own commit. |
+| 14 | **Whole files are held in memory.** A 50 MB recording is read into memory, stored as one database value when kept, and a Word template is unzipped in memory with no limit on its unpacked size. | Medium | Stream to disk or object storage; cap unpacked size. |
+| 15 | **Only sign-in is rate limited**, and that limit is per process and resets on restart. | Medium | Limits in the database or at the proxy; a general per-user limit on model calls exists only as the monthly ceiling. |
+| 16 | **The app's own database login is all-powerful.** The wall binds the role used for requests; migrations, seeding, sign-in lookup and the recording purge run above it. | Medium | Separate logins for migration and for run time. |
+| 17 | **The session secret is kept in the database in plain text** when `SESSION_SECRET` is not set. | Medium | Require it in real use; refuse to start without it when demo mode is off. |
+| 18 | **No second sign-in factor, no single sign-on, no password reset, passwords checked for length only.** | Medium | Roadmap month 10 (September 2027). |
+| 19 | **The container runs TypeScript through a loader at run time** instead of a built artifact, and the image has not been scanned. | Low | A build step and a scan in CI. |
+| 20 | **Sign-in has no form token.** Another site could sign a visitor in to an account the attacker controls. | Low | A pre-session token on the sign-in form. |
+| 21 | **Styles are allowed inline** in the content security policy. Scripts are not. | Low | Move the few inline styles to the style sheet. |
+| 22 | **Every page load runs up to three small transactions** (session, organisation name, model allowance). | Low | Fold into one. |
+| 23 | **Migrations only go forward.** There is no tested way back. | Low | Document restore-from-backup as the way back; test an upgrade from every released version. |
+| 24 | **Record numbers in addresses count across organisations.** | Low | Per-organisation numbering or opaque ids. |
+| 25 | **Tasks ticked with a caveat.** 7 (phone: layout checked, not every flow), 41 and 42 (recorder tested with a synthetic tone), 15 (Docker only in CI). | Stated | Listed with their evidence in `STATUS.md`. |
+
+## What a reviewer can run
+
+```bash
+npm run verify
+```
+
+Types, then 150-odd tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.

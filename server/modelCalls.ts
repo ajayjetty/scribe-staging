@@ -5,7 +5,7 @@
  */
 import type { Db, Row } from "./db";
 import { Refused } from "./approvals";
-import { lastTries } from "./model/llm";
+import { callTries } from "./model/llm";
 import { ModelDeclined, ModelUnreadable, type Model } from "./model/types";
 import type { User } from "./notes";
 import { inOrg } from "./wall";
@@ -27,12 +27,12 @@ export async function logged<T>(db: Db, user: User, model: Model, purpose: Purpo
   const a = await allowance(db, user.orgId);
   if (a.limit != null && a.used >= a.limit) throw new Refused(`This organisation has used all ${a.limit} of its model calls for this month. An admin can raise the limit under Model use. Notes can still be written and signed by hand.`, 429);
   const started = Date.now();
-  lastTries.n = 1;
+  const tries = { n: 1 };
   const row = (ok: boolean, outputChars: number | null, failure: string | null): Promise<Row[]> => inOrg(db, user.orgId, (q) => q(
     "INSERT INTO model_calls (org_id, user_id, purpose, model, left_server, input_chars, output_chars, ok, failure, tries, ms) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
-    [user.orgId, user.id, purpose, model.name, model.leavesServer, inputChars, outputChars, ok, failure, lastTries.n, Date.now() - started]));
+    [user.orgId, user.id, purpose, model.name, model.leavesServer, inputChars, outputChars, ok, failure, tries.n, Date.now() - started]));
   try {
-    const out = await fn();
+    const out = await callTries.run(tries, fn);
     await row(true, JSON.stringify(out).length, null);
     return out;
   } catch (e) {

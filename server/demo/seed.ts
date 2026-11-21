@@ -64,3 +64,20 @@ export async function seedDemo(db: Db): Promise<boolean> {
   });
   return true;
 }
+
+/**
+ * LEAVING DEMO MODE. The demo sign-ins share a password that is printed in this repository. When the server
+ * starts with demo mode off, every account that still has that password is locked: it can no longer sign in.
+ * What those accounts signed stays on record. Returns how many were locked.
+ */
+export async function lockDemoSignIns(db: Db): Promise<number> {
+  const { default: bcrypt } = await import("bcryptjs");
+  const rows = await db.q("SELECT id, password_hash FROM users WHERE removed_at IS NULL AND email LIKE '%.demo'");
+  let locked = 0;
+  for (const r of rows) {
+    if (!(await bcrypt.compare(DEMO_PASSWORD, r.password_hash))) continue;
+    await db.q("UPDATE users SET removed_at = now(), session_epoch = session_epoch + 1 WHERE id = $1", [r.id]);
+    locked++;
+  }
+  return locked;
+}

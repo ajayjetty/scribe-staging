@@ -3,7 +3,7 @@ import { env } from "./env";
 import { migrate, openPglite, openPostgres } from "./db";
 import { loadSecret } from "./auth";
 import { createApp } from "./app";
-import { seedDemo } from "./demo/seed";
+import { lockDemoSignIns, seedDemo } from "./demo/seed";
 import { getModel } from "./model";
 import { purgeRecordings } from "./recordings";
 
@@ -13,6 +13,10 @@ async function main(): Promise<void> {
   if (ran.length) console.log(`[db] applied ${ran.join(", ")}`);
   await loadSecret(db);
   if (env.demoMode && (await seedDemo(db))) console.log("[demo] loaded made-up demo organisations, people, patients and visits");
+  if (!env.demoMode) {
+    const locked = await lockDemoSignIns(db);
+    if (locked) console.log(`[demo] DEMO MODE is off: locked ${locked} demo sign-in${locked === 1 ? "" : "s"} that still had the published demo password. Create real accounts with: npm run create-admin`);
+  }
   const model = getModel();
   console.log(`[model] ${model.name}. ${model.leavesServer ? "Transcripts are sent to this model service." : "Nothing leaves this server."}`);
   console.log(`[db] ${env.databaseUrl ? "PostgreSQL" : `in-process database at ${env.dataDir} (set DATABASE_URL for a real PostgreSQL)`}`);

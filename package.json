@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:postgres": "vitest run --poolOptions.forks.maxForks=1",
     "check": "tsc --noEmit",
+    "verify": "tsc --noEmit && vitest run",
     "create-admin": "tsx scripts/create-admin.ts",
     "eval": "tsx scripts/eval.ts",
     "seed:large": "tsx scripts/seed-large.ts",

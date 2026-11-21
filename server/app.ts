@@ -6,7 +6,7 @@ import type { Db, Q } from "./db";
 import { env } from "./env";
 import { audit } from "./audit";
 import { Refused } from "./approvals";
-import { changePassword, hashPassword, MIN_PASSWORD, requireCsrf, requireUser, sessions, signIn, signOut } from "./auth";
+import { changePassword, hashPassword, MIN_PASSWORD, sealOf, requireCsrf, requireUser, sessions, signIn, signOut } from "./auth";
 import { catalog, codeSourceLines, decideCode, storeSuggestions, suggestionsOf } from "./codes";
 import { DEMO_ORGS, DEMO_PASSWORD } from "./demo/seed";
 import { extractText, MAX_FILE_MB } from "./engine/readFile";
@@ -31,6 +31,17 @@ const id = (v: unknown): number => {
   if (!Number.isInteger(n) || n <= 0) throw new NotFound("Not found.");
   return n;
 };
+
+/**
+ * One line for the server log about an unexpected error: what kind, which route pattern, and where in the code.
+ * Never the error's own message or details. A database error's details can quote a whole row (a transcript,
+ * a name), and a model error can quote what was sent to it; neither belongs in a log file.
+ */
+export function safeErrorLine(method: string, route: string, err: unknown): string {
+  const e = err as { name?: string; code?: string; stack?: string };
+  const where = String(e?.stack ?? "").split("\n").filter((l) => l.includes("/server/")).slice(0, 2).map((l) => l.trim().replace(/^at /, "").replace(/\(?file:\/\/[^)]*\/server\//, "(server/").replace(/^.*\/server\//, "server/")).join(" < ");
+  return `[error] ${method} ${route} ${e?.name ?? "Error"}${e?.code ? ` code=${e.code}` : ""}${where ? ` at ${where}` : ""}`;
+}
 
 export function createApp(db: Db): express.Express {
   const app = express();
@@ -64,13 +75,20 @@ export function createApp(db: Db): express.Express {
   /** Work for the signed-in person's organisation, inside the wall. */
   const walled = <T>(req: Request, fn: (q: Q, user: User) => Promise<T>): Promise<T> => inOrg(db, req.user!.orgId, (q) => fn(q, req.user!));
   const handle = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler => (req, res, next) => { fn(req, res).catch(next); };
+  // A message shown after a redirect travels in the address with a seal only this server can make, so a
+  // link crafted by someone else cannot put words on a Scribe page.
   const flashTo = (res: Response, path: string, message?: string, bad = false): void => {
-    res.redirect(message ? `${path}${path.includes("?") ? "&" : "?"}${bad ? "error" : "flash"}=${encodeURIComponent(message)}` : path);
+    const kind = bad ? "error" : "flash";
+    res.redirect(message ? `${path}${path.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(message)}&seal=${sealOf(`${kind}:${message}`)}` : path);
+  };
+  const sealed = (req: Request, kind: "flash" | "error"): string | undefined => {
+    const m = req.query[kind];
+    return typeof m === "string" && req.query.seal === sealOf(`${kind}:${m}`) ? m : undefined;
   };
   const show = async (req: Request, res: Response, title: string, body: string): Promise<void> => {
     const model = getModel(), tr = getTranscriber();
     const opts: PageOpts = { transcriberName: req.user ? tr.name : undefined, transcriberLeaves: tr.leavesServer, title, user: req.user, csrf: req.session?.csrf, demo: env.demoMode, modelName: req.user ? model.name : undefined, modelLeaves: model.leavesServer,
-      flash: typeof req.query.flash === "string" ? req.query.flash : undefined, error: typeof req.query.error === "string" ? req.query.error : undefined };
+      flash: sealed(req, "flash"), error: sealed(req, "error") };
     if (req.user && !opts.error) opts.error = (await allowance(db, req.user.orgId)).warning ?? undefined;
     if (req.user) opts.orgName = (await walled(req, (q) => q("SELECT name FROM orgs WHERE id = current_org_id()")))[0]?.name;
     res.send(page(opts, body));
@@ -571,7 +589,7 @@ export function createApp(db: Db): express.Express {
     // A refusal raised by a database guard (signed notes, approved documents) is a plain sentence written in the migration.
     const guard = err.code === "P0001";
     const status = known ? err.status ?? 400 : tooBig ? 413 : guard ? 409 : 500;
-    if (status === 500) console.error("[error]", req.method, req.path, err);
+    if (status === 500) console.error(safeErrorLine(req.method, req.route?.path ?? "(no route)", err));
     const message = known || guard ? err.message : tooBig ? `That file is too large. Recordings may be up to ${MAX_AUDIO_MB} MB and transcript files up to ${MAX_FILE_MB} MB.` : "Something went wrong. Nothing was saved.";
     res.status(status);
     show(req, res, "Could not do that", `<div class="card"><h1>Could not do that</h1><p class="flash bad">${esc(message)}</p><p><a href="/">Visits</a></p></div>`).catch(() => res.end());

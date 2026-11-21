@@ -5,7 +5,7 @@ Thank you for helping. A few rules keep this project safe to use in healthcare.
 ## Rules that are never broken
 
 1. **No real patient data, ever.** Not in code, tests, issues, pull requests, screenshots or logs. Every example is made up and says so.
-2. **The clinician signs.** No change may make a note final, or let a document leave, without a clinician's yes. The list of actions that need a yes is in `server/approvals.ts` and is closed on purpose: changing it means changing `tests/approvals.test.ts` and saying why.
+2. **The clinician signs.** No change may make a note final, or let a document leave, without a clinician's yes. The list of actions that need a yes is in `server/approvals.ts` and is closed on purpose. Each one is also enforced where it is used and, for signing and approval, again in the database; a change needs a test that shows the new rule holding.
 3. **The wall stays on.** Every new table that holds an organisation's data needs an `org_id`, a row rule, and an entry in `tests/wall.test.ts`. That test fails if you forget.
 4. **Every value has a source.** A line of a note or a blank of a document must say where it came from. Model output is checked by code, never trusted.
 5. **Typed fields.** A new kind of record is a contract in `server/kinds.ts` with a real typed column per field. No loose JSON for clinical facts.

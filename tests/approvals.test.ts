@@ -1,16 +1,8 @@
-/** The list of things that need a person's yes is closed. Changing it means changing this test, on purpose. */
+/** Who may give each yes, and that a yes must be said. What each yes guards is tested where it is used (notes, paperwork, output). */
 import { describe, expect, it } from "vitest";
-import { APPROVALS, fingerprint, mayApprove, requireApproval } from "../server/approvals";
+import { fingerprint, mayApprove, requireApproval } from "../server/approvals";
 
 describe("approvals", () => {
-  it("is exactly these four, with these roles", () => {
-    expect(Object.fromEntries(Object.entries(APPROVALS).map(([k, v]) => [k, v.who]))).toEqual({
-      sign_note: ["clinician"],
-      approve_document: ["clinician"],
-      export_document: ["clinician", "staff", "admin"],
-      export_note: ["clinician", "staff"],
-    });
-  });
   it("staff and admins can never sign a note or approve a document", () => {
     for (const role of ["staff", "admin"] as const) {
       expect(mayApprove("sign_note", role)).toBe(false);

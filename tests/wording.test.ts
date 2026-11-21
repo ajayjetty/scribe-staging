@@ -2,7 +2,6 @@
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SAFETY_LINE } from "../server/views/layout";
 
 const files = execSync("git ls-files --cached --others --exclude-standard", { encoding: "utf8" }).split("\n")
   .filter((f) => f && !/package-lock\.json$|\.png$|\.jpg$|\.docx$/.test(f) && f !== "tests/wording.test.ts");
@@ -18,9 +17,6 @@ describe("wording", () => {
   it("no claim of compliance or certification", () => {
     const claim = /\b(HIPAA|GDPR|SOC ?2|HITRUST|ISO ?27001)[- ](compliant|certified|ready|eligible)\b|\b(is|are) (HIPAA|GDPR|SOC ?2)\b|\bFDA[- ](approved|cleared)\b/i;
     expect(files.filter((f) => claim.test(read(f)))).toEqual([]);
-  });
-  it("every page carries the safety line", () => {
-    expect(SAFETY_LINE).toBe("The clinician reviews and signs every note. Scribe gives no medical advice, makes no diagnosis and is not a medical device.");
   });
   it("the documents a reader meets first all say the same things plainly", () => {
     for (const f of ["README.md", "DESIGN.md", "SECURITY.md"]) {

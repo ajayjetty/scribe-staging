@@ -76,7 +76,9 @@ export async function storeDraft(q: Q, actor: Actor, visit: Row, format: NoteFor
   return { noteId: note.id, leftOut, untraced };
 }
 
-export type FullNote = { note: Row; items: Row[]; facts: Record<FactKind, Row[]>; untraced: number };
+export type FullNote = { note: Row; items: Row[]; facts: Record<FactKind, Row[]>; untraced: number;
+  /** False when a signed note no longer matches the fingerprint taken at signing: something changed it behind the app's back. */
+  intact: boolean };
 
 export async function getNote(q: Q, noteId: number): Promise<FullNote> {
   const note = await one(q, `SELECT n.*, n.signed_at::text AS signed_at, u.name AS signed_by_name, u.credentials AS signed_by_credentials
@@ -90,7 +92,9 @@ export async function getNote(q: Q, noteId: number): Promise<FullNote> {
     facts[kind] = await q(`SELECT * FROM ${KINDS[kind].table} WHERE note_id = $1 ORDER BY id`, [noteId]);
     untraced += facts[kind].filter((f) => f.source === "untraced").length;
   }
-  return { note, items, facts, untraced };
+  const full: FullNote = { note, items, facts, untraced, intact: true };
+  full.intact = note.status === "draft" || noteFingerprint(full) === note.signed_hash;
+  return full;
 }
 
 /** The newest version of a visit's note, and every version for the history list. */
@@ -239,6 +243,10 @@ export function changesOf(full: FullNote): Change[] {
   return out;
 }
 
+export const NOT_INTACT = "This signed note no longer matches what was signed. Nothing can be made from it or exported until someone looks into it.";
+/** Refuse to use a signed note whose content no longer matches its signature. */
+export function requireIntact(full: FullNote): void { if (!full.intact) throw new Refused(NOT_INTACT, 409); }
+
 /** What a signature covers: every line and every typed fact, in order. */
 export function noteFingerprint(full: FullNote): string {
   return fingerprint({
@@ -303,6 +311,7 @@ const sourceSaid = (i: Row): string => i.source === "transcript" ? `from the tra
 export async function exportNote(q: Q, user: User, noteId: number): Promise<{ fileName: string; docx: Buffer }> {
   requireApproval("export_note", user.role, true);
   const full = await getNote(q, noteId);
+  requireIntact(full);
   if (full.note.status !== "signed") throw new Refused(full.note.status === "draft" ? "A note that is not signed cannot be exported." : "This version was replaced by a correction. Export the current signed version.", 409);
   const visit = await getVisit(q, full.note.visit_id);
   const org = (await q("SELECT name FROM orgs WHERE id = current_org_id()"))[0];

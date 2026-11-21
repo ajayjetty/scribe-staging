@@ -2,7 +2,7 @@
 import type { Row } from "../db";
 import { APPROVALS } from "../approvals";
 import { formatOf, FORMATS, KINDS, NOTE_FORMATS, PARTS, SEXES, VISIT_TYPES, type Field } from "../kinds";
-import { FACT_KINDS, type Change, type FactKind, type FullNote, type User } from "../notes";
+import { FACT_KINDS, NOT_INTACT, type Change, type FactKind, type FullNote, type User } from "../notes";
 import { unusedClinicianSentences } from "../provenance";
 import { speakersOf } from "../speakers";
 import { clock, secondsAt } from "../transcribe/captions";
@@ -132,7 +132,7 @@ export function visitPage(a: { calledFor: Array<{ label: string; why: string }>;
       <p><button ${full.untraced ? "disabled" : ""}>Sign note as ${esc(user.name)}</button></p></form>
       <p class="muted">Nothing is final until you sign. A signed note cannot be changed; a correction is a new version that you sign again.</p></div>`
       : `<p class="muted">This note is a draft. A clinician must review and sign it before any paperwork can be made.</p>`) : "";
-    const signed = full.note.status !== "draft" ? `<p>${tag(full.note.status)} Signed by <b>${esc(full.note.signed_by_name)}${full.note.signed_by_credentials ? `, ${esc(full.note.signed_by_credentials)}` : ""}</b> on ${esc(when(full.note.signed_at))}.
+    const signed = full.note.status !== "draft" ? `${full.intact ? "" : `<p class="flash bad">${esc(NOT_INTACT)}</p>`}<p>${tag(full.note.status)} Signed by <b>${esc(full.note.signed_by_name)}${full.note.signed_by_credentials ? `, ${esc(full.note.signed_by_credentials)}` : ""}</b> on ${esc(when(full.note.signed_at))}.
       <a class="btn quiet" style="padding:2px 8px;font-size:12px" href="/notes/${full.note.id}/print" target="_blank" rel="noopener">Print view</a>
       <a class="btn quiet" style="padding:2px 8px;font-size:12px" href="/notes/${full.note.id}/changes">What changed before signing</a>
       ${full.note.status === "signed" && user.role !== "admin" ? `<a class="btn quiet" style="padding:2px 8px;font-size:12px" href="/notes/${full.note.id}/download">Download as Word</a>` : ""}

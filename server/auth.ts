@@ -3,7 +3,7 @@
  * passwords, and a token on every form so another site cannot post on a signed-in person's behalf.
  */
 import bcrypt from "bcryptjs";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import type { NextFunction, Request, Response } from "express";
 import type { Db } from "./db";
@@ -31,6 +31,9 @@ export async function loadSecret(db: Db): Promise<void> {
 
 /** A hash nobody has the password for. */
 const NOBODY = bcrypt.hashSync(randomBytes(24).toString("hex"), 10);
+
+/** A short seal over some text, made with the server's own secret. Used for messages carried in an address. */
+export const sealOf = (text: string): string => createHmac("sha256", secret ?? "").update(text).digest("base64url").slice(0, 22);
 
 export const hashPassword = (plain: string): Promise<string> => bcrypt.hash(plain, 10);
 

@@ -2,7 +2,7 @@
 
 Updated after every finished task, so another person, account or AI can continue from this repository alone.
 
-Last update: 2026-11-21. 52 of 200 tasks ticked.
+Last update: 2026-11-21. 52 of 200 tasks ticked, each with evidence below. Quality now outranks task count.
 
 ## What this is
 
@@ -53,13 +53,74 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 145 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| 151 tests pass on the in-process database | `npm test` | 2026-11-21 |
 | The same 137 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
 | `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |
 | Types, tests and the PostgreSQL tests pass on a clean hosted machine | same run, job `test` | 2026-11-21 |
 | `MANUAL_TEST.md` walked at desktop width, layout checked at phone width | `docs/manual-test-runs/2026-11-21.md` | 2026-11-21 |
+
+## Evidence for every ticked task
+
+A task is ticked only when the thing in this column exists. Run all the tests with `npm run verify`; they also run on every push (latest green run: 44941876880 on commit `09a3dc7`).
+
+| Task | Evidence |
+|---|---|
+| 1 | `tests/audio.test.ts`: "hands back each demo visit's made-up transcript", "refuses any other audio" |
+| 2 | `tests/audio.test.ts`: "makes a visit whose transcript came from audio" |
+| 3 | `tests/audio.test.ts`: same test asserts no recording row; "keeps the recording ... only when"; later `tests/audio2.test.ts` "recordings follow the organisation's rule" |
+| 4 | `tests/audio.test.ts`: "is sent the recording with the key" (against a local fake server; no real transcriber run) |
+| 5 | `tests/audio.test.ts`: "the page names the transcriber" |
+| 6 | `docs/manual-test-runs/2026-11-21.md`, desktop table. Steps C6, F3, J not run |
+| 7 | `docs/phone-visit.jpg`, `docs/phone-document.jpg`, same run file. Caveat: layout checked page by page; flows not all repeated at phone width |
+| 8 | `docs/use-cases/clinic.md`, `hospital-department.md`, `builder.md` |
+| 9 | `docs/use-cases/referral-coordinator.md` |
+| 10 | `docs/for-startups.md`, `docs/for-enterprises.md`, linked from `README.md` |
+| 11 | `docs/launch-post-draft.md` (not published) |
+| 12 | `tests/editing.test.ts`: "changing your own password" |
+| 13 | `tests/editing.test.ts`: "editing a patient", "editing a visit" |
+| 14 | `tests/editing.test.ts`: "editing a typed fact in place" |
+| 15 | CI run 44936573508, job `compose`: `docker compose up`, sign-in on demo data. Caveat: never run by hand |
+| 16 | `.github/workflows/checks.yml`; same CI run, job `test` |
+| 17 | `tests/output.test.ts`: "adds 30 patients and 90 visits"; `npm run seed:large` |
+| 18 | `tests/output.test.ts`: print view tests (draft and signed) |
+| 19 | `tests/output.test.ts`: "exports as a Word file that carries the signature" |
+| 20 | `docs/blog/01-show-the-source.md` |
+| 23 | `eval/visits.ts`; `tests/eval.test.ts`: "is 40 made-up visits", "every expected fact is really said" |
+| 24 | `npm run eval` prints the table; `eval/results/stand-in-not-a-model.md`; `tests/eval.test.ts` scorer tests |
+| 25 | `tests/modelcalls.test.ts`: unreadable once, unreadable twice, declined, other |
+| 26 | `tests/model.test.ts`: "a long visit" (two tests, about 20,000 made-up words) |
+| 27 | `tests/modelcalls.test.ts`: "is logged without any content" |
+| 28 | `tests/modelcalls.test.ts`: "the monthly ceiling". Note: a ceiling on calls, not on money |
+| 29 | `tests/kinds.test.ts`: database and code agree on formats; `docs/examples/note-formats.md`; `tests/examples.test.ts` |
+| 30 | `tests/formats.test.ts` (six tests) |
+| 31 | `tests/review.test.ts`: "a clinician's drafting style" |
+| 32 | `tests/review.test.ts`: "drafting one section again" |
+| 33 | `tests/review.test.ts`: "what changed before signing" |
+| 34 | `tests/provenance.test.ts`: "what the note left out" |
+| 35 | `docs/blog/02-eval-without-patients.md` |
+| 36 | `docs/clinician-review.md`. No review has happened |
+| 38 | `tests/audio2.test.ts`: "a caption file makes a visit with times ... each drafted line then shows when it was said" |
+| 40 | `tests/audio2.test.ts`: "who is speaking" (two tests). Scribe does not separate voices itself |
+| 41 | `docs/manual-test-runs/2026-11-21.md`, recording table; `tests/audio2.test.ts` page test. Caveat: synthetic tone, not a microphone |
+| 42 | same run file: pause, resume, discard rows. Same caveat |
+| 44 | `tests/audio2.test.ts`: "dictation" (three tests) |
+| 45 | `tests/audio2.test.ts`: "caption files" (.vtt and .srt) |
+| 47 | `tests/audio2.test.ts`: "the word list is sent to the transcriber as a hint and applied" |
+| 48 | `tests/editing.test.ts` "editing a visit" (transcript editable until a note exists); `tests/audio2.test.ts` asserts the audit row with who and when |
+| 49 | `tests/audio2.test.ts`: "recordings follow the organisation's rule" including the purge |
+| 50 | `tests/audio2.test.ts`: "one transcription at a time" |
+| 52 | `docs/blog/03-local-audio.md` |
+| 53 | `docs/examples/from-audio.md`; `tests/examples.test.ts` "from audio" |
+| 54 | `tests/pdf.test.ts`: fill and read back; download is the filled PDF |
+| 55 | `tests/pdf.test.ts`: "is uploaded by an admin, shows its fields for mapping"; HTTP upload test |
+| 56 | `tests/documents2.test.ts`: "a Word letter as a plain PDF" (two tests) |
+| 57 | `tests/documents2.test.ts`: kinds agree with the database; `docs/examples/more-documents.md`; `tests/examples.test.ts` |
+| 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
+| 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
+
+Quality: `QUALITY-AUDIT.md` lists what a careful reviewer would object to, what was fixed (eight findings, each with a test) and what is still open, worst first.
 
 ## Not proven
 
@@ -75,7 +136,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## Next task
 
-Task 58 of `TASKS.md` (blanks written as underscores in Word templates), then 59, 60, 61, 64 to 68.
+When `QUALITY.md` appears in the plan repository: redo `QUALITY-AUDIT.md` against it and fix worst first, before new features. Until then: the open findings in `QUALITY-AUDIT.md` that need no outside help (11 split the routes file, 12 typed rows, 13 linter, 17 session secret, 20 sign-in token), then task 58.
 
 Skipped, with the reason. Come back when the reason is gone:
 

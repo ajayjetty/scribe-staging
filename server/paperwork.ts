@@ -14,7 +14,7 @@ import { makeDocx, type Para } from "./docxBuild";
 import { fillDocx, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
 import { formatOf, NotValid, type Part } from "./kinds";
-import { FACT_KINDS, getNote, NotFound, type FullNote, type User } from "./notes";
+import { FACT_KINDS, getNote, NotFound, requireIntact, type FullNote, type User } from "./notes";
 import { locate } from "./provenance";
 import { fillPdf, isPdf, pdfFields } from "./pdfForms";
 import type { PlainLine } from "./model/types";
@@ -268,6 +268,7 @@ export async function loadContext(q: Q, noteId: number): Promise<Context> {
 /** A new draft document from the current signed note. A blank with no mapped field starts empty, for a person to fill. */
 export async function createDocument(q: Q, user: User, ctx: Context, templateId: number): Promise<number> {
   if (ctx.full.note.status !== "signed") throw new Refused("A document can only be made from the current signed note.", 409);
+  requireIntact(ctx.full);
   const t = await getTemplate(q, templateId);
   const doc = (await q("INSERT INTO documents (org_id, note_id, note_version, template_id, kind, title, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id",
     [user.orgId, ctx.full.note.id, ctx.full.note.version, t.id, t.kind, t.name, user.id]))[0];
@@ -321,6 +322,7 @@ export async function approveDocument(q: Q, user: User, id: number, saidYes: boo
   if (d.doc.status === "approved") throw new Refused("This document is already approved.", 409);
   if (!d.current) throw new Refused("The note was corrected after this document was made. Make the document again from the current signed note.", 409);
   if (!d.check.readyToApprove) throw new Refused(d.check.headline, 409);
+  requireIntact(await getNote(q, d.doc.note_id));
   await q("UPDATE documents SET status = 'approved', approved_by = $1, approved_at = now(), approved_hash = $2 WHERE id = $3", [user.id, docFingerprint(d.doc, d.fields), id]);
   await audit(q, user, "approve_document", { kind: "document", id }, d.doc.title);
 }
@@ -331,6 +333,7 @@ export async function exportDocument(q: Q, user: User, id: number): Promise<{ fi
   const d = await getDocument(q, id);
   if (d.doc.status !== "approved") throw new Refused(d.doc.status === "out_of_date" ? "This document is out of date and cannot be exported." : "A clinician has not approved this document yet.", 409);
   if (!d.current) throw new Refused("The note was corrected after this document was approved. It cannot be exported.", 409);
+  requireIntact(await getNote(q, d.doc.note_id));
   if (docFingerprint(d.doc, d.fields) !== d.doc.approved_hash) throw new Refused("This document no longer matches what was approved. It cannot be exported.", 409);
   await audit(q, user, "export_document", { kind: "document", id }, d.doc.title);
   return { fileName: `${String(d.doc.title).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}-${id}.${d.fileType}`, file: d.file, fileType: d.fileType };
