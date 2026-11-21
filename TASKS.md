@@ -4,6 +4,8 @@ Exactly 200 tasks toward the roadmap in `ROADMAP.md`, grouped by month. Each has
 
 A task is ticked only when its proof exists in this repository. Dates are targets, not promises. The owner changes this list as he goes; when it changes, `ROADMAP.md` changes with it.
 
+Tasks are done one version at a time (`VERSIONS.md`): V1 is tasks 1 to 20, V2 is 21 to 68, V3 is 69 to 151, V4 is 152 to 200. A tick outside the current version is marked "early": the work exists and is kept, it does not count, and it is checked again against its proof when its version becomes current.
+
 Rules that hold for every task: made-up data only; the clinician reviews and signs every note; no medical advice and no diagnosis; not a medical device; no claim of any compliance or certification; analysis is shown as association for a person to review.
 
 ## December 2026: Proven foundations and audio in
@@ -33,53 +35,53 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 
 21. [ ] Run the Anthropic provider with a key the owner puts on file for this project. Proof: a recorded run in `docs/model-runs/`, with no patient data.
 22. [ ] Run the OpenAI-compatible provider against a local model server. Proof: a recorded run naming the model and its untraced rate on the eval set.
-23. [x] Evaluation set: 40 made-up visits across 8 visit kinds with expected facts. Proof: `eval/visits/` and a loader test.
-24. [x] Evaluation runner: untraced rate, missed facts, invented facts, per model. Proof: `npm run eval` prints a table; stand-in baseline committed.
-25. [x] Refusal and cut-off handling with a retry and a plain message. Proof: tests with a fake provider for each stop reason.
-26. [x] Long transcripts: split by turns, draft in parts, merge with sources intact. Proof: test on a 20,000 word made-up transcript.
-27. [x] Model call log per organisation: when, which model, sizes, never the content. Proof: table, admin page, test that no transcript text is stored in it.
-28. [x] Spend cap per organisation with a warning before the stop. Proof: test: draft refused at the cap with a plain message.
-29. [x] Specialty note templates: primary care, behavioural health, orthopedics, pediatrics, physical therapy. Proof: five formats in `server/kinds.ts`, each with a made-up example.
-30. [x] Custom note format builder for an admin (sections and their parts). Proof: test: a custom format drafts, signs and fills letters.
-31. [x] Per-clinician style settings (bullets or prose, length) applied in the prompt only. Proof: test: style never changes the source check.
-32. [x] Redraft one section without touching the others. Proof: test: other sections' ids and edits survive.
-33. [x] Show a side-by-side of what changed between a draft and the signed note. Proof: page test.
-34. [x] Flag sentences of the transcript that no line of the note uses. Proof: test: an unused clinician sentence is listed.
-35. [x] Blog draft 2: measuring a scribe without real patients. Proof: `docs/blog/02-eval-without-patients.md`.
-36. [x] Clinician review protocol: a form a clinician fills when reviewing eval output. Proof: `docs/clinician-review.md`; first review recorded when a clinician is available.
+23. [x] Evaluation set: 40 made-up visits across 8 visit kinds with expected facts. Proof: `eval/visits/` and a loader test. **(early, re-verify at V2; does not count yet)**
+24. [x] Evaluation runner: untraced rate, missed facts, invented facts, per model. Proof: `npm run eval` prints a table; stand-in baseline committed. **(early, re-verify at V2; does not count yet)**
+25. [x] Refusal and cut-off handling with a retry and a plain message. Proof: tests with a fake provider for each stop reason. **(early, re-verify at V2; does not count yet)**
+26. [x] Long transcripts: split by turns, draft in parts, merge with sources intact. Proof: test on a 20,000 word made-up transcript. **(early, re-verify at V2; does not count yet)**
+27. [x] Model call log per organisation: when, which model, sizes, never the content. Proof: table, admin page, test that no transcript text is stored in it. **(early, re-verify at V2; does not count yet)**
+28. [x] Spend cap per organisation with a warning before the stop. Proof: test: draft refused at the cap with a plain message. **(early, re-verify at V2; does not count yet)**
+29. [x] Specialty note templates: primary care, behavioural health, orthopedics, pediatrics, physical therapy. Proof: five formats in `server/kinds.ts`, each with a made-up example. **(early, re-verify at V2; does not count yet)**
+30. [x] Custom note format builder for an admin (sections and their parts). Proof: test: a custom format drafts, signs and fills letters. **(early, re-verify at V2; does not count yet)**
+31. [x] Per-clinician style settings (bullets or prose, length) applied in the prompt only. Proof: test: style never changes the source check. **(early, re-verify at V2; does not count yet)**
+32. [x] Redraft one section without touching the others. Proof: test: other sections' ids and edits survive. **(early, re-verify at V2; does not count yet)**
+33. [x] Show a side-by-side of what changed between a draft and the signed note. Proof: page test. **(early, re-verify at V2; does not count yet)**
+34. [x] Flag sentences of the transcript that no line of the note uses. Proof: test: an unused clinician sentence is listed. **(early, re-verify at V2; does not count yet)**
+35. [x] Blog draft 2: measuring a scribe without real patients. Proof: `docs/blog/02-eval-without-patients.md`. **(early, re-verify at V2; does not count yet)**
+36. [x] Clinician review protocol: a form a clinician fills when reviewing eval output. Proof: `docs/clinician-review.md`; first review recorded when a clinician is available. **(early, re-verify at V2; does not count yet)**
 
 ## February 2027: Audio for real
 
 37. [ ] Local Whisper transcriber through whisper.cpp or faster-whisper as an optional service. Proof: compose profile `transcribe`; test with a made-up recording.
-38. [x] Timestamps on transcript lines, kept with each note line's source. Proof: clicking a line gives the time in the recording.
+38. [x] Timestamps on transcript lines, kept with each note line's source. Proof: clicking a line gives the time in the recording. **(early, re-verify at V2; does not count yet)**
 39. [ ] Play the recording from a note line's source. Proof: browser test.
-40. [x] Speaker labels from a diarization step, correctable by the clinician before drafting. Proof: test: relabelled speakers change the draft's sections.
-41. [x] Record in the browser with a visible recording state and a consent reminder the organisation words itself. Proof: browser test at desktop and phone width.
-42. [x] Pause, resume and discard a recording. Proof: browser test.
+40. [x] Speaker labels from a diarization step, correctable by the clinician before drafting. Proof: test: relabelled speakers change the draft's sections. **(early, re-verify at V2; does not count yet)**
+41. [x] Record in the browser with a visible recording state and a consent reminder the organisation words itself. Proof: browser test at desktop and phone width. **(early, re-verify at V2; does not count yet)**
+42. [x] Pause, resume and discard a recording. Proof: browser test. **(early, re-verify at V2; does not count yet)**
 43. [ ] Chunked upload so a long recording survives a dropped connection. Proof: test resumes at the last chunk.
-44. [x] Dictation mode: the clinician speaks the note, not the visit. Proof: a format that treats the speaker as the author; test.
-45. [x] Telehealth: upload the call's audio or its caption file. Proof: tests for .vtt and .srt with speakers.
+44. [x] Dictation mode: the clinician speaks the note, not the visit. Proof: a format that treats the speaker as the author; test. **(early, re-verify at V2; does not count yet)**
+45. [x] Telehealth: upload the call's audio or its caption file. Proof: tests for .vtt and .srt with speakers. **(early, re-verify at V2; does not count yet)**
 46. [ ] Word error rate harness on made-up recordings read by volunteers or synthetic voices. Proof: `npm run eval:audio` prints a table.
-47. [x] Medical vocabulary hints for the transcriber from the organisation's own list. Proof: test: a listed drug name is spelled as listed.
-48. [x] Transcript correction screen before drafting. Proof: test: corrections are logged with who and when.
-49. [x] Delete-the-audio policy per organisation (never keep, keep for N days, keep). Proof: scheduled job test.
-50. [x] Transcription queue so one job runs at a time on a modest server. Proof: test: second job waits; status shown.
+47. [x] Medical vocabulary hints for the transcriber from the organisation's own list. Proof: test: a listed drug name is spelled as listed. **(early, re-verify at V2; does not count yet)**
+48. [x] Transcript correction screen before drafting. Proof: test: corrections are logged with who and when. **(early, re-verify at V2; does not count yet)**
+49. [x] Delete-the-audio policy per organisation (never keep, keep for N days, keep). Proof: scheduled job test. **(early, re-verify at V2; does not count yet)**
+50. [x] Transcription queue so one job runs at a time on a modest server. Proof: test: second job waits; status shown. **(early, re-verify at V2; does not count yet)**
 51. [ ] Phone-first recording page that works as an installed web app. Proof: manifest, offline shell, screenshot.
-52. [x] Blog draft 3: an ambient scribe that never leaves the building. Proof: `docs/blog/03-local-audio.md`.
-53. [x] Example: full flow from a made-up recording to a signed note. Proof: `docs/examples/from-audio.md` produced by the real flow.
+52. [x] Blog draft 3: an ambient scribe that never leaves the building. Proof: `docs/blog/03-local-audio.md`. **(early, re-verify at V2; does not count yet)**
+53. [x] Example: full flow from a made-up recording to a signed note. Proof: `docs/examples/from-audio.md` produced by the real flow. **(early, re-verify at V2; does not count yet)**
 
 ## March 2027: Paperwork in depth
 
-54. [x] Fill PDF forms (AcroForm fields) with the same source-per-blank table. Proof: test fills a made-up PDF form and reads the fields back.
-55. [x] Field mapping screen for PDF templates. Proof: admin maps each PDF field to a Scribe field; test.
-56. [x] Export a filled Word document as PDF. Proof: test: PDF text matches the preview.
-57. [x] More document kinds: work or school note, results letter, durable medical equipment order, lab requisition, records request. Proof: five default templates, each with a test and an example.
+54. [x] Fill PDF forms (AcroForm fields) with the same source-per-blank table. Proof: test fills a made-up PDF form and reads the fields back. **(early, re-verify at V2; does not count yet)**
+55. [x] Field mapping screen for PDF templates. Proof: admin maps each PDF field to a Scribe field; test. **(early, re-verify at V2; does not count yet)**
+56. [x] Export a filled Word document as PDF. Proof: test: PDF text matches the preview. **(early, re-verify at V2; does not count yet)**
+57. [x] More document kinds: work or school note, results letter, durable medical equipment order, lab requisition, records request. Proof: five default templates, each with a test and an example. **(early, re-verify at V2; does not count yet)**
 58. [ ] Underscore and bracket-free blanks in uploaded Word templates, named by the admin. Proof: test on a template with `Name: ______`.
 59. [ ] Optional clauses in a template, included by a typed rule. Proof: test: clause appears only when a plan item of that kind exists.
 60. [ ] Tables in documents (medication list, problem list) filled as real table rows. Proof: test opens the file and counts rows.
 61. [ ] Letterhead check: header and footer of the organisation's file are never written into unless a blank is marked. Proof: test.
-62. [x] Batch: fill every document a signed note calls for in one step. Proof: test: referral and prior authorization both drafted from one note with both plan items.
-63. [x] Suggest which documents a signed note calls for, from its typed plan items. Proof: test: knee visit suggests referral and prior authorization.
+62. [x] Batch: fill every document a signed note calls for in one step. Proof: test: referral and prior authorization both drafted from one note with both plan items. **(early, re-verify at V2; does not count yet)**
+63. [x] Suggest which documents a signed note calls for, from its typed plan items. Proof: test: knee visit suggests referral and prior authorization. **(early, re-verify at V2; does not count yet)**
 64. [ ] Document versions: a refilled document keeps the earlier one, marked replaced. Proof: test.
 65. [ ] Second approver rule an organisation can turn on for chosen document kinds. Proof: test: download refused until both yeses.
 66. [ ] Recipient directory (specialists, payers) as typed records used by letters. Proof: kind in `server/kinds.ts`; letter fills the address.

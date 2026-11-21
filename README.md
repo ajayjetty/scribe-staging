@@ -133,6 +133,7 @@ Node 22, TypeScript, Express, PostgreSQL with row level security, and server-ren
 | `server/wall.ts` | How each request is tied to one organisation |
 | `ARCHITECTURE.md` | One page: where a request enters, where data is stored, where the model is called |
 | `UPGRADING.md`, `CHANGELOG.md` | How an upgrade works and what changed |
+| `VERSIONS.md` | The four versions, what each lets a user do, and the gate each must pass |
 | `server/kinds.ts` | The typed record contracts and the note formats |
 | `server/model/` | The stand-in, the Anthropic and OpenAI-compatible providers, the prompts |
 | `server/provenance.ts` | The check that a line's source words are really in the transcript |
@@ -168,7 +169,7 @@ Drafts 40 made-up visits with the model in `.env` and prints how many lines coul
 
 ## Where it is going
 
-[ROADMAP.md](ROADMAP.md) is the twelve month plan, [TASKS.md](TASKS.md) the 200 tasks behind it, [docs/STATE-OF-THE-ART.md](docs/STATE-OF-THE-ART.md) the sourced research and gap list, [STATUS.md](STATUS.md) what is done and the evidence for each finished task, and [QUALITY-AUDIT.md](QUALITY-AUDIT.md) what a careful reviewer would object to, fixed and still open.
+[VERSIONS.md](VERSIONS.md) is the order of work: four versions, each with a gate it must pass before the next begins. [ROADMAP.md](ROADMAP.md) is the twelve month plan, [TASKS.md](TASKS.md) the 200 tasks behind it, [docs/STATE-OF-THE-ART.md](docs/STATE-OF-THE-ART.md) the sourced research and gap list, [STATUS.md](STATUS.md) what is done and the evidence for each finished task, and [QUALITY-AUDIT.md](QUALITY-AUDIT.md) what a careful reviewer would object to, fixed and still open.
 
 ## Licence
 

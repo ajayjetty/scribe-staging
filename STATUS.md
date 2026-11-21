@@ -2,7 +2,22 @@
 
 Updated after every finished task, so another person, account or AI can continue from this repository alone.
 
-Last update: 2026-11-21. 52 of 200 tasks ticked, each with evidence below. Quality now outranks task count.
+Last update: 2026-11-21.
+
+## Progress by version
+
+Scribe moves one version at a time (`VERSIONS.md`). No task of a later version is started until the current version's gate passes.
+
+| Version | Tasks | Counted as done | Exit gate |
+|---|---|---|---|
+| **V1** (current): works from one command, honest, safe, ready to be made public | 1 to 20 | **20 of 20** | **Not passed.** Needs level 2 of the quality standard. Level 1 is held; 27 of level 2's 47 checks pass, 5 do not apply, 15 are open |
+| V2: real model, real audio, paperwork on realistic inputs | 21 to 68 | 0 of 48 | Not started. 32 tasks were done early; they wait to be re-verified and do not count |
+| V3: depth and connections | 69 to 151 | 0 of 83 | Not started |
+| V4: enterprise ready, 1.0 | 152 to 200 | 0 of 49 | Not started |
+
+**What V1's gate waits for:** from the owner, a model key on file for this project (8 checks), the name-guard list as the secret `NAME_GUARD_WORDS` (2 checks) and his read of the known issues (1 check); from the build session, B6, E4, N2 and a real-browser run for M1. `VERSIONS.md` has the table and one decision that is the owner's: whether the 8 model checks stay in V1's gate or move to V2's.
+
+**Out-of-order work is stopped.** The build session works only on V1's gate items until V1 is tagged.
 
 ## What this is
 
@@ -132,11 +147,13 @@ Quality: Scribe has been checked against the 84 checks of the project's quality 
 
 ## In progress
 
-- Nothing half-done. December (tasks 1 to 20) is complete. January (tasks 21 to 36) is complete except 21 and 22.
+- Nothing half-done. V1's tasks (1 to 20) are complete; V1's gate is not passed. Tasks done ahead of their version (32, all in V2) are marked "early" in `TASKS.md`, do not count, and their code stays.
 
 ## Next task
 
-Quality before features. Level 1 holds: A4, K3, B5, J4, A2, B3, K1, J1, J2, M4, A6 and A5 were fixed in that order, each with its proof in `quality/EVIDENCE.md`.
+**Only V1's gate items.** No V2, V3 or V4 task is to be started until V1 is tagged. In order: B6 (a list tying each refusal sentence to a test of its words), E4, N2, then a real-browser run for M1 (colour contrast and phone width). Then read the automatic checks on that commit and ask the owner for the three things only he can give: a model key on file for this project, the `NAME_GUARD_WORDS` secret, and his read of the known issues. When every level 2 check passes and the owner says yes, tag `v1` and record it in `VERSIONS.md`.
+
+Level 1 holds: A4, K3, B5, J4, A2, B3, K1, J1, J2, M4, A6 and A5 were fixed in that order, each with its proof in `quality/EVIDENCE.md`.
 
 How the code is laid out since A6, for whoever continues: each table is written from one file, named in `quality/write-paths.json` (`server/people.ts` for organisations and sign-ins, `server/visits.ts` for patients and visits, `server/notes.ts` for notes and their facts, `server/paperwork.ts` for templates and documents, `server/recordings.ts`, `server/formats.ts`, `server/codes.ts`, `server/audit.ts`, `server/modelCalls.ts`). Routes, seeds and scripts call functions there. A new table needs an owner on that list or `npm run verify` fails. When a change replaces a path, add the old text to `quality/replaced.json` in the same change.
 
@@ -148,7 +165,7 @@ Waiting on the owner (nothing here blocks the build session):
 - **Maintainer line.** `CONTRIBUTING.md` names the maintainer from the commit author. Confirm it, and how conduct reports should reach you, before publishing.
 - **The bars in `eval/README.md`.** They were set by the build session before any model was measured (0 made up, at most 2% not found, at most 10% missed). Move them if you disagree.
 
-Skipped, with the reason. Come back when the reason is gone:
+Tasks that wait for the owner, a clinician or a key. All belong to V2 and are gate items of V2 in `VERSIONS.md`, not skipped:
 
 | Task | Why it waits |
 |---|---|
