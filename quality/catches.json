@@ -20,8 +20,8 @@
     "reviewed": "2026-11-21"
   },
   "server/db.ts": {
-    "count": 1,
-    "whatHappens": "Keeps the in-process database's queue moving after a failed statement. The failure itself still reaches the caller through the promise it was given; nothing is hidden.",
+    "count": 2,
+    "whatHappens": "Keeps the in-process database's queue moving after a failed statement. The failure itself still reaches the caller through the promise it was given; nothing is hidden. The second names the migration file that failed and throws again with the database's own words, so the app does not start.",
     "reviewed": "2026-11-21"
   },
   "server/engine/readFile.ts": {

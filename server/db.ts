@@ -87,10 +87,17 @@ export async function migrate(db: Db, dir = "migrations"): Promise<string[]> {
     .sort()) {
     if (done.has(name)) continue;
     const body = readFileSync(join(dir, name), "utf8");
-    await db.tx(async (q, exec) => {
-      await exec(body);
-      await q("INSERT INTO schema_migrations (name) VALUES ($1)", [name]);
-    });
+    await db
+      .tx(async (q, exec) => {
+        await exec(body);
+        await q("INSERT INTO schema_migrations (name) VALUES ($1)", [name]);
+      })
+      .catch((e: unknown) => {
+        // Say which file, so the person upgrading knows where it stopped. The database's own words follow.
+        throw new Error(`Migration ${name} failed and was undone. Nothing after it was run. ${e instanceof Error ? e.message : ""}`, {
+          cause: e,
+        });
+      });
     ran.push(name);
   }
   return ran;

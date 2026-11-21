@@ -68,6 +68,20 @@ for (const [name, said] of documented) {
   if (!/\b(Required|Optional)\b/.test(said)) problems.push(`.env.example: ${name} has no comment above it saying Required or Optional`);
 }
 
+// The one-command start must hand every setting to the app, or a value set in .env would be ignored in silence.
+const NOT_IN_COMPOSE = {
+  DATA_DIR: "only used with no DATABASE_URL; the compose file always gives the app its database service",
+  PORT: "inside the container the app always listens on 3000; the compose file uses PORT for the address on the host",
+};
+const compose = fs.readFileSync("docker-compose.yml", "utf8");
+for (const name of read) {
+  const passed = new RegExp(`^\\s+${name}:`, "m").test(compose);
+  if (!passed && !NOT_IN_COMPOSE[name])
+    problems.push(`docker-compose.yml does not pass ${name} to the app, so setting it in .env would do nothing`);
+  if (passed && NOT_IN_COMPOSE[name])
+    problems.push(`docker-compose.yml passes ${name}, which this check lists as not passed. Update the list`);
+}
+
 if (problems.length) {
   console.error(problems.join("\n"));
   console.error(`\ncheck-settings: ${problems.length} problem(s)`);
