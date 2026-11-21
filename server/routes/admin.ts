@@ -81,15 +81,9 @@ export function register(c: Routes): void {
     const uid = id(req.params.id);
     if (uid === req.user!.id) throw new NotValid("You cannot remove yourself.");
     await walled(req, async (q, u) => {
-      const gone = await removePerson(q, uid);
-      await audit(
-        q,
-        u,
-        "remove_user",
-        { kind: "user", id: uid },
-        undefined,
-        gone ? [{ field: "removed", before: false, after: true }] : [],
-      );
+      // Nobody by that number here, or already removed: say so. Never "Person removed" for a removal that did not happen.
+      if (!(await removePerson(q, uid))) throw new NotFound("That person was not found, or was already removed.");
+      await audit(q, u, "remove_user", { kind: "user", id: uid }, undefined, [{ field: "removed", before: false, after: true }]);
     });
     flashTo(res, "/team", "Person removed. They can no longer sign in. What they signed stays on record.");
   });
