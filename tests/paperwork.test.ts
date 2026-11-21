@@ -5,7 +5,8 @@ import { makeDocx } from "../server/docxBuild";
 import { textOf } from "../server/engine/docx";
 import { catalog, codeSourceLines, decideCode, storeSuggestions, suggestionsOf } from "../server/codes";
 import { getModel } from "../server/model";
-import { amendNote, getNote, getVisit, signNote, storeDraft, type User } from "../server/notes";
+import { amendNote, getNote, signNote, storeDraft, type User } from "../server/notes";
+import { getVisit } from "../server/visits";
 import {
   addTemplate,
   approveDocument,

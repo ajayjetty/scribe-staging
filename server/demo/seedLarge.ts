@@ -6,7 +6,10 @@
  */
 import type { Db } from "../db";
 import { hashPassword } from "../auth";
-import { blanksOf, defaultTemplateFiles, standardMap } from "../paperwork";
+import { parseKind } from "../kinds";
+import { createOrg, createPerson } from "../people";
+import { addDefaultTemplates } from "../paperwork";
+import { createPatient, createVisit } from "../visits";
 import { DEMO_PASSWORD } from "./seed";
 import { DEMO_VISITS } from "./visits";
 
@@ -22,9 +25,7 @@ export async function seedLarge(db: Db): Promise<boolean> {
   const hash = await hashPassword(DEMO_PASSWORD);
   const kinds = Object.values(DEMO_VISITS);
   await db.tx(async (q) => {
-    const org = (
-      await q("INSERT INTO orgs (name, address, phone) VALUES ($1, '300 Sample Road, Sampletown', '555-0300') RETURNING id", [LARGE_ORG])
-    )[0].id;
+    const org = await createOrg(q, { name: LARGE_ORG, address: "300 Sample Road, Sampletown", phone: "555-0300" });
     const clinicians: number[] = [];
     for (const [email, name, cred, role] of [
       ["clinician@riverbend.demo", "Dr. Quinn Marlow", "MD", "clinician"],
@@ -32,56 +33,47 @@ export async function seedLarge(db: Db): Promise<boolean> {
       ["staff@riverbend.demo", "Rowan Pike", null, "staff"],
       ["admin@riverbend.demo", "Sage Holloway", null, "admin"],
     ] as const) {
-      const id = (
-        await q("INSERT INTO users (org_id, email, name, credentials, role, password_hash) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id", [
-          org,
-          email,
-          name,
-          cred,
-          role,
-          hash,
-        ])
-      )[0].id;
+      const id = await createPerson(q, { orgId: org, email, name, credentials: cred, role, passwordHash: hash });
       if (role === "clinician") clinicians.push(id);
     }
-    for (const t of defaultTemplateFiles()) {
-      await q("INSERT INTO form_templates (org_id, name, kind, file_bytes, blank_map) VALUES ($1,$2,$3,$4,($5::text)::jsonb)", [
-        org,
-        t.name,
-        t.kind,
-        t.docx,
-        JSON.stringify(standardMap(blanksOf(t.docx))),
-      ]);
-    }
+    await addDefaultTemplates(q, org, null);
+    const today = Date.now();
+    const daysAgo = (days: number): string => new Date(today - days * 86_400_000).toISOString().slice(0, 10);
     let n = 0;
     for (const family of FAMILY)
       for (const given of GIVEN) {
         n++;
-        const pid = (
-          await q(
-            `INSERT INTO patients (org_id, record_number, given_name, family_name, date_of_birth, sex, phone, insurer_name, member_id)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-            [
-              org,
-              `RB-${String(n).padStart(4, "0")}`,
-              given,
-              `${family} (demo)`,
-              `${1950 + ((n * 7) % 50)}-${String(1 + (n % 12)).padStart(2, "0")}-${String(1 + ((n * 3) % 28)).padStart(2, "0")}`,
-              ["female", "male", "other"][n % 3],
-              `555-03${String(n).padStart(2, "0")}`,
-              n % 2 ? "Example Health Plan" : "Sample Mutual",
-              `RB-${100000 + n}`,
-            ],
-          )
-        )[0].id;
+        const pid = await createPatient(
+          q,
+          org,
+          parseKind("patient", {
+            recordNumber: `RB-${String(n).padStart(4, "0")}`,
+            givenName: given,
+            familyName: `${family} (demo)`,
+            dateOfBirth: `${1950 + ((n * 7) % 50)}-${String(1 + (n % 12)).padStart(2, "0")}-${String(1 + ((n * 3) % 28)).padStart(2, "0")}`,
+            sex: ["female", "male", "other"][n % 3],
+            phone: `555-03${String(n).padStart(2, "0")}`,
+            insurerName: n % 2 ? "Example Health Plan" : "Sample Mutual",
+            memberId: `RB-${100000 + n}`,
+          }),
+        );
         for (let v = 0; v < LARGE_VISITS_EACH; v++) {
           const visit = kinds[(n + v) % kinds.length];
           const clinician = clinicians[(n + v) % clinicians.length];
-          await q(
-            `INSERT INTO visits (org_id, patient_id, clinician_id, visit_date, visit_type, reason, transcript, transcript_source, created_by)
-          VALUES ($1,$2,$3, current_date - ($4::int), $5, $6, $7, 'typed', $3)`,
-            [org, pid, clinician, (n * 11 + v * 113) % 360, visit.visitType, visit.reason, visit.transcript],
-          );
+          await createVisit(q, {
+            orgId: org,
+            cols: parseKind("visit", {
+              patientId: pid,
+              clinicianId: clinician,
+              visitDate: daysAgo((n * 11 + v * 113) % 360),
+              visitType: visit.visitType,
+              reason: visit.reason,
+              transcript: visit.transcript,
+            }),
+            source: "typed",
+            clinicianLabel: "Clinician",
+            createdBy: clinician,
+          });
         }
       }
   });

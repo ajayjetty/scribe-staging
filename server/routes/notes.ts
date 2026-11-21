@@ -1,7 +1,8 @@
 /** The note: drafting, editing lines and typed facts, signing, corrections, print and export. */
 import { audit } from "../audit";
 import { Refused } from "../approvals";
-import { formatOf, FORMATS, NOTE_FORMATS, NotValid, type FormatDef, type NoteFormat } from "../kinds";
+import { formatOf, FORMATS, NOTE_FORMATS, NotFound, NotValid, type FormatDef, type NoteFormat } from "../kinds";
+import { getVisit } from "../visits";
 import { getModel } from "../model";
 import {
   addFact,
@@ -14,8 +15,6 @@ import {
   exportNote,
   FACT_KINDS,
   getNote,
-  getVisit,
-  NotFound,
   removeFact,
   removeItem,
   signNote,

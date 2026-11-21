@@ -4,9 +4,11 @@ import { audit, changed } from "../audit";
 import { Refused } from "../approvals";
 import { suggestionsOf } from "../codes";
 import { extractText, MAX_FILE_MB } from "../engine/readFile";
-import { insertSql, NotValid, parseKind } from "../kinds";
+import { NotFound, NotValid, parseKind } from "../kinds";
 import { renameSpeakers, speakersOf } from "../speakers";
-import { editVisit, getNote, getVisit, NotFound, notesOfVisit, removedFrom } from "../notes";
+import { getNote, notesOfVisit, removedFrom } from "../notes";
+import { saveRecording } from "../recordings";
+import { createPatient, createVisit, editVisit, getVisit, setClinicianLabel, setTranscriptMarks, updatePatient } from "../visits";
 import { documentsCalledFor, TEMPLATE_KIND_LABEL } from "../paperwork";
 import { DEMO_RECORDING_KEYS } from "../demo/recordings";
 import { getTranscriber, inTurn, isAudio, transcriptionsWaiting } from "../transcribe";
@@ -35,10 +37,9 @@ export function register(c: Routes): void {
   });
   post("/patients", async (req, res) => {
     const pid = await walled(req, async (q, u) => {
-      const ins = insertSql("patients", { org_id: u.orgId, ...parseKind("patient", req.body) });
-      const row = (await q(ins.text, ins.params))[0];
-      await audit(q, u, "create_patient", { kind: "patient", id: row.id });
-      return row.id as number;
+      const patientId = await createPatient(q, u.orgId, parseKind("patient", req.body));
+      await audit(q, u, "create_patient", { kind: "patient", id: patientId });
+      return patientId;
     });
     flashTo(res, `/patients/${pid}`, "Patient added.");
   });
@@ -65,11 +66,7 @@ export function register(c: Routes): void {
       const before = (await q("SELECT *, date_of_birth::text AS date_of_birth FROM patients WHERE id = $1", [pid]))[0];
       const cols = parseKind("patient", req.body);
       const names = Object.keys(cols);
-      const done = await q(
-        `UPDATE patients SET ${names.map((n, i) => `${n} = $${i + 1}`).join(", ")} WHERE id = $${names.length + 1} RETURNING id`,
-        [...names.map((n) => cols[n]), pid],
-      );
-      if (!done.length) throw new NotFound("That patient was not found.");
+      if (!(await updatePatient(q, pid, cols))) throw new NotFound("That patient was not found.");
       await audit(q, u, "edit_patient", { kind: "patient", id: pid }, undefined, changed(before, cols, names));
     });
     flashTo(res, `/patients/${pid}`, "Patient details saved. Documents already made keep the values they were filled with.");
@@ -109,11 +106,7 @@ export function register(c: Routes): void {
           reason: visit.reason ?? "",
           transcript: renamed.text,
         });
-        if (visit.transcript_marks)
-          await q("UPDATE visits SET transcript_marks = ($1::text)::jsonb WHERE id = $2", [
-            JSON.stringify(renamed.moved(visit.transcript_marks)),
-            vid,
-          ]);
+        if (visit.transcript_marks) await setTranscriptMarks(q, vid, renamed.moved(visit.transcript_marks));
       }
       // Who the clinician is: a person's choice among the labels the transcript really has. Stored, never guessed.
       const asked = String(req.body.clinician ?? "").trim();
@@ -123,7 +116,7 @@ export function register(c: Routes): void {
       const label = chosen || null;
       const changedLabel = label !== (visit.clinician_label ?? null);
       if (changedLabel) {
-        await q("UPDATE visits SET clinician_label = $1 WHERE id = $2", [label, vid]);
+        await setClinicianLabel(q, vid, label);
         await audit(
           q,
           u,
@@ -222,35 +215,33 @@ export function register(c: Routes): void {
           await q("SELECT 1 FROM users WHERE id = $1 AND role = 'clinician' AND removed_at IS NULL", [cols.clinician_id])
         )[0];
         if (!clinician) throw new NotValid("Pick a clinician for the visit.");
-        const ins = insertSql("visits", {
-          org_id: u.orgId,
-          ...cols,
-          transcript_source: source,
-          transcribed_by: transcribedBy,
-          transcript_kind: req.body.transcriptKind === "dictation" ? "dictation" : "conversation",
-          created_by: u.id,
+        const visitId = await createVisit(q, {
+          orgId: u.orgId,
+          cols,
+          source: source as "typed" | "file" | "audio",
+          transcribedBy,
+          kind: req.body.transcriptKind === "dictation" ? "dictation" : "conversation",
+          marks,
+          createdBy: u.id,
         });
-        const marksJson = marks?.length ? JSON.stringify(marks) : null;
-        const row = (await q(ins.text, ins.params))[0];
-        if (marksJson) await q("UPDATE visits SET transcript_marks = ($1::text)::jsonb WHERE id = $2", [marksJson, row.id]);
         if (audio && keep) {
-          await q("INSERT INTO recordings (org_id, visit_id, file_name, mime_type, bytes, transcribed_by) VALUES ($1,$2,$3,$4,$5,$6)", [
-            u.orgId,
-            row.id,
-            audio.originalname,
-            audio.mimetype,
-            audio.buffer,
-            transcribedBy,
-          ]);
+          await saveRecording(q, {
+            orgId: u.orgId,
+            visitId,
+            fileName: audio.originalname,
+            mimeType: audio.mimetype,
+            bytes: audio.buffer,
+            transcribedBy: transcribedBy ?? "",
+          });
         }
         await audit(
           q,
           u,
           "create_visit",
-          { kind: "visit", id: row.id },
+          { kind: "visit", id: visitId },
           `transcript ${source}${transcribedBy ? `, transcribed by ${transcribedBy}, recording ${keep ? "kept" : "not kept"}${vocabularyNote}` : ""}`,
         );
-        return row.id as number;
+        return visitId;
       });
       flashTo(
         res,

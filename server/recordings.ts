@@ -1,5 +1,23 @@
-/** Removing recordings that have outlived their organisation's rule. */
-import type { Db } from "./db";
+/**
+ * RECORDINGS: the one place that writes the `recordings` table. Keeping a visit's recording, and removing
+ * recordings that have outlived their organisation's rule.
+ */
+import type { Db, Q } from "./db";
+import { auditByTheApp } from "./audit";
+
+export type NewRecording = { orgId: number; visitId: number; fileName: string; mimeType: string; bytes: Buffer; transcribedBy: string };
+
+/** Keep the recording a visit's transcript was made from. */
+export async function saveRecording(q: Q, r: NewRecording): Promise<void> {
+  await q("INSERT INTO recordings (org_id, visit_id, file_name, mime_type, bytes, transcribed_by) VALUES ($1,$2,$3,$4,$5,$6)", [
+    r.orgId,
+    r.visitId,
+    r.fileName,
+    r.mimeType,
+    r.bytes,
+    r.transcribedBy,
+  ]);
+}
 
 /**
  * Removes every recording older than its organisation's keep time (rule "days"). Organisations that keep
@@ -13,10 +31,7 @@ export async function purgeRecordings(db: Db): Promise<number> {
     const perOrg = new Map<number, number>();
     for (const g of gone) perOrg.set(g.org_id, (perOrg.get(g.org_id) ?? 0) + 1);
     for (const [org, n] of perOrg)
-      await q("INSERT INTO audit_events (org_id, action, detail) VALUES ($1, 'purge_recordings', $2)", [
-        org,
-        `${n} recording${n === 1 ? "" : "s"} past the keep time removed`,
-      ]);
+      await auditByTheApp(q, org, "purge_recordings", `${n} recording${n === 1 ? "" : "s"} past the keep time removed`);
     return gone.length;
   });
 }

@@ -6,7 +6,8 @@ import { createApp } from "../server/app";
 import { loadSecret } from "../server/auth";
 import { DEMO_PASSWORD } from "../server/demo/seed";
 import { getModel } from "../server/model";
-import { editFact, editVisit, getNote, getVisit, signNote, storeDraft, type User } from "../server/notes";
+import { editFact, getNote, signNote, storeDraft, type User } from "../server/notes";
+import { editVisit, getVisit } from "../server/visits";
 
 let w: World, server: Server, base: string, doc: User, staff: User;
 

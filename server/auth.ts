@@ -9,6 +9,7 @@ import type { NextFunction, Request, Response } from "express";
 import type { Db } from "./db";
 import { env } from "./env";
 import { audit } from "./audit";
+import { setPassword } from "./people";
 import { getSessionCookieOptions } from "./engine/cookies";
 import { addressOf, countLoginTry, EMAIL_MAX, loginGate, noteLoginSuccess } from "./engine/loginLimit";
 import { inOrg } from "./wall";
@@ -124,15 +125,10 @@ export async function changePassword(
   const epoch = await inOrg(db, user.orgId, async (q) => {
     const row = (await q("SELECT password_hash FROM users WHERE id = $1", [user.id]))[0];
     if (!row || !(await bcrypt.compare(String(current ?? ""), row.password_hash))) return null;
-    const up = (
-      await q("UPDATE users SET password_hash = $1, session_epoch = session_epoch + 1 WHERE id = $2 RETURNING session_epoch", [
-        hash,
-        user.id,
-      ])
-    )[0];
+    const newEpoch = await setPassword(q, user.id, hash);
     // A password is never written anywhere, so this row says only that it changed.
     await audit(q, user, "change_password", { kind: "user", id: user.id }, "the password itself is not recorded");
-    return up.session_epoch as number;
+    return newEpoch;
   });
   if (epoch === null) return { ok: false, message: "The current password is not right." };
   noteLoginSuccess(user.email, address);

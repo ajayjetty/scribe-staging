@@ -1,0 +1,32 @@
+{
+  "about": "A6: each table has one file of product code that inserts, updates or deletes its rows. scripts/check-one-write-path.mjs reads every SQL write in server/, scripts/ and eval/ and fails the build when a table is written from any other file, when a table in the migrations has no owner here, or when a statement's table name is worked out at run time anywhere but in the file allowed to do so. Tests are not scanned: they set up broken states on purpose.",
+  "owners": {
+    "orgs": "server/people.ts",
+    "users": "server/people.ts",
+    "patients": "server/visits.ts",
+    "visits": "server/visits.ts",
+    "recordings": "server/recordings.ts",
+    "notes": "server/notes.ts",
+    "note_items": "server/notes.ts",
+    "medications": "server/notes.ts",
+    "vitals": "server/notes.ts",
+    "problems": "server/notes.ts",
+    "plan_items": "server/notes.ts",
+    "note_formats": "server/formats.ts",
+    "code_suggestions": "server/codes.ts",
+    "form_templates": "server/paperwork.ts",
+    "documents": "server/paperwork.ts",
+    "document_fields": "server/paperwork.ts",
+    "audit_events": "server/audit.ts",
+    "model_calls": "server/modelCalls.ts",
+    "app_secrets": "server/auth.ts",
+    "schema_migrations": "server/db.ts"
+  },
+  "tableNamedAtRunTime": {
+    "server/notes.ts": "The four fact tables (medications, vitals, problems, plan_items) are written through one set of functions that take the table name from the contract in server/kinds.ts, a closed list. Those functions take a `FactKind` (FACT_KINDS in server/notes.ts), so the type check refuses the patient and visit contracts."
+  },
+  "builder": {
+    "server/kinds.ts": "insertSql builds the text of an insert for whichever table it is given and runs nothing. Every call to it is counted as a write by the file that calls it."
+  },
+  "insideTheDatabase": "Two writes happen in the database itself and are not application code: migration 017's trigger marks a note's documents out of date when the note is replaced, and server/db.ts records each migration as it runs."
+}

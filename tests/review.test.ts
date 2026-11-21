@@ -14,13 +14,13 @@ import {
   changesOf,
   editItem,
   getNote,
-  getVisit,
   removeItem,
   replaceSection,
   signNote,
   storeDraft,
   type User,
 } from "../server/notes";
+import { getVisit } from "../server/visits";
 
 let w: World,
   server: Server,

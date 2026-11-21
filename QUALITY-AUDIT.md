@@ -6,16 +6,15 @@ The standard is `QUALITY.md` in the private plan repository (84 checks, three le
 
 ## Where Scribe stands
 
-**Scribe does not hold level 1 (private build), so it holds no level.** Of the 19 level 1 checks: 15 pass, 2 do not apply (the model is given no tools and Scribe sends no messages), 1 passes partly (A5), and 1 fails (A6). Nothing below is hidden; each failing check is also in `KNOWN_ISSUES.md`.
+**Scribe holds level 1 (private build) and no higher.** Of the 19 level 1 checks: 17 pass and 2 do not apply (the model is given no tools and Scribe sends no messages). Level 2 is not held: the checks that fail or were not run are listed below and in `KNOWN_ISSUES.md`.
 
 ## Level 1 failures, worst first, and the plan for each
 
 | Order | Check | What fails | The fix |
 |---|---|---|---|
-| 7 | **A6** one write path per table | Templates are inserted from four files; users, visits, patients, organisations, documents, recordings and audit rows from two or more | One store module per table and a build check |
-| 12 | **A5** old path gone with the new | Done by hand once | Record it in each change that replaces a path |
+| | None. Every level 1 failure found by the audit is in the table of fixes below | | |
 
-After level 1: the level 2 checks that fail or were not run are listed in `quality/EVIDENCE.md`. The largest are C6 and D2 (no real-model run), C4 (tests not shown to fail), D1 (no written success criteria), L1 (no claims file with a check), L6 (no code of conduct or changelog), H1 and H4 (secret scan and name guard not in CI).
+Next, level 2: the checks that fail or were not run are listed in `quality/EVIDENCE.md`. The largest are C6 and D2 (no real-model run), C4 (tests not shown to fail), D1 (no written success criteria), L1 (no claims file with a check), L6 (no code of conduct or changelog), H1 and H4 (secret scan and name guard not in CI).
 
 ## Fixed against the standard
 
@@ -31,6 +30,8 @@ After level 1: the level 2 checks that fail or were not run are listed in `quali
 | **J1** every change in the audit log with old value, new value, who, when, request | The trail said who did what to which record and when, not what the value was before and after, or which request | Every edit writes the fields it changed with the value before and after, and the id of the request, which is also sent back in the response header. Covers patients, visits, note lines and typed facts (edit, remove, put back), document blanks, signing, approval, code decisions, template maps, settings, the model limit, drafting style and people. A password change is recorded without the password. The audit page shows before and after | `tests/quality.test.ts`, "every change is in the audit trail ... (J1)" (two tests). Limit: drafting again records counts in the row's detail; the earlier lines themselves are kept as rows marked removed |
 | **J2** every model call recorded with size, time and cost | Size and time were recorded; cost was not, and nothing printed the calls | Each call records the tokens the provider reported and its cost from the prices the operator sets (`MODEL_PRICE_IN_PER_MTOK`, `MODEL_PRICE_OUT_PER_MTOK`). When tokens or prices are missing the cost is stored as unknown, never as a guess. The stand-in calls no service and is recorded as costing nothing. `npm run calls` prints the latest calls | `tests/modelcalls.test.ts`, "what a model call cost (J2)" (four tests); `npm run calls -- 3` on a scratch demo database printed: `2026-11-21 14:23:39  Harbor Street Family Clinic (demo)  draft  stand-in (not a model)  sent 1136 characters, returned 2808  tokens not reported  0 ms  $0.000000  worked`. No real provider's token report has been seen yet |
 | **M4** every screen has its phone side | Seven newer screens had never been looked at at phone width | All fifteen screens measured at 375 wide, none wider than the screen. Scribe is one responsive web app; there is no separate phone app to keep in step | `docs/manual-test-runs/2026-11-21.md`, last section, with the method and its limit |
+| **A6** one way to do each thing | Templates were inserted from four files; users, visits, patients, organisations, documents, recordings and audit rows were each written from two or more. Nothing checked where the model was called | Each table is written from one file: routes, seeds and scripts call functions in it. The database itself marks a replaced note's documents out of date. Three build checks: one write path per table, one place that calls the model, and every app model call inside the function that records it | `npm run check:writes`, `npm run check:model`; both shown to fail on a deliberate break (`quality/EVIDENCE.md`, line A6) |
+| **A5** old path gone with the new | Checked by hand, once | `quality/replaced.json` records the text of every replaced path and a build check fails if any comes back. The hand-on exports left behind when functions moved were removed | `npm run check:replaced` |
 
 ## Fixed before the standard arrived
 

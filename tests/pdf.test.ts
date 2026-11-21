@@ -6,7 +6,8 @@ import { createApp } from "../server/app";
 import { loadSecret } from "../server/auth";
 import { DEMO_PASSWORD } from "../server/demo/seed";
 import { getModel } from "../server/model";
-import { getVisit, signNote, storeDraft, type User } from "../server/notes";
+import { signNote, storeDraft, type User } from "../server/notes";
+import { getVisit } from "../server/visits";
 import {
   addTemplate,
   approveDocument,

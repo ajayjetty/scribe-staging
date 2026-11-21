@@ -3,7 +3,8 @@ import type express from "express";
 import type { Request, RequestHandler, Response } from "express";
 import type multer from "multer";
 import type { Db, Q } from "../db";
-import { NotFound, type User } from "../notes";
+import { type User } from "../notes";
+import { NotFound } from "../kinds";
 
 export type Handler = (req: Request, res: Response) => Promise<void>;
 

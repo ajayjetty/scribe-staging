@@ -10,6 +10,7 @@ import {
   formatOf,
   insertSql,
   KINDS,
+  NotFound,
   NotValid,
   parseKind,
   sectionOf,
@@ -19,6 +20,7 @@ import {
   type Source,
 } from "./kinds";
 import { locate } from "./provenance";
+import { getVisit } from "./visits";
 import { makeDocx, type Para } from "./docxBuild";
 import type { Draft } from "./model/types";
 
@@ -34,21 +36,6 @@ export const FACT_KINDS = ["medication", "vital", "problem", "planItem"] as cons
 export type FactKind = (typeof FACT_KINDS)[number];
 
 const one = async (q: Q, text: string, params: unknown[]): Promise<Row | undefined> => (await q(text, params))[0];
-
-export class NotFound extends Error {
-  status = 404;
-}
-
-export async function getVisit(q: Q, visitId: number): Promise<Row> {
-  const v = await one(
-    q,
-    `SELECT v.*, v.visit_date::text AS visit_date, p.given_name, p.family_name, p.record_number, u.name AS clinician_name
-    FROM visits v JOIN patients p ON p.id = v.patient_id JOIN users u ON u.id = v.clinician_id WHERE v.id = $1`,
-    [visitId],
-  );
-  if (!v) throw new NotFound("That visit was not found.");
-  return v;
-}
 
 /** Where a model's quoted words stand in the transcript: a transcript source with its place, or untraced. */
 function sourceOf(
@@ -310,43 +297,6 @@ export async function editFact(q: Q, user: User, kind: FactKind, id: number, inp
   return row.note_id;
 }
 
-/**
- * Change a visit's details. The date, type, reason and clinician can change until a note is signed. The transcript
- * can change only while no note exists, because every line of a note points at places in it.
- */
-export async function editVisit(q: Q, user: User, visitId: number, input: Record<string, unknown>): Promise<void> {
-  if (user.role === "admin") throw new Refused("You may not do this.");
-  const visit = await getVisit(q, visitId);
-  const notes = await q("SELECT status FROM notes WHERE visit_id = $1", [visitId]);
-  if (notes.some((n) => n.status !== "draft"))
-    throw new Refused("This visit has a signed note. Its details can no longer be changed.", 409);
-  const transcript = String(input.transcript ?? "").trim() || visit.transcript;
-  if (transcript !== visit.transcript && notes.length)
-    throw new Refused(
-      "The transcript cannot be changed once a note has been drafted from it. Its lines point at places in the transcript.",
-      409,
-    );
-  const cols = parseKind("visit", { ...input, patientId: visit.patient_id, transcript });
-  const clinician = await one(q, "SELECT 1 FROM users WHERE id = $1 AND role = 'clinician' AND removed_at IS NULL", [cols.clinician_id]);
-  if (!clinician) throw new NotValid("Pick a clinician for the visit.");
-  await q("UPDATE visits SET clinician_id = $1, visit_date = $2, visit_type = $3, reason = $4, transcript = $5 WHERE id = $6", [
-    cols.clinician_id,
-    cols.visit_date,
-    cols.visit_type,
-    cols.reason,
-    cols.transcript,
-    visitId,
-  ]);
-  await audit(
-    q,
-    user,
-    "edit_visit",
-    { kind: "visit", id: visitId },
-    transcript !== visit.transcript ? "details and transcript" : "details",
-    changed(visit, cols, ["clinician_id", "visit_date", "visit_type", "reason", "transcript"]),
-  );
-}
-
 export async function removeFact(q: Q, user: User, kind: FactKind, id: number): Promise<number> {
   mayEdit(user);
   const row = await one(q, `SELECT * FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
@@ -463,7 +413,8 @@ export async function signNote(q: Q, user: User, noteId: number, saidYes: boolea
   const earlier = await q("SELECT id FROM notes WHERE visit_id = $1 AND status = 'signed'", [full.note.visit_id]);
   for (const e of earlier) {
     await q("UPDATE notes SET status = 'replaced' WHERE id = $1", [e.id]);
-    await q("UPDATE documents SET status = 'out_of_date' WHERE note_id = $1 AND status <> 'out_of_date'", [e.id]);
+    // The documents made from that version go out of date in the same step. The database does it (migration 017),
+    // so it holds whichever code replaces a note, and this module never writes the documents table.
   }
   await q("UPDATE notes SET status = 'signed', signed_by = $1, signed_at = now(), signed_hash = $2 WHERE id = $3", [
     user.id,

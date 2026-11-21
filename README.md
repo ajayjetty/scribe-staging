@@ -11,7 +11,7 @@ It runs on your own servers. MIT licensed.
 > - Scribe is not a medical device.
 > - Scribe makes no claim of HIPAA compliance or of any other compliance or certification. What the software does is stated plainly below. Compliance is the responsibility of the organisation that deploys it.
 > - All demo data is made up. No real patient data is in this repo.
-> - This is early software. It has been checked against the project's quality standard and does not yet hold its first level: see `QUALITY-AUDIT.md` and `quality/EVIDENCE.md`. Read `KNOWN_ISSUES.md` before you rely on it.
+> - This is early software. It has been checked against the project's quality standard and holds only its first level (private build): see `QUALITY-AUDIT.md` and `quality/EVIDENCE.md`. Read `KNOWN_ISSUES.md` before you rely on it.
 
 ## What it does
 
@@ -134,6 +134,8 @@ Node 22, TypeScript, Express, PostgreSQL with row level security, and server-ren
 | `server/kinds.ts` | The typed record contracts and the note formats |
 | `server/model/` | The stand-in, the Anthropic and OpenAI-compatible providers, the prompts |
 | `server/provenance.ts` | The check that a line's source words are really in the transcript |
+| `server/people.ts` | Organisations, sign-ins and their settings |
+| `server/visits.ts` | Patients and visits |
 | `server/notes.ts` | Draft, edit, sign, correct |
 | `server/paperwork.ts` | Templates, filling, approval, export |
 | `server/approvals.ts` | The closed list of actions that need a person's yes |

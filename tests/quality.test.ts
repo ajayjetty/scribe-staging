@@ -18,7 +18,6 @@ import {
   changesOf,
   exportNote,
   getNote,
-  getVisit,
   removedFrom,
   removeFact,
   removeItem,
@@ -28,6 +27,7 @@ import {
   storeDraft,
   type User,
 } from "../server/notes";
+import { getVisit } from "../server/visits";
 import { approveDocument, createDocument, exportDocument, loadContext } from "../server/paperwork";
 
 let w: World, server: Server, base: string, doc: User, staff: User;

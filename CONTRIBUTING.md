@@ -10,6 +10,9 @@ Thank you for helping. A few rules keep this project safe to use in healthcare.
 4. **Every value has a source.** A line of a note or a blank of a document must say where it came from. Model output is checked by code, never trusted.
 5. **Typed fields.** A new kind of record is a contract in `server/kinds.ts` with a real typed column per field. No loose JSON for clinical facts.
 6. **Wording.** No medical advice, no diagnosis, no claim that this is a medical device, no claim of any compliance or certification, no invented numbers. `tests/wording.test.ts` checks some of this.
+7. **One file writes each table.** `quality/write-paths.json` names it. Routes, seeds and scripts call a function there; they do not write SQL that inserts, updates or deletes. A new table needs an owner on that list. `npm run check:writes` fails otherwise.
+8. **The app calls the model in one way.** Every call goes through `logged` in `server/modelCalls.ts`, which records it. `npm run check:model` fails otherwise.
+9. **A new path removes the old one in the same change.** Add the old path's text to `quality/replaced.json` in that change. `npm run check:replaced` fails if it ever comes back.
 
 ## Working on it
 
@@ -26,8 +29,10 @@ npm test
 ```
 
 ```bash
-npm run check
+npm run verify
 ```
+
+`verify` is what the automatic checks run: formatting, types, the build checks in `scripts/check-*.mjs`, and every test.
 
 Tests need no key, no network and no database server. Please keep it that way: a new model feature needs a stand-in path and a test that feeds the code a made-up model answer.
 

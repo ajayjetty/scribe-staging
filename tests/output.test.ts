@@ -8,7 +8,8 @@ import { DEMO_PASSWORD } from "../server/demo/seed";
 import { LARGE_ORG, LARGE_PATIENTS, LARGE_VISITS_EACH, seedLarge } from "../server/demo/seedLarge";
 import { textOf } from "../server/engine/docx";
 import { getModel } from "../server/model";
-import { editItem, exportNote, getNote, getVisit, signNote, storeDraft, type User } from "../server/notes";
+import { editItem, exportNote, getNote, signNote, storeDraft, type User } from "../server/notes";
+import { getVisit } from "../server/visits";
 
 let w: World, server: Server, base: string, doc: User, staff: User, admin: User;
 beforeAll(async () => {

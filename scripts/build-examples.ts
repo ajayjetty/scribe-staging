@@ -12,7 +12,8 @@ import { seedDemo } from "../server/demo/seed";
 import { catalog, codeSourceLines, storeSuggestions, suggestionsOf } from "../server/codes";
 import { FORMATS, sectionOf, type NoteFormat } from "../server/kinds";
 import { standinModel } from "../server/model/standin";
-import { getNote, getVisit, signNote, storeDraft, type FullNote, type User } from "../server/notes";
+import { getNote, signNote, storeDraft, type FullNote, type User } from "../server/notes";
+import { getVisit } from "../server/visits";
 import { approveDocument, createDocument, getDocument, loadContext, plainSourceLines } from "../server/paperwork";
 import { inOrg } from "../server/wall";
 import { demoRecording } from "../server/demo/recordings";
@@ -44,8 +45,7 @@ function noteMd(full: FullNote): string {
 export async function buildExamples(): Promise<Record<string, string>> {
   const db = await openPglite();
   await migrate(db);
-  await seedDemo(db);
-  await db.q("UPDATE visits SET visit_date = $1", [FIXED_DAY]);
+  await seedDemo(db, FIXED_DAY);
   const model = standinModel();
   const org = (await db.q("SELECT id FROM orgs ORDER BY id"))[0].id as number;
   const u = async (role: string): Promise<User> => {

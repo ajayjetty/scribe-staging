@@ -1,0 +1,35 @@
+{
+  "about": "A5: when a new path replaces an old one, the old one goes in the same change. Each replacement is recorded here with the exact text of the old path. scripts/check-replaced.mjs fails the build if any of that text is back in server/, scripts/, eval/ or tests/. Add a line in the change that replaces something (CONTRIBUTING.md says so).",
+  "replaced": [
+    {
+      "old": "sortByRules",
+      "was": "The stand-in sorted transcript sentences into note sections by cue words.",
+      "now": "The stand-in replays recorded drafts for the demo visits and refuses anything else (server/model/standin.ts)."
+    },
+    {
+      "old": "sortDictation",
+      "was": "The stand-in read spoken headings in a dictation.",
+      "now": "The same recorded drafts."
+    },
+    {
+      "old": "lastTries",
+      "was": "A module-level variable held how many tries the last model call took.",
+      "now": "The count travels with the call it belongs to (callTries in server/modelCalls.ts)."
+    },
+    {
+      "old": "export { NotFound } from",
+      "was": "server/notes.ts handed on NotFound after it moved to server/kinds.ts.",
+      "now": "Every file imports it from server/kinds.ts."
+    },
+    {
+      "old": "export { editVisit, getVisit } from",
+      "was": "server/notes.ts handed on the visit functions after they moved to server/visits.ts.",
+      "now": "Every file imports them from server/visits.ts."
+    },
+    {
+      "old": "UPDATE documents SET status = 'out_of_date'",
+      "was": "signNote in server/notes.ts marked a replaced note's documents out of date, a second writer of the documents table.",
+      "now": "The database does it in the same step (migrations/017_documents_follow_their_note.sql). Migrations are not scanned by this check."
+    }
+  ]
+}

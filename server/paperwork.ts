@@ -13,8 +13,8 @@ import { fingerprint, Refused, requireApproval } from "./approvals";
 import { makeDocx, type Para } from "./docxBuild";
 import { fillDocx, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
-import { formatOf, NotValid, type Part } from "./kinds";
-import { FACT_KINDS, getNote, NotFound, requireIntact, type FullNote, type User } from "./notes";
+import { formatOf, NotValid, type Part, NotFound } from "./kinds";
+import { getNote, requireIntact, type FullNote, type User } from "./notes";
 import { locate } from "./provenance";
 import { fillPdf, isPdf, pdfFields } from "./pdfForms";
 import type { PlainLine } from "./model/types";
@@ -449,22 +449,56 @@ export async function addTemplate(
     }
     if (!tokens.length) throw new NotValid("No blanks were found in that file. Write each blank in square brackets, like [Patient Name].");
   }
-  const t = (
+  const id = await insertTemplate(q, {
+    orgId: user.orgId,
+    name: name.trim(),
+    kind,
+    fileType: pdf ? "pdf" : "docx",
+    file,
+    map: map ?? (pdf ? standardPdfMap(tokens) : standardMap(tokens)),
+    createdBy: user.id,
+  });
+  await audit(q, user, "upload_template", { kind: "template", id }, `${name.trim()} (${pdf ? "PDF form" : "Word"})`);
+  return id;
+}
+
+/**
+ * The one insert into `form_templates`. An admin's upload goes through `addTemplate`, which checks the file
+ * first; setting up a new organisation with the default templates calls this directly.
+ */
+export async function insertTemplate(
+  q: Q,
+  t: {
+    orgId: number;
+    name: string;
+    kind: TemplateKind;
+    fileType: "docx" | "pdf";
+    file: Buffer;
+    map: Record<string, string>;
+    createdBy: number | null;
+  },
+): Promise<number> {
+  return (
     await q(
       "INSERT INTO form_templates (org_id, name, kind, file_type, file_bytes, blank_map, created_by) VALUES ($1,$2,$3,$4,$5,($6::text)::jsonb,$7) RETURNING id",
-      [
-        user.orgId,
-        name.trim(),
-        kind,
-        pdf ? "pdf" : "docx",
-        file,
-        JSON.stringify(map ?? (pdf ? standardPdfMap(tokens) : standardMap(tokens))),
-        user.id,
-      ],
+      [t.orgId, t.name, t.kind, t.fileType, t.file, JSON.stringify(t.map), t.createdBy],
     )
-  )[0];
-  await audit(q, user, "upload_template", { kind: "template", id: t.id }, `${name.trim()} (${pdf ? "PDF form" : "Word"})`);
-  return t.id;
+  )[0].id;
+}
+
+/** Gives a new organisation the default templates, each with its standard blanks already mapped. */
+export async function addDefaultTemplates(q: Q, orgId: number, createdBy: number | null): Promise<void> {
+  for (const t of defaultTemplateFiles()) {
+    await insertTemplate(q, {
+      orgId,
+      name: t.name,
+      kind: t.kind,
+      fileType: "docx",
+      file: t.docx,
+      map: standardMap(blanksOf(t.docx)),
+      createdBy,
+    });
+  }
 }
 
 export async function getTemplate(q: Q, id: number): Promise<Row & { file: Buffer; tokens: string[]; untouched: string[] }> {
@@ -681,8 +715,6 @@ export async function exportDocument(q: Q, user: User, id: number): Promise<{ fi
 
 export const defaultTemplateFiles = (): Array<{ name: string; kind: TemplateKind; docx: Buffer }> =>
   DEFAULT_TEMPLATES.map((t) => ({ name: t.name, kind: t.kind, docx: makeDocx(t.paras) }));
-
-export { FACT_KINDS };
 
 /**
  * Fill, in one step, every document the signed note calls for that has a template and is not already made

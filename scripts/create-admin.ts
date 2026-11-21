@@ -9,7 +9,8 @@
 import { env } from "../server/env";
 import { migrate, openPglite, openPostgres } from "../server/db";
 import { hashPassword, MIN_PASSWORD } from "../server/auth";
-import { blanksOf, defaultTemplateFiles, standardMap } from "../server/paperwork";
+import { createOrg, createPerson } from "../server/people";
+import { addDefaultTemplates } from "../server/paperwork";
 
 const [orgName, emailRaw, name] = process.argv.slice(2);
 const password = process.env.ADMIN_PASSWORD ?? "";
@@ -27,21 +28,9 @@ await migrate(db);
 const hash = await hashPassword(password);
 try {
   await db.tx(async (q) => {
-    const org = (await q("INSERT INTO orgs (name) VALUES ($1) RETURNING id", [orgName]))[0].id;
-    const admin = (
-      await q("INSERT INTO users (org_id, email, name, role, password_hash) VALUES ($1,$2,$3,'admin',$4) RETURNING id", [
-        org,
-        emailRaw.trim().toLowerCase(),
-        name,
-        hash,
-      ])
-    )[0].id;
-    for (const t of defaultTemplateFiles()) {
-      await q(
-        "INSERT INTO form_templates (org_id, name, kind, file_bytes, blank_map, created_by) VALUES ($1,$2,$3,$4,($5::text)::jsonb,$6)",
-        [org, t.name, t.kind, t.docx, JSON.stringify(standardMap(blanksOf(t.docx))), admin],
-      );
-    }
+    const org = await createOrg(q, { name: orgName });
+    const admin = await createPerson(q, { orgId: org, email: emailRaw, name, credentials: null, role: "admin", passwordHash: hash });
+    await addDefaultTemplates(q, org, admin);
   });
   console.log(`Created "${orgName}" with admin ${emailRaw}. Sign in and add your clinicians under People.`);
 } catch (e) {

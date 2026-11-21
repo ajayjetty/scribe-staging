@@ -5,7 +5,10 @@
  */
 import type { Db } from "../db";
 import { hashPassword } from "../auth";
-import { defaultTemplateFiles, standardMap, blanksOf } from "../paperwork";
+import { parseKind } from "../kinds";
+import { createOrg, createPerson, removePerson } from "../people";
+import { addDefaultTemplates } from "../paperwork";
+import { createPatient, createVisit } from "../visits";
 import { DEMO_VISITS } from "./visits";
 
 export const DEMO_PASSWORD = "demo-scribe-only";
@@ -81,46 +84,55 @@ export const DEMO_ORGS = [
 ] as const;
 
 /** Loads the demo data once, on an empty database. Runs as the app's own login, before any request is served. */
-export async function seedDemo(db: Db): Promise<boolean> {
+export async function seedDemo(db: Db, visitDate: string = new Date().toISOString().slice(0, 10)): Promise<boolean> {
   if ((await db.q("SELECT 1 FROM orgs LIMIT 1")).length) return false;
   const hash = await hashPassword(DEMO_PASSWORD);
-  const templates = defaultTemplateFiles();
   await db.tx(async (q) => {
     for (const o of DEMO_ORGS) {
-      const org = (await q("INSERT INTO orgs (name, address, phone) VALUES ($1,$2,$3) RETURNING id", [o.name, o.address, o.phone]))[0].id;
+      const org = await createOrg(q, { name: o.name, address: o.address, phone: o.phone });
       const ids: Record<string, number> = {};
       for (const u of o.users) {
-        ids[u.role] = (
-          await q("INSERT INTO users (org_id, email, name, credentials, role, password_hash) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id", [
-            org,
-            u.email,
-            u.name,
-            u.credentials,
-            u.role,
-            hash,
-          ])
-        )[0].id;
+        ids[u.role] = await createPerson(q, {
+          orgId: org,
+          email: u.email,
+          name: u.name,
+          credentials: u.credentials,
+          role: u.role,
+          passwordHash: hash,
+        });
       }
-      for (const t of templates) {
-        await q(
-          "INSERT INTO form_templates (org_id, name, kind, file_bytes, blank_map, created_by) VALUES ($1,$2,$3,$4,($5::text)::jsonb,$6)",
-          [org, t.name, t.kind, t.docx, JSON.stringify(standardMap(blanksOf(t.docx))), ids.admin],
-        );
-      }
+      await addDefaultTemplates(q, org, ids.admin);
       for (const p of o.patients) {
-        const pid = (
-          await q(
-            `INSERT INTO patients (org_id, record_number, given_name, family_name, date_of_birth, sex, phone, insurer_name, member_id)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-            [org, p.record, p.given, p.family, p.dob, p.sex, p.phone, p.insurer, p.member],
-          )
-        )[0].id;
-        const v = DEMO_VISITS[p.visit];
-        await q(
-          `INSERT INTO visits (org_id, patient_id, clinician_id, visit_date, visit_type, reason, transcript, transcript_source, clinician_label, created_by)
-          VALUES ($1,$2,$3,current_date,$4,$5,$6,'typed','Clinician',$7)`,
-          [org, pid, ids.clinician, v.visitType, v.reason, v.transcript, ids.clinician],
+        // Demo rows go through the same contract check and the same write path as a row a person types.
+        const pid = await createPatient(
+          q,
+          org,
+          parseKind("patient", {
+            recordNumber: p.record,
+            givenName: p.given,
+            familyName: p.family,
+            dateOfBirth: p.dob,
+            sex: p.sex,
+            phone: p.phone,
+            insurerName: p.insurer,
+            memberId: p.member,
+          }),
         );
+        const v = DEMO_VISITS[p.visit];
+        await createVisit(q, {
+          orgId: org,
+          cols: parseKind("visit", {
+            patientId: pid,
+            clinicianId: ids.clinician,
+            visitDate: visitDate,
+            visitType: v.visitType,
+            reason: v.reason,
+            transcript: v.transcript,
+          }),
+          source: "typed",
+          clinicianLabel: "Clinician",
+          createdBy: ids.clinician,
+        });
       }
     }
   });
@@ -138,8 +150,7 @@ export async function lockDemoSignIns(db: Db): Promise<number> {
   let locked = 0;
   for (const r of rows) {
     if (!(await bcrypt.compare(DEMO_PASSWORD, r.password_hash))) continue;
-    await db.q("UPDATE users SET removed_at = now(), session_epoch = session_epoch + 1 WHERE id = $1", [r.id]);
-    locked++;
+    if (await removePerson(db.q, r.id)) locked++;
   }
   return locked;
 }

@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { visitId, within, world, type World } from "./helpers";
 import { draftPrompt, isLocalUrl, llmModel, PART_CHARS, splitByTurns } from "../server/model/llm";
 import { draftSchema } from "../server/model/types";
-import { getNote, getVisit, storeDraft } from "../server/notes";
+import { getNote, storeDraft } from "../server/notes";
+import { getVisit } from "../server/visits";
 import { makeDocx } from "../server/docxBuild";
 import { extractText } from "../server/engine/readFile";
 

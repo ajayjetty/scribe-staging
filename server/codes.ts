@@ -7,8 +7,8 @@ import type { Q, Row } from "./db";
 import { audit } from "./audit";
 import { Refused } from "./approvals";
 import { ICD10_STARTER } from "./codes/icd10Starter";
-import { formatOf } from "./kinds";
-import { NotFound, type FullNote, type User } from "./notes";
+import { formatOf, NotFound } from "./kinds";
+import { type FullNote, type User } from "./notes";
 import { locate } from "./provenance";
 import type { CatalogCode, CodePick } from "./model/types";
 

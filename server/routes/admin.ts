@@ -2,8 +2,9 @@
 import { env } from "../env";
 import { audit, changed } from "../audit";
 import { hashPassword, MIN_PASSWORD } from "../auth";
-import { NotValid, parseFormat } from "../kinds";
-import { NotFound } from "../notes";
+import { addFormat, removeFormat } from "../formats";
+import { NotFound, NotValid, parseFormat } from "../kinds";
+import { createPerson, removePerson, setConsentReminder, setModelCallLimit, setRecordingRule, setVocabulary } from "../people";
 import { addTemplate, FIELDS, getTemplate, mapTemplate, type TemplateKind } from "../paperwork";
 import { allowance } from "../modelCalls";
 import * as pages from "../views/pages";
@@ -59,17 +60,15 @@ export function register(c: Routes): void {
     const hash = await hashPassword(password);
     try {
       await walled(req, async (q, u) => {
-        const row = (
-          await q("INSERT INTO users (org_id, email, name, credentials, role, password_hash) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id", [
-            u.orgId,
-            email.trim().toLowerCase(),
-            name.trim(),
-            credentials?.trim() || null,
-            role,
-            hash,
-          ])
-        )[0];
-        await audit(q, u, "add_user", { kind: "user", id: row.id }, role);
+        const personId = await createPerson(q, {
+          orgId: u.orgId,
+          email,
+          name,
+          credentials: credentials ?? null,
+          role: role as "admin" | "clinician" | "staff",
+          passwordHash: hash,
+        });
+        await audit(q, u, "add_user", { kind: "user", id: personId }, role);
       });
     } catch (e) {
       if (String((e as { code?: string }).code) === "23505") throw new NotValid("That email address is already in use.");
@@ -82,14 +81,14 @@ export function register(c: Routes): void {
     const uid = id(req.params.id);
     if (uid === req.user!.id) throw new NotValid("You cannot remove yourself.");
     await walled(req, async (q, u) => {
-      const gone = await q("UPDATE users SET removed_at = now() WHERE id = $1 AND removed_at IS NULL RETURNING id", [uid]);
+      const gone = await removePerson(q, uid);
       await audit(
         q,
         u,
         "remove_user",
         { kind: "user", id: uid },
         undefined,
-        gone.length ? [{ field: "removed", before: false, after: true }] : [],
+        gone ? [{ field: "removed", before: false, after: true }] : [],
       );
     });
     flashTo(res, "/team", "Person removed. They can no longer sign in. What they signed stays on record.");
@@ -113,7 +112,7 @@ export function register(c: Routes): void {
       throw new NotValid("Pick a rule, and for a number of days give a whole number from 1 to 3650.");
     await walled(req, async (q, u) => {
       const before = (await q("SELECT recording_policy, recording_keep_days FROM orgs WHERE id = current_org_id()"))[0];
-      await q("UPDATE orgs SET recording_policy = $1, recording_keep_days = $2 WHERE id = current_org_id()", [policy, days]);
+      await setRecordingRule(q, policy, days);
       await audit(
         q,
         u,
@@ -132,7 +131,7 @@ export function register(c: Routes): void {
     if (!words) throw new NotValid("Write the reminder your organisation wants shown beside the record button.");
     await walled(req, async (q, u) => {
       const before = (await q("SELECT consent_reminder FROM orgs WHERE id = current_org_id()"))[0];
-      await q("UPDATE orgs SET consent_reminder = $1 WHERE id = current_org_id()", [words]);
+      await setConsentReminder(q, words);
       await audit(
         q,
         u,
@@ -155,7 +154,7 @@ export function register(c: Routes): void {
     const words = list.join("\n");
     await walled(req, async (q, u) => {
       const before = (await q("SELECT vocabulary FROM orgs WHERE id = current_org_id()"))[0];
-      await q("UPDATE orgs SET vocabulary = $1 WHERE id = current_org_id()", [words]);
+      await setVocabulary(q, words);
       await audit(q, u, "change_settings", undefined, "word list", changed(before, { vocabulary: words }, ["vocabulary"]));
     });
     flashTo(res, "/settings", "Word list saved.");
@@ -169,26 +168,17 @@ export function register(c: Routes): void {
     only(req.user!, "admin");
     const def = parseFormat(String(req.body.label ?? ""), String(req.body.sections ?? ""));
     await walled(req, async (q, u) => {
-      const row = (
-        await q("INSERT INTO note_formats (org_id, label, sections, created_by) VALUES ($1, $2, ($3::text)::jsonb, $4) RETURNING id", [
-          u.orgId,
-          def.label,
-          JSON.stringify(def.sections),
-          u.id,
-        ])
-      )[0];
-      await audit(q, u, "add_format", undefined, `${def.label} (${row.id})`);
+      const formatId = await addFormat(q, { orgId: u.orgId, label: def.label, sections: def.sections, createdBy: u.id });
+      await audit(q, u, "add_format", undefined, `${def.label} (${formatId})`);
     });
     flashTo(res, "/formats", "Format added. Clinicians can pick it when they draft a note.");
   });
   post("/formats/:id/remove", async (req, res) => {
     only(req.user!, "admin");
     await walled(req, async (q, u) => {
-      const done = await q("UPDATE note_formats SET removed_at = now() WHERE id = $1 AND removed_at IS NULL RETURNING label", [
-        id(req.params.id),
-      ]);
-      if (!done.length) throw new NotFound("That format was not found.");
-      await audit(q, u, "remove_format", undefined, done[0].label);
+      const label = await removeFormat(q, id(req.params.id));
+      if (label === null) throw new NotFound("That format was not found.");
+      await audit(q, u, "remove_format", undefined, label);
     });
     flashTo(res, "/formats", "Format removed. Notes already drafted in it keep it.");
   });
@@ -209,7 +199,7 @@ export function register(c: Routes): void {
       throw new NotValid("The limit is a whole number, or empty for no limit.");
     await walled(req, async (q, u) => {
       const before = (await q("SELECT monthly_model_call_limit FROM orgs WHERE id = current_org_id()"))[0];
-      await q("UPDATE orgs SET monthly_model_call_limit = $1 WHERE id = current_org_id()", [limit]);
+      await setModelCallLimit(q, limit);
       await audit(
         q,
         u,

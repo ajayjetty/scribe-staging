@@ -1,0 +1,11 @@
+{
+  "about": "A6: one place calls the model. scripts/check-one-model-path.mjs fails the build when a file not listed here reaches a model service over the network, or when the app (server/) calls a drafting model anywhere but inside `logged` (server/modelCalls.ts), which records the call and checks the monthly ceiling.",
+  "reachesAService": {
+    "server/model/llm.ts": "The drafting model: the Anthropic SDK, or one HTTP call to a server that speaks the chat completions protocol.",
+    "server/transcribe/index.ts": "The speech-to-text service: one HTTP call. It runs inside `inTurn`, one recording at a time. It is not recorded in model_calls; the visit's audit row says which transcriber made the transcript."
+  },
+  "calledOutsideTheApp": {
+    "scripts/eval.ts": "Measures a model against the made-up evaluation visits from the command line. There is no organisation or person to record the call against, so it does not go through `logged`.",
+    "scripts/build-examples.ts": "Builds docs/examples from the demo visits with the stand-in model and stand-in transcriber, which call no service."
+  }
+}

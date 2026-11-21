@@ -9,7 +9,8 @@ import { DEMO_PASSWORD } from "../server/demo/seed";
 import { demoRecording, DEMO_RECORDING_KEYS } from "../server/demo/recordings";
 import { DEMO_VISITS } from "../server/demo/visits";
 import { getModel } from "../server/model";
-import { getVisit, storeDraft } from "../server/notes";
+import { storeDraft } from "../server/notes";
+import { getVisit } from "../server/visits";
 import { isAudio, openAiCompatibleTranscriber, setTranscriber, standinTranscriber } from "../server/transcribe";
 
 let w: World,

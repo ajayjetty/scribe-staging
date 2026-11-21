@@ -154,6 +154,11 @@ function schemaOf(f: Field): z.ZodTypeAny {
   }
 }
 
+/** Asked for something that is not there, or is not this organisation's to see. Said the same way in both cases. */
+export class NotFound extends Error {
+  status = 404;
+}
+
 export class NotValid extends Error {
   status = 400;
 }

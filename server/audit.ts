@@ -70,6 +70,11 @@ export function changed(
     .map((f) => ({ field: f, before: plain(before?.[f]), after: plain(after?.[f]) }));
 }
 
+/** A row for something the app did by itself on a timer, with no person behind it. */
+export async function auditByTheApp(q: Q, orgId: number, action: "purge_recordings", detail: string): Promise<void> {
+  await q("INSERT INTO audit_events (org_id, action, detail) VALUES ($1, $2, $3)", [orgId, action, detail]);
+}
+
 export async function audit(
   q: Q,
   actor: Actor,

@@ -3,8 +3,8 @@ import { env } from "../env";
 import { audit, changed } from "../audit";
 import { changePassword, MIN_PASSWORD, signIn, signOut } from "../auth";
 import { DEMO_ORGS, DEMO_PASSWORD } from "../demo/seed";
-import { NotValid } from "../kinds";
-import { NotFound } from "../notes";
+import { NotValid, NotFound } from "../kinds";
+import { setDraftStyle } from "../people";
 import { demoRecording, DEMO_RECORDING_KEYS } from "../demo/recordings";
 import * as pages from "../views/pages";
 
@@ -48,7 +48,7 @@ export function register(c: Routes): void {
       throw new NotValid("Pick a style and a length.");
     await walled(req, async (q, u) => {
       const before = (await q("SELECT note_style, note_length FROM users WHERE id = $1", [u.id]))[0];
-      await q("UPDATE users SET note_style = $1, note_length = $2 WHERE id = $3", [style, length, u.id]);
+      await setDraftStyle(q, u.id, style, length);
       await audit(
         q,
         u,

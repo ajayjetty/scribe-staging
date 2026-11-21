@@ -120,7 +120,7 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
 | 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
 
-Quality: Scribe has been checked against the 84 checks of the project's quality standard. It does not yet hold level 1 (15 of 19 pass, 2 do not apply, 1 partly: A5, 1 fails: A6). `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the plan, worst first.
+Quality: Scribe has been checked against the 84 checks of the project's quality standard. It holds level 1, private build (17 of 19 pass, 2 do not apply) and no higher. `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the summary and what was fixed.
 
 ## Not proven
 
@@ -136,20 +136,11 @@ Quality: Scribe has been checked against the 84 checks of the project's quality 
 
 ## Next task
 
-Quality before features. Work down the level 1 failures in `QUALITY-AUDIT.md` in the order given there. Done: A4, K3, B5, J4, A2, B3, K1, J1, J2, M4. One level 1 check still fails, and one is partly done:
+Quality before features. Level 1 holds: A4, K3, B5, J4, A2, B3, K1, J1, J2, M4, A6 and A5 were fixed in that order, each with its proof in `quality/EVIDENCE.md`.
 
-**A6, one write path per table.** Today several files write the same table. The plan, in order:
-1. `form_templates`: one `insertTemplate` in `server/paperwork.ts`, used by `addTemplate`, both seed files and `scripts/create-admin.ts`.
-2. `orgs` and `users`: new `server/people.ts` owning every insert and update (create organisation, create person, remove person, drafting style, password, the demo lock, the four organisation settings). `server/auth.ts`, `server/routes/admin.ts`, `server/routes/account.ts`, the seeds and `create-admin` call it.
-3. `patients` and `visits`: new `server/visits.ts` owning create and update (move `getVisit` and `editVisit` there from `server/notes.ts`; the routes and seeds call it).
-4. `documents`: `signNote` in `server/notes.ts` marks old documents out of date. Move that one statement behind a function in `server/paperwork.ts`.
-5. `recordings` and `audit_events`: the purge writes both directly. Give `server/recordings.ts` the insert as well, and have the purge call `audit`.
-6. Write `scripts/check-one-write-path.mjs`: for each table, the files that contain an INSERT or UPDATE of it must be exactly the one owner listed in `quality/write-paths.json`. Add it to `verify` and CI.
-No behaviour changes; the tests already cover every path.
+How the code is laid out since A6, for whoever continues: each table is written from one file, named in `quality/write-paths.json` (`server/people.ts` for organisations and sign-ins, `server/visits.ts` for patients and visits, `server/notes.ts` for notes and their facts, `server/paperwork.ts` for templates and documents, `server/recordings.ts`, `server/formats.ts`, `server/codes.ts`, `server/audit.ts`, `server/modelCalls.ts`). Routes, seeds and scripts call functions there. A new table needs an owner on that list or `npm run verify` fails. When a change replaces a path, add the old text to `quality/replaced.json` in the same change.
 
-**A5, the old path goes with the new.** Done by hand for each replacement so far. Make it standing: a line in `CONTRIBUTING.md` and a place in each commit message.
-
-When level 1 holds, work the level 2 list in `quality/EVIDENCE.md`, largest first: C6 and D2 (a real-model run, blocked on a key), C4 (show three tests fail when the code is broken), D1 (written success criteria for the evaluation), L1 (`quality/CLAIMS.md` with a check), L6 (code of conduct, changelog, maintainer), H1 and H4 (secret scan and name guard in CI), I2 (licence list), L4 (settings check), M1 (accessibility run).
+Now work the level 2 list in `quality/EVIDENCE.md`, largest first: C4 (show three tests fail when the code is broken), D1 (written success criteria for the evaluation), L1 (`quality/CLAIMS.md` with a check), L6 (code of conduct, changelog, maintainer), H1 and H4 (secret scan and name guard in CI), I2 (licence list), L4 (settings check), M1 (accessibility run), A1 (`ARCHITECTURE.md`), A3 (unused code check). C6 and D2 (a real-model run) wait for a key. After that, feature tasks from 58.
 
 Skipped, with the reason. Come back when the reason is gone:
 

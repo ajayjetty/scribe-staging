@@ -32,6 +32,9 @@ jobs:
       - run: npm run check
       - run: npm run check:words
       - run: npm run check:catches
+      - run: npm run check:writes
+      - run: npm run check:model
+      - run: npm run check:replaced
       - run: npm test
       - run: npm run test:postgres
         env:

@@ -7,7 +7,8 @@ import { createApp } from "../server/app";
 import { loadSecret } from "../server/auth";
 import { DEMO_PASSWORD } from "../server/demo/seed";
 import { getModel } from "../server/model";
-import { addItem, amendNote, getNote, getVisit, signNote, storeDraft, type User } from "../server/notes";
+import { addItem, amendNote, getNote, signNote, storeDraft, type User } from "../server/notes";
+import { getVisit } from "../server/visits";
 import { approveDocument, createCalledFor, documentsCalledFor, getDocument, loadContext, TEMPLATE_KINDS } from "../server/paperwork";
 import { textToPdf } from "../server/pdfText";
 

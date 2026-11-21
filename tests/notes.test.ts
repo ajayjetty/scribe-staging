@@ -5,7 +5,8 @@ import { DEMO_VISITS } from "../server/demo/visits";
 import { NOTE_FORMATS } from "../server/kinds";
 import { getModel } from "../server/model";
 import { StandinCannot, standinModel } from "../server/model/standin";
-import { addItem, amendNote, editItem, getNote, getVisit, removeItem, signNote, storeDraft, type User } from "../server/notes";
+import { addItem, amendNote, editItem, getNote, removeItem, signNote, storeDraft, type User } from "../server/notes";
+import { getVisit } from "../server/visits";
 import type { Draft } from "../server/model/types";
 
 let w: World, doc: User, staff: User;
