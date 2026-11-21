@@ -1,0 +1,13 @@
+{
+  "about": "B2: every escape from the type system (the type `any`, an `as unknown as` cast, a comment that switches the checker off). scripts/check-type-escapes.mjs counts them in server/, scripts/, eval/ and tests/ and fails when the number is not the one here. Raise it only on purpose, with the reason below.",
+  "count": 12,
+  "recorded": "2026-11-21",
+  "where": {
+    "server/db.ts": "7. A database row is `Record<string, any>`: its columns are whatever the query asked for, and each caller reads the ones it selected. The rest are the two database drivers' own untyped handles (the in-process one and postgres.js) inside the one small wrapper that hides them from the rest of the code.",
+    "server/kinds.ts": "1. `formatOf` takes a note row, which is a database row.",
+    "server/model/llm.ts": "1. The Anthropic helper that turns a schema into an output format is typed for one schema library version; the schema is passed through. The answer is parsed again by the same schema before it is kept.",
+    "tests/accessibility.test.ts": "2. Reaching the accessibility rule engine after it is loaded into a made-up browser window, which does not declare it.",
+    "tests/malformed.test.ts": "1. Reading the list of routes from the web framework's own router, which it does not declare."
+  },
+  "note": "An earlier record of 39 came from a plain search for the word `any`, which also counted it in comments and messages. This count reads the code's syntax."
+}

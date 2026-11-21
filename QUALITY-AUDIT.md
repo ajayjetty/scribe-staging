@@ -6,7 +6,7 @@ The standard is `QUALITY.md` in the private plan repository (84 checks, three le
 
 ## Where Scribe stands
 
-**Scribe holds level 1 (private build) and no higher.** Of the 19 level 1 checks: 17 pass and 2 do not apply (the model is given no tools and Scribe sends no messages). Level 2 is not held: of its 47 further checks 26 pass, 5 do not apply and 16 do not pass. `quality/EVIDENCE.md` lists the 16 by what each waits for: eight for a model key, three for the owner, one for a real browser run, four for more work here.
+**Scribe holds level 1 (private build) and no higher.** Of the 19 level 1 checks: 17 pass and 2 do not apply (the model is given no tools and Scribe sends no messages). Level 2 is not held: of its 47 further checks 27 pass, 5 do not apply and 15 do not pass. `quality/EVIDENCE.md` lists the 15 by what each waits for: eight for a model key, three for the owner, one for a real browser run, three for more work here.
 
 ## Level 1 failures, worst first, and the plan for each
 
@@ -84,4 +84,4 @@ Three claims were changed in the first pass because the proof did not carry them
 npm run verify
 ```
 
-Format check, types, eleven build checks (each named `check:` in `package.json`), then 187 tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.
+Format check, types, twelve build checks (each named `check:` in `package.json`), then 187 tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.

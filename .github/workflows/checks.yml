@@ -43,6 +43,7 @@ jobs:
       - run: npm run check:unused
       - run: npm run check:claims
       - run: npm run check:links
+      - run: npm run check:types
       - name: Name guard (says NOT RUN when the repository has no NAME_GUARD_WORDS secret)
         run: npm run check:names
         env:
