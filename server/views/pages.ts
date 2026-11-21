@@ -56,7 +56,7 @@ export function patientPage(p: Row, visits: Row[], user: User, csrf: string): Ht
   <div class="card"><table class="stack">${visits.map((v) => `<tr><td>${esc(day(v.visit_date))}</td><td><a href="/visits/${v.id}">${esc(v.reason || words(v.visit_type))}</a></td></tr>`).join("") || `<tr><td class="muted">No visits yet.</td></tr>`}</table></div>`;
 }
 
-export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csrf: string, patientId: number | undefined, audio: { demo: boolean; keep: boolean; transcriber: string; keys: string[]; waiting: number }): Html {
+export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csrf: string, patientId: number | undefined, audio: { demo: boolean; keep: boolean; consent: string; transcriber: string; keys: string[]; waiting: number }): Html {
   const today = new Date().toISOString().slice(0, 10);
   return `<h1>New visit</h1><div class="card"><form method="post" action="/visits" enctype="multipart/form-data">${csrfField(csrf)}
   <div class="grid"><div><label>Patient</label><select name="patientId" required>${patients.map((p) => option(String(p.id), `${p.given_name} ${p.family_name} (${p.record_number})`, p.id === patientId)).join("")}</select></div>
@@ -65,10 +65,16 @@ export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csr
   <div><label>Visit type</label><select name="visitType">${VISIT_TYPES.map((t) => option(t, words(t))).join("")}</select></div>
   <div><label>Reason for visit (optional)</label><input name="reason"></div></div>
   <label>Transcript: type or paste it here</label><textarea name="transcript" rows="14" placeholder="Clinician: ...&#10;Patient: ..."></textarea>
+  <div id="recorder" class="recorder" data-recording="idle"><b>Record the visit here</b>
+    <p class="muted" style="margin:4px 0">${esc(audio.consent)}</p>
+    <div class="row"><span data-state>Not recording</span> <span data-clock>0:00</span>
+    <button type="button" data-do="start">Start recording</button><button type="button" class="quiet" data-do="pause" hidden>Pause</button><button type="button" class="quiet" data-do="resume" hidden>Resume</button>
+    <button type="button" data-do="stop" hidden>Stop</button><button type="button" class="quiet" data-do="discard" hidden>Discard</button></div>
+    <p class="muted" style="margin:4px 0">The recording stays in this browser until you save the visit. Leaving the page while recording loses it.</p></div>
   <label>Or upload a transcript file (.txt, .docx, .pdf, or captions as .vtt or .srt) or a recording of the visit (.wav, .mp3, .m4a, .webm)</label><input type="file" name="file" accept=".txt,.md,.docx,.pdf,.vtt,.srt,.wav,.mp3,.m4a,.mp4,.webm,.ogg,.flac,audio/*">
-  <p class="muted">A recording is turned into a transcript by: <b>${esc(audio.transcriber)}</b>. ${audio.keep ? "This server keeps the recording beside the visit." : "The recording is not kept once its transcript is saved."} Record only with the consent your organisation requires.${audio.waiting ? ` ${audio.waiting} recording${audio.waiting === 1 ? " is" : "s are"} being transcribed now; yours will wait its turn.` : ""}</p>
+  <p class="muted">A recording is turned into a transcript by: <b>${esc(audio.transcriber)}</b>. ${audio.keep ? "This server keeps the recording beside the visit." : "The recording is not kept once its transcript is saved."} ${audio.waiting ? ` ${audio.waiting} recording${audio.waiting === 1 ? " is" : "s are"} being transcribed now; yours will wait its turn.` : ""}</p>
   ${audio.demo ? `<p class="muted">Demo recordings to try (a plain tone each, not speech; the stand-in hands back that demo visit's made-up transcript): ${audio.keys.map((k) => `<a href="/demo/recordings/${k}.wav">${k}</a>`).join(", ")}.</p>` : ""}
-  <p><button>Save visit</button></p></form></div>`;
+  <p><button>Save visit</button></p></form></div><script src="/record.js"></script>`;
 }
 
 function sourceLine(i: Row): Html {
@@ -251,6 +257,9 @@ export function settingsPage(org: Row, csrf: string, serverKeeps: boolean): Html
   <label style="color:var(--ink)"><input type="radio" name="policy" value="keep" ${org.recording_policy === "keep" ? "checked" : ""}> Keep recordings until someone removes them.</label>
   <p><button class="quiet">Save</button></p>
   <p class="muted">A kept recording can be played back from the visit, and each play is in the audit trail. Removal runs about once an hour.${serverKeeps ? " This server is also set to keep every recording (KEEP_RECORDINGS=1), which overrides \"do not keep\"." : ""} How long recordings may be kept is your organisation's decision.</p></form></div>
+  <div class="card" style="max-width:640px"><h2 style="margin-top:0">Reminder beside the record button</h2><form method="post" action="/settings/consent">${csrfField(csrf)}
+  <label>Your organisation's own words about telling patients and getting their agreement before recording</label><textarea name="consent" rows="3" maxlength="600" required>${esc(org.consent_reminder)}</textarea>
+  <p><button class="quiet">Save reminder</button></p><p class="muted">Scribe supplies no legal wording. What must be said and agreed before recording is your organisation's decision.</p></form></div>
   <div class="card" style="max-width:640px"><h2 style="margin-top:0">Your word list</h2><form method="post" action="/settings/vocabulary">${csrfField(csrf)}
   <label>One word or phrase per line: names of medicines, clinics and people as you spell them</label><textarea name="vocabulary" rows="8">${esc(org.vocabulary)}</textarea>
   <p><button class="quiet">Save word list</button></p>

@@ -54,8 +54,8 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 38. [x] Timestamps on transcript lines, kept with each note line's source. Proof: clicking a line gives the time in the recording.
 39. [ ] Play the recording from a note line's source. Proof: browser test.
 40. [x] Speaker labels from a diarization step, correctable by the clinician before drafting. Proof: test: relabelled speakers change the draft's sections.
-41. [ ] Record in the browser with a visible recording state and a consent reminder the organisation words itself. Proof: browser test at desktop and phone width.
-42. [ ] Pause, resume and discard a recording. Proof: browser test.
+41. [x] Record in the browser with a visible recording state and a consent reminder the organisation words itself. Proof: browser test at desktop and phone width.
+42. [x] Pause, resume and discard a recording. Proof: browser test.
 43. [ ] Chunked upload so a long recording survives a dropped connection. Proof: test resumes at the last chunk.
 44. [ ] Dictation mode: the clinician speaks the note, not the visit. Proof: a format that treats the speaker as the author; test.
 45. [x] Telehealth: upload the call's audio or its caption file. Proof: tests for .vtt and .srt with speakers.

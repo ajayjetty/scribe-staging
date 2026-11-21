@@ -33,7 +33,7 @@ export const option = (value: string, label: string, selected = false): Html => 
 
 export const CSS = `
 :root{--ink:#16202a;--soft:#5b6875;--line:#d9dee4;--bg:#f6f7f9;--card:#fff;--brand:#0b5d6b;--ok:#17663a;--okbg:#e7f4ec;--warn:#8a4b00;--warnbg:#fff3df;--bad:#9b1c1c;--badbg:#fdeaea;--mark:#ffe58a}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
 header{display:flex;align-items:center;gap:20px;padding:10px 20px;background:var(--brand);color:#fff;flex-wrap:wrap}
 header a{color:#fff;text-decoration:none}.brand{font-weight:700;font-size:18px}nav{display:flex;gap:16px;align-items:center;flex:1;flex-wrap:wrap}
 .who{margin-left:auto;opacity:.85;font-size:13px}.safety{background:#eef3f5;border-bottom:1px solid var(--line);padding:6px 20px;font-size:13px;color:var(--soft)}
@@ -63,10 +63,37 @@ table.stack tr{border-bottom:1px solid var(--line);padding:8px 0}table.stack td{
 button,.btn{padding:9px 14px}button.small{padding:6px 10px;font-size:13px}input,select,textarea{font-size:16px}.grid{grid-template-columns:1fr}
 }
 .card{overflow-x:auto}
+.recorder{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0;background:#fafbfc}.recorder[data-recording=recording]{border-color:var(--bad);background:var(--badbg)}.recorder[data-recording=recording] [data-state]{color:var(--bad);font-weight:700}.recorder [data-clock]{font-variant-numeric:tabular-nums;font-weight:600}
 .signbox{border:2px solid var(--brand);border-radius:8px;padding:14px;background:#f1f8f9}details summary{cursor:pointer;color:var(--brand)}
 `;
 
 /** One small script: clicking a note line shows its words in the transcript. No framework. */
+/** Recording in the browser: start, pause, resume, stop, discard. The finished recording is put into the form's file box; nothing is sent until the form is saved. */
+export const RECORD_JS = `
+(function(){var box=document.getElementById('recorder');if(!box)return;var file=document.querySelector('input[type=file][name=file]');
+var state=box.querySelector('[data-state]'),clock=box.querySelector('[data-clock]'),B=function(n){return box.querySelector('[data-do='+n+']')};
+var rec=null,chunks=[],stream=null,started=0,paused=0,pausedAt=0,tick=null,discarding=false;
+function show(s){box.dataset.recording=s;state.textContent={idle:'Not recording',recording:'RECORDING',paused:'Paused',done:'Recording ready. It will be uploaded when you save the visit.',error:state.textContent}[s];
+B('start').hidden=!(s==='idle'||s==='done'||s==='error');B('pause').hidden=s!=='recording';B('resume').hidden=s!=='paused';B('stop').hidden=!(s==='recording'||s==='paused');B('discard').hidden=!(s==='recording'||s==='paused'||s==='done');}
+function time(){var ms=(rec&&rec.state==='paused'?pausedAt:Date.now())-started-paused;var t=Math.max(0,Math.floor(ms/1000));clock.textContent=Math.floor(t/60)+':'+('0'+t%60).slice(-2);}
+function free(){if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;clearInterval(tick);}
+function clearFile(){try{file.value='';}catch(e){}}
+B('start').onclick=function(){if(!navigator.mediaDevices||!window.MediaRecorder){state.textContent='This browser cannot record. Upload a recording instead.';show('error');return;}
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){stream=s;chunks=[];discarding=false;clearFile();rec=new MediaRecorder(s);
+rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+rec.onstop=function(){free();if(discarding){chunks=[];clock.textContent='0:00';show('idle');return;}
+var type=rec.mimeType||'audio/webm',ext=type.indexOf('mp4')>=0?'m4a':type.indexOf('ogg')>=0?'ogg':'webm';var f=new File(chunks,'visit-recording.'+ext,{type:type.split(';')[0]});
+var dt=new DataTransfer();dt.items.add(f);file.files=dt.files;box.dataset.bytes=f.size;show('done');};
+rec.start(1000);started=Date.now();paused=0;tick=setInterval(time,500);time();show('recording');
+}).catch(function(){state.textContent='The microphone could not be used. Allow it for this site, or upload a recording instead.';show('error');});};
+B('pause').onclick=function(){if(rec&&rec.state==='recording'){rec.pause();pausedAt=Date.now();show('paused');}};
+B('resume').onclick=function(){if(rec&&rec.state==='paused'){rec.resume();paused+=Date.now()-pausedAt;show('recording');}};
+B('stop').onclick=function(){if(rec&&rec.state!=='inactive')rec.stop();};
+B('discard').onclick=function(){if(rec&&rec.state!=='inactive'){discarding=true;rec.stop();}else{chunks=[];clearFile();clock.textContent='0:00';show('idle');}};
+window.addEventListener('beforeunload',function(e){if(box.dataset.recording==='recording'||box.dataset.recording==='paused'){e.preventDefault();e.returnValue='';}});
+show('idle');})();
+`;
+
 export const JS = `
 document.addEventListener('click',function(e){var el=e.target.closest('[data-start]');if(!el)return;var t=document.getElementById('transcript');if(!t)return;
 var raw=t.dataset.raw||(t.dataset.raw=t.textContent);var s=+el.dataset.start,n=+el.dataset.end;if(!(n>s))return;

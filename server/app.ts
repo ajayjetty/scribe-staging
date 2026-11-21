@@ -21,7 +21,7 @@ import { applyVocabulary, isCaptionFile, marksFromSegments, readCaptions, type M
 import { allowance, logged } from "./modelCalls";
 import { ModelDeclined, ModelUnreadable } from "./model/types";
 import { inOrg } from "./wall";
-import { CSS, esc, JS, page, type PageOpts } from "./views/layout";
+import { CSS, esc, JS, page, RECORD_JS, type PageOpts } from "./views/layout";
 import * as pages from "./views/pages";
 
 const id = (v: unknown): number => {
@@ -41,6 +41,7 @@ export function createApp(db: Db): express.Express {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Permissions-Policy", "microphone=(self), camera=(), geolocation=()");
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'");
     next();
@@ -48,6 +49,7 @@ export function createApp(db: Db): express.Express {
   app.get("/healthz", (_req, res) => { res.json({ ok: true }); });
   app.get("/app.css", (_req, res) => { res.type("css").send(CSS); });
   app.get("/app.js", (_req, res) => { res.type("js").send(JS); });
+  app.get("/record.js", (_req, res) => { res.type("js").send(RECORD_JS); });
   app.use(cookieParser());
   app.use(express.urlencoded({ extended: false, limit: "1mb" }));
   app.use(sessions(db));
@@ -185,7 +187,8 @@ export function createApp(db: Db): express.Express {
       patients: await q("SELECT id, given_name, family_name, record_number FROM patients ORDER BY family_name, given_name"),
       clinicians: await q("SELECT id, name FROM users WHERE role = 'clinician' AND removed_at IS NULL ORDER BY name"),
     }));
-    await show(req, res, "New visit", pages.newVisitPage(patients, clinicians, req.user!, req.session!.csrf, Number(req.query.patient) || undefined, { demo: env.demoMode, keep: env.keepRecordings || (await walled(req, (q) => q("SELECT recording_policy FROM orgs WHERE id = current_org_id()")))[0].recording_policy !== "never", transcriber: getTranscriber().name, keys: DEMO_RECORDING_KEYS, waiting: transcriptionsWaiting() }));
+    const newVisitOrg = (await walled(req, (q) => q("SELECT recording_policy, consent_reminder FROM orgs WHERE id = current_org_id()")))[0];
+    await show(req, res, "New visit", pages.newVisitPage(patients, clinicians, req.user!, req.session!.csrf, Number(req.query.patient) || undefined, { demo: env.demoMode, keep: env.keepRecordings || newVisitOrg.recording_policy !== "never", consent: newVisitOrg.consent_reminder, transcriber: getTranscriber().name, keys: DEMO_RECORDING_KEYS, waiting: transcriptionsWaiting() }));
   });
   post("/visits", async (req, res) => {
     only(req.user!, "clinician", "staff");
@@ -453,7 +456,7 @@ export function createApp(db: Db): express.Express {
   });
   get("/settings", async (req, res) => {
     only(req.user!, "admin");
-    const org = (await walled(req, (q) => q("SELECT name, address, phone, recording_policy, recording_keep_days, vocabulary FROM orgs WHERE id = current_org_id()")))[0];
+    const org = (await walled(req, (q) => q("SELECT name, address, phone, recording_policy, recording_keep_days, vocabulary, consent_reminder FROM orgs WHERE id = current_org_id()")))[0];
     await show(req, res, "Settings", pages.settingsPage(org, req.session!.csrf, env.keepRecordings));
   });
   post("/settings/recordings", async (req, res) => {
@@ -466,6 +469,16 @@ export function createApp(db: Db): express.Express {
       await audit(q, u, "change_settings", undefined, `recordings: ${policy}${days ? ` ${days} days` : ""}`);
     });
     flashTo(res, "/settings", "Saved.");
+  });
+  post("/settings/consent", async (req, res) => {
+    only(req.user!, "admin");
+    const words = String(req.body.consent ?? "").trim().slice(0, 600);
+    if (!words) throw new NotValid("Write the reminder your organisation wants shown beside the record button.");
+    await walled(req, async (q, u) => {
+      await q("UPDATE orgs SET consent_reminder = $1 WHERE id = current_org_id()", [words]);
+      await audit(q, u, "change_settings", undefined, "recording reminder");
+    });
+    flashTo(res, "/settings", "Reminder saved.");
   });
   post("/settings/vocabulary", async (req, res) => {
     only(req.user!, "admin");

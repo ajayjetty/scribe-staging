@@ -189,6 +189,22 @@ describe("in the app", () => {
     setTranscriber(standinTranscriber());
   });
 
+  it("the new-visit page offers recording in the browser with the organisation's own reminder, and only this site may use the microphone", async () => {
+    expect((await post("/settings/consent", { consent: "x" })).status).toBe(403);
+    expect((await post("/settings/consent", { consent: "  " }, true)).status).toBe(400);
+    expect((await post("/settings/consent", { consent: "Tell the patient the visit is recorded and note their agreement in the chart." }, true)).status).toBe(302);
+    const r = await fetch(`${base}/visits/new`, { headers: { cookie } });
+    expect(r.headers.get("permissions-policy")).toBe("microphone=(self), camera=(), geolocation=()");
+    const html = await r.text();
+    expect(html).toContain('<div id="recorder" class="recorder" data-recording="idle">');
+    expect(html).toContain("Tell the patient the visit is recorded and note their agreement in the chart.");
+    for (const b of ["start", "pause", "resume", "stop", "discard"]) expect(html).toContain(`data-do="${b}"`);
+    expect(html).toContain('<script src="/record.js"></script>');
+    const js = await (await fetch(`${base}/record.js`)).text();
+    expect(js).toContain("MediaRecorder");
+    expect((await fetch(`${base}/app.css`).then((x) => x.text()))).toContain("[hidden]{display:none!important}");
+  });
+
   it("recordings follow the organisation's rule: not kept, kept for some days and then removed, or kept; a kept one plays back and each play is logged", async () => {
     setTranscriber(standinTranscriber());
     expect((await post("/settings/recordings", { policy: "days", days: "0" }, true)).status).toBe(400);

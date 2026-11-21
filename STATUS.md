@@ -42,6 +42,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 - Long visits drafted in parts (task 26). A clinician's drafting style, drafting one section again, and a view of what changed before signing (tasks 31 to 33). Blog draft 2 and the clinician review protocol (tasks 35, 36).
 - Note formats an organisation builds for itself (task 30). January is complete except tasks 21 and 22, which are blocked.
 - Audio, second pass: caption files, times on note lines, naming speakers before drafting, an organisation word list, rules for keeping recordings with hourly removal, one transcription at a time, transcript correction before drafting (tasks 38, 40, 45, 47, 48, 49, 50).
+- Recording in the browser with pause, resume and discard, and the organisation's own reminder beside the button (tasks 41, 42).
 - A stand-in model so everything runs with no key. Providers for Anthropic and for any OpenAI-compatible server.
 - `README.md`, `MANUAL_TEST.md`, `KNOWN_ISSUES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.
 
@@ -71,7 +72,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## Next task
 
-Task 39 (finish: check playback by ear in a browser), then 41 to 44 (recording in the browser, chunked upload), 51 to 53. Task 37 (a local Whisper service) and task 46 (word error rate on recordings) need a transcription server and are skipped until one can be run: this laptop must stay light and has no Docker.
+Task 39 (finish: check playback by ear in a browser), 43 (chunked upload), 44 (dictation mode), then 51 to 53. Task 37 (a local Whisper service) and task 46 (word error rate on recordings) need a transcription server and are skipped until one can be run: this laptop must stay light and has no Docker.
 
 Waiting on a person: the first clinician review (`docs/clinician-review.md`).
 
