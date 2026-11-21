@@ -4,7 +4,7 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 
 ## Not verified yet
 
-- **The Docker compose path has not been run.** The machine this was built on cannot run Docker. What was proven instead, on 2026-11-20: a fresh clone started with `npm install` and `npm run demo`; and the whole test suite, the first-admin script and the app itself run against a real PostgreSQL 17 server (`npm run test:postgres`). `docker compose up` itself is untested until someone runs `MANUAL_TEST.md` part A with Docker.
+- **The Docker compose path has only been run in continuous integration.** Every push runs `docker compose up` on a hosted runner and signs in on the demo data (first green run 2026-11-21). Nobody has run it by hand on their own machine yet, and it has not been run with `DEMO_MODE=0` or behind a reverse proxy.
 - **No real transcription server has been run.** The transcription provider is tested against a fake server only. The default stand-in is not speech recognition: it recognises the made-up demo recordings, which are plain tones, and refuses everything else.
 - **No call to a real model has been made.** The Anthropic and OpenAI-compatible providers are written and type-checked, and the path after a model answers is tested with a made-up answer. Nobody has yet run a draft with a live key.
 - **No clinician has reviewed the output.** The demo transcripts and recorded drafts were written by the builders, not by clinicians.

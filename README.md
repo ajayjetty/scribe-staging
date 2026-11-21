@@ -44,7 +44,7 @@ npm install
 npm run demo
 ```
 
-With Docker (app plus PostgreSQL). Said plainly: this compose file has not been run yet, because the machine it was built on cannot run Docker. The app and all its tests have been run against a real PostgreSQL 17 server without Docker.
+With Docker (app plus PostgreSQL). This path is run on every push by the checks in `.github/workflows/checks.yml`: `docker compose up`, then a sign-in on the made-up demo data. The builders' own laptop cannot run Docker, so it has not been run by hand there.
 
 ```bash
 docker compose up

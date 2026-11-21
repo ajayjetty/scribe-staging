@@ -8,7 +8,7 @@ Tick each box as you go. If a step does not behave as written, that is a bug: no
 
 Pick one.
 
-**With Docker** (this path has not been run by the builders yet, see `KNOWN_ISSUES.md`):
+**With Docker** (run on every push by the automatic checks; not yet run by hand, see `KNOWN_ISSUES.md`):
 
 ```bash
 docker compose up

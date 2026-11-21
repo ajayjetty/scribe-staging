@@ -48,11 +48,13 @@ Tests need no key, no network and no database server. To run them on a real Post
 | The same 79 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
+| `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |
+| Types, tests and the PostgreSQL tests pass on a clean hosted machine | same run, job `test` | 2026-11-21 |
 | `MANUAL_TEST.md` walked at desktop width, layout checked at phone width | `docs/manual-test-runs/2026-11-21.md` | 2026-11-21 |
 
 ## Not proven
 
-- `docker compose up` has never been run (the build machine cannot run Docker).
+- `docker compose up` has been run only by the automatic checks, never by hand, and never with `DEMO_MODE=0`.
 - No draft has been made with a live model key. No key is on file for this project.
 - No real transcription server has been run; the provider is tested against a fake server.
 - No clinician has reviewed any output.
@@ -60,7 +62,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## In progress
 
-- Tasks 15 and 16 of `TASKS.md`: a continuous integration file that also runs `docker compose up`.
+- Task 23 of `TASKS.md`: the evaluation set. Tasks 21 and 22 wait on a model key or a model server for this project; none is on file.
 
 ## Next task
 

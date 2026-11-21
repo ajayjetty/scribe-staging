@@ -22,8 +22,8 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 12. [x] Password change for a signed-in person. Proof: HTTP test: old password stops working, other sessions end.
 13. [x] Edit a patient and a visit's details before the note is signed. Proof: test: edit allowed before signing, refused after.
 14. [x] Edit a typed fact in place. Proof: test: an edited fact is marked as the clinician's.
-15. [ ] Run `docker compose up` on a machine that has Docker, or in continuous integration. Proof: a green run recorded in `STATUS.md`; until then the README keeps saying it is unrun.
-16. [ ] Continuous integration file: type check, tests, PostgreSQL service. Proof: workflow file present; first green run recorded when the repo has CI minutes.
+15. [x] Run `docker compose up` on a machine that has Docker, or in continuous integration. Proof: a green run recorded in `STATUS.md`; until then the README keeps saying it is unrun.
+16. [x] Continuous integration file: type check, tests, PostgreSQL service. Proof: workflow file present; first green run recorded when the repo has CI minutes.
 17. [x] Seed script for a larger made-up clinic (30 patients, 90 visits) for demos. Proof: `npm run seed:large` and a test that every recorded draft traces.
 18. [x] Print view for a signed note. Proof: page test: no edit controls, signature block present.
 19. [x] Export a signed note as a Word file with its source table. Proof: test opens the file and finds the signature line.
