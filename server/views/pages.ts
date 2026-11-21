@@ -18,8 +18,8 @@ const when = (v: unknown): string =>
 
 export function loginPage(demo: boolean, demoUsers: Array<{ email: string; role: string; org: string }>, demoPassword: string): Html {
   return `<div class="card" style="max-width:440px;margin:30px auto"><h1>Sign in</h1>
-  <form method="post" action="/login"><label>Email</label><input name="email" type="email" required autofocus style="width:100%">
-  <label>Password</label><input name="password" type="password" required style="width:100%"><p><button>Sign in</button></p></form></div>
+  <form method="post" action="/login"><label>Email</label><input aria-label="Email" name="email" type="email" required autofocus style="width:100%">
+  <label>Password</label><input aria-label="Password" name="password" type="password" required style="width:100%"><p><button>Sign in</button></p></form></div>
   ${
     demo
       ? `<div class="card" style="max-width:640px;margin:0 auto"><h2>Demo sign-ins</h2><p class="muted">This server is in demo mode. Every organisation, person and patient is made up. The password for all demo sign-ins is <code>${esc(demoPassword)}</code>.</p>
@@ -54,8 +54,8 @@ function kindInputs(fields: Record<string, Field>, skip: string[] = [], row: Row
       const v = raw == null ? "" : f.type === "date" ? String(raw).slice(0, 10) : f.type === "number" ? String(Number(raw)) : String(raw);
       const input =
         f.type === "choice"
-          ? `<select name="${name}">${f.required ? "" : option("", "not stated")}${f.of.map((o) => option(o, words(o), o === v)).join("")}</select>`
-          : `<input name="${name}" value="${esc(v)}" ${f.type === "date" ? `type="date"` : f.type === "number" || f.type === "integer" ? `type="number" step="any"` : ""} ${f.required ? "required" : ""}>`;
+          ? `<select name="${name}" aria-label="${esc(f.label)}">${f.required ? "" : option("", "not stated")}${f.of.map((o) => option(o, words(o), o === v)).join("")}</select>`
+          : `<input name="${name}" aria-label="${esc(f.label)}" value="${esc(v)}" ${f.type === "date" ? `type="date"` : f.type === "number" || f.type === "integer" ? `type="number" step="any"` : ""} ${f.required ? "required" : ""}>`;
       return `<div><label>${esc(f.label)}${f.required ? "" : " (optional)"}</label>${input}</div>`;
     })
     .join("");
@@ -91,20 +91,20 @@ export function newVisitPage(
 ): Html {
   const today = new Date().toISOString().slice(0, 10);
   return `<h1>New visit</h1><div class="card"><form method="post" action="/visits" enctype="multipart/form-data">${csrfField(csrf)}
-  <div class="grid"><div><label>Patient</label><select name="patientId" required>${patients.map((p) => option(String(p.id), `${p.given_name} ${p.family_name} (${p.record_number})`, p.id === patientId)).join("")}</select></div>
-  <div><label>Clinician</label><select name="clinicianId" required>${clinicians.map((c) => option(String(c.id), c.name, c.id === user.id)).join("")}</select></div>
-  <div><label>Visit date</label><input type="date" name="visitDate" value="${today}" required></div>
-  <div><label>Visit type</label><select name="visitType">${VISIT_TYPES.map((t) => option(t, words(t))).join("")}</select></div>
-  <div><label>Reason for visit (optional)</label><input name="reason"></div>
-  <div><label>What the words are</label><select name="transcriptKind">${option("conversation", "The visit: a conversation")}${option("dictation", "Dictation: the clinician speaking the note")}</select></div></div>
-  <label>Transcript: type or paste it here</label><textarea name="transcript" rows="14" placeholder="Clinician: ...&#10;Patient: ..."></textarea>
+  <div class="grid"><div><label>Patient</label><select aria-label="Patient" name="patientId" required>${patients.map((p) => option(String(p.id), `${p.given_name} ${p.family_name} (${p.record_number})`, p.id === patientId)).join("")}</select></div>
+  <div><label>Clinician</label><select aria-label="Clinician" name="clinicianId" required>${clinicians.map((c) => option(String(c.id), c.name, c.id === user.id)).join("")}</select></div>
+  <div><label>Visit date</label><input aria-label="Visit date" type="date" name="visitDate" value="${today}" required></div>
+  <div><label>Visit type</label><select aria-label="Visit type" name="visitType">${VISIT_TYPES.map((t) => option(t, words(t))).join("")}</select></div>
+  <div><label>Reason for visit (optional)</label><input aria-label="Reason for visit (optional)" name="reason"></div>
+  <div><label>What the words are</label><select aria-label="What the words are" name="transcriptKind">${option("conversation", "The visit: a conversation")}${option("dictation", "Dictation: the clinician speaking the note")}</select></div></div>
+  <label>Transcript: type or paste it here</label><textarea aria-label="Transcript: type or paste it here" name="transcript" rows="14" placeholder="Clinician: ...&#10;Patient: ..."></textarea>
   <div id="recorder" class="recorder" data-recording="idle"><b>Record the visit here</b>
     <p class="muted" style="margin:4px 0">${esc(audio.consent)}</p>
     <div class="row"><span data-state>Not recording</span> <span data-clock>0:00</span>
     <button type="button" data-do="start">Start recording</button><button type="button" class="quiet" data-do="pause" hidden>Pause</button><button type="button" class="quiet" data-do="resume" hidden>Resume</button>
     <button type="button" data-do="stop" hidden>Stop</button><button type="button" class="quiet" data-do="discard" hidden>Discard</button></div>
     <p class="muted" style="margin:4px 0">The recording stays in this browser until you save the visit. Leaving the page while recording loses it.</p></div>
-  <label>Or upload a transcript file (.txt, .docx, .pdf, or captions as .vtt or .srt) or a recording of the visit (.wav, .mp3, .m4a, .webm)</label><input type="file" name="file" accept=".txt,.md,.docx,.pdf,.vtt,.srt,.wav,.mp3,.m4a,.mp4,.webm,.ogg,.flac,audio/*">
+  <label>Or upload a transcript file (.txt, .docx, .pdf, or captions as .vtt or .srt) or a recording of the visit (.wav, .mp3, .m4a, .webm)</label><input aria-label="Or upload a transcript file (.txt, .docx, .pdf, or captions as .vtt or .srt) or a recording of the visit (.wav, .mp3, .m4a, .webm)" type="file" name="file" accept=".txt,.md,.docx,.pdf,.vtt,.srt,.wav,.mp3,.m4a,.mp4,.webm,.ogg,.flac,audio/*">
   <p class="muted">A recording is turned into a transcript by: <b>${esc(audio.transcriber)}</b>. ${audio.keep ? "This server keeps the recording beside the visit." : "The recording is not kept once its transcript is saved."} ${audio.waiting ? ` ${audio.waiting} recording${audio.waiting === 1 ? " is" : "s are"} being transcribed now; yours will wait its turn.` : ""}</p>
   ${audio.demo ? `<p class="muted">Demo recordings to try (a plain tone each, not speech; the stand-in hands back that demo visit's made-up transcript): ${audio.keys.map((k) => `<a href="/demo/recordings/${k}.wav">${k}</a>`).join(", ")}.</p>` : ""}
   <p><button>Save visit</button></p></form></div><script src="/record.js"></script>`;
@@ -149,7 +149,7 @@ export function visitPage(a: {
   const draftForm =
     isClinician && (!full || draft)
       ? `<form method="post" action="/visits/${visit.id}/draft" class="row">${csrfField(csrf)}
-    <label style="margin:0">Format</label><select name="format">${NOTE_FORMATS.map((f) => option(f, FORMATS[f].label, f === full?.note.format)).join("")}${a.customFormats.map((c) => option(`custom:${c.id}`, `${c.label} (yours)`, `custom:${c.id}` === full?.note.format)).join("")}</select>
+    <label style="margin:0">Format</label><select aria-label="Format" name="format">${NOTE_FORMATS.map((f) => option(f, FORMATS[f].label, f === full?.note.format)).join("")}${a.customFormats.map((c) => option(`custom:${c.id}`, `${c.label} (yours)`, `custom:${c.id}` === full?.note.format)).join("")}</select>
     <button class="${full ? "quiet" : ""}">${full ? "Draft again (replaces this draft)" : "Draft the note"}</button></form>`
       : "";
 
@@ -170,7 +170,7 @@ export function visitPage(a: {
               (i) => `<div class="item ${i.source === "untraced" ? "untraced" : ""}">
         ${
           editable
-            ? `<form method="post" action="/items/${i.id}">${csrfField(csrf)}<textarea name="text" rows="2">${esc(i.text)}</textarea>
+            ? `<form method="post" action="/items/${i.id}">${csrfField(csrf)}<textarea name="text" rows="2" aria-label="A line of the note, under ${esc(s.label)}">${esc(i.text)}</textarea>
           <div class="row"><button class="small quiet">Save edit</button><button class="small quiet" formaction="/items/${i.id}/remove">Remove</button></div></form>`
             : `<div${span(i)}>${esc(i.text)}</div>`
         }
@@ -248,7 +248,7 @@ export function visitPage(a: {
       <form class="inline" method="post" action="/notes/${full.note.id}/documents/all">${csrfField(csrf)}<button class="small">Fill all of these</button></form></div>`
         : ""
     }
-    <form method="post" action="/notes/${full.note.id}/documents" class="row" style="margin-top:10px">${csrfField(csrf)}<select name="templateId">${a.templates.map((t) => option(String(t.id), t.name)).join("")}</select><button>Fill this document</button></form>
+    <form method="post" action="/notes/${full.note.id}/documents" class="row" style="margin-top:10px">${csrfField(csrf)}<select name="templateId" aria-label="Document to fill">${a.templates.map((t) => option(String(t.id), t.name)).join("")}</select><button>Fill this document</button></form>
     <h2>Suggested billing codes</h2><p class="muted">Suggestions only, from a short starter list of ICD-10-CM codes. A person who is qualified to code decides. Each shows the words of the signed note it came from.</p>
     <table class="stack">${
       a.codes
@@ -270,16 +270,16 @@ export function visitPage(a: {
   const editVisit =
     user.role !== "admin" && !signedOnce
       ? `<details style="margin-top:10px"><summary>Edit visit details</summary><form method="post" action="/visits/${visit.id}/details">${csrfField(csrf)}
-    <div class="grid"><div><label>Clinician</label><select name="clinicianId">${a.clinicians.map((c) => option(String(c.id), c.name, c.id === visit.clinician_id)).join("")}</select></div>
-    <div><label>Visit date</label><input type="date" name="visitDate" value="${esc(day(visit.visit_date))}" required></div>
-    <div><label>Visit type</label><select name="visitType">${VISIT_TYPES.map((t) => option(t, words(t), t === visit.visit_type)).join("")}</select></div>
-    <div><label>Reason for visit (optional)</label><input name="reason" value="${esc(visit.reason)}"></div></div>
-    ${a.versions.length ? `<p class="muted">The transcript cannot be changed once a note has been drafted from it.</p>` : `<label>Transcript</label><textarea name="transcript" rows="10">${esc(visit.transcript)}</textarea>`}
+    <div class="grid"><div><label>Clinician</label><select aria-label="Clinician" name="clinicianId">${a.clinicians.map((c) => option(String(c.id), c.name, c.id === visit.clinician_id)).join("")}</select></div>
+    <div><label>Visit date</label><input aria-label="Visit date" type="date" name="visitDate" value="${esc(day(visit.visit_date))}" required></div>
+    <div><label>Visit type</label><select aria-label="Visit type" name="visitType">${VISIT_TYPES.map((t) => option(t, words(t), t === visit.visit_type)).join("")}</select></div>
+    <div><label>Reason for visit (optional)</label><input aria-label="Reason for visit (optional)" name="reason" value="${esc(visit.reason)}"></div></div>
+    ${a.versions.length ? `<p class="muted">The transcript cannot be changed once a note has been drafted from it.</p>` : `<label>Transcript</label><textarea aria-label="Transcript" name="transcript" rows="10">${esc(visit.transcript)}</textarea>`}
     <p><button class="quiet">Save details</button></p></form></details>`
       : "";
   const speakers = speakersOf(visit.transcript);
   const signedOnceYet = a.versions.some((v) => v.status !== "draft");
-  const whoIsClinician = `<label>Which of them is the clinician</label><select name="clinician">${option("", "not said yet", !visit.clinician_label)}${speakers
+  const whoIsClinician = `<label>Which of them is the clinician</label><select aria-label="Which of them is the clinician" name="clinician">${option("", "not said yet", !visit.clinician_label)}${speakers
     .map((sp) => option(sp.label, sp.label, sp.label === visit.clinician_label))
     .join("")}</select>`;
   const speakerForm =
@@ -315,7 +315,7 @@ export function documentPage(d: FullDocument, user: User, csrf: string): Html {
     .map((r) => {
       const f = d.fields.find((x) => x.token === r.token)!;
       return `<tr><td><b>${esc(r.label)}</b><div class="muted">${esc(r.token)}</div></td>
-      <td>${draft ? `<form method="post" action="/fields/${f.id}">${csrfField(csrf)}<textarea name="value" rows="${Math.min(6, Math.max(1, String(r.value ?? "").split("\n").length))}">${esc(r.value)}</textarea><button class="small quiet">Save by hand</button></form>` : `<div style="white-space:pre-wrap">${esc(r.value)}</div>`}</td>
+      <td>${draft ? `<form method="post" action="/fields/${f.id}">${csrfField(csrf)}<textarea name="value" aria-label="${esc(r.label)}" rows="${Math.min(6, Math.max(1, String(r.value ?? "").split("\n").length))}">${esc(r.value)}</textarea><button class="small quiet">Save by hand</button></form>` : `<div style="white-space:pre-wrap">${esc(r.value)}</div>`}</td>
       <td>${tag(r.state === "ok" ? f.source : r.state, r.state === "ok" ? ({ record: "record on file", note: "signed note", clinician: "typed by a person" } as Record<string, string>)[f.source] : r.state === "missing" ? "still blank" : "no source")}
         <div class="src muted">${esc(r.said)}${f.source_ref && r.state === "ok" && f.source !== "clinician" ? ` <code>${esc(f.source_ref)}</code>` : ""}${f.edited_by_name ? ` (${esc(f.edited_by_name)})` : ""}</div></td></tr>`;
     })
@@ -346,8 +346,8 @@ export function templatesPage(templates: Row[], csrf: string): Html {
   return `<h1>Templates</h1><p class="muted">A template is your own Word (.docx) file with each blank written in square brackets, like [Patient Name], or a fillable PDF form, whose own text fields are the blanks. Your letterhead and layout are kept as they are.</p>
   <div class="card"><table class="stack"><tr><th>Name</th><th>Kind</th><th>Blanks mapped</th></tr>${templates.map((t) => `<tr><td><a href="/templates/${t.id}">${esc(t.name)}</a> ${t.file_type === "pdf" ? tag("draft", "PDF form") : ""}</td><td>${esc(TEMPLATE_KIND_LABEL[t.kind as keyof typeof TEMPLATE_KIND_LABEL] ?? t.kind)}</td><td>${Object.keys(t.blank_map ?? {}).length}</td></tr>`).join("")}</table></div>
   <div class="card"><h2>Add a template</h2><form method="post" action="/templates" enctype="multipart/form-data">${csrfField(csrf)}
-  <div class="grid"><div><label>Name</label><input name="name" required></div><div><label>Kind</label><select name="kind">${TEMPLATE_KINDS.map((k) => option(k, TEMPLATE_KIND_LABEL[k])).join("")}</select></div>
-  <div><label>Word file (.docx) or PDF form</label><input type="file" name="file" accept=".docx,.pdf" required></div></div><p><button>Upload</button></p></form></div>`;
+  <div class="grid"><div><label>Name</label><input aria-label="Name" name="name" required></div><div><label>Kind</label><select aria-label="Kind" name="kind">${TEMPLATE_KINDS.map((k) => option(k, TEMPLATE_KIND_LABEL[k])).join("")}</select></div>
+  <div><label>Word file (.docx) or PDF form</label><input aria-label="Word file (.docx) or PDF form" type="file" name="file" accept=".docx,.pdf" required></div></div><p><button>Upload</button></p></form></div>`;
 }
 
 export function templatePage(t: Row & { tokens: string[]; untouched?: string[] }, csrf: string): Html {
@@ -357,7 +357,7 @@ export function templatePage(t: Row & { tokens: string[]; untouched?: string[] }
   ${t.tokens
     .map(
       (token, i) =>
-        `<tr><td><code>${esc(token)}</code><input type="hidden" name="token${i}" value="${esc(token)}"></td><td><select name="field${i}">${option("", "filled by hand")}${Object.entries(
+        `<tr><td><code>${esc(token)}</code><input type="hidden" name="token${i}" value="${esc(token)}"></td><td><select name="field${i}" aria-label="What fills ${esc(token)}">${option("", "filled by hand")}${Object.entries(
           FIELDS,
         )
           .map(([k, f]) => option(k, f.label, t.blank_map?.[token] === k))
@@ -376,10 +376,10 @@ export function teamPage(people: Row[], me: User, csrf: string, minPassword: num
     )
     .join("")}</table></div>
   <div class="card"><h2>Add a person</h2><form method="post" action="/team">${csrfField(csrf)}<div class="grid">
-  <div><label>Name</label><input name="name" required></div><div><label>Credentials (optional)</label><input name="credentials" placeholder="MD, NP, RN"></div>
-  <div><label>Email</label><input name="email" type="email" required></div>
-  <div><label>Role</label><select name="role">${["clinician", "staff", "admin"].map((r) => option(r, r)).join("")}</select></div>
-  <div><label>First password (at least ${minPassword} characters)</label><input name="password" type="password" minlength="${minPassword}" required></div></div><p><button>Add person</button></p></form></div>`;
+  <div><label>Name</label><input aria-label="Name" name="name" required></div><div><label>Credentials (optional)</label><input aria-label="Credentials (optional)" name="credentials" placeholder="MD, NP, RN"></div>
+  <div><label>Email</label><input aria-label="Email" name="email" type="email" required></div>
+  <div><label>Role</label><select aria-label="Role" name="role">${["clinician", "staff", "admin"].map((r) => option(r, r)).join("")}</select></div>
+  <div><label>First password (at least ${minPassword} characters)</label><input aria-label="First password (at least ${minPassword} characters)" name="password" type="password" minlength="${minPassword}" required></div></div><p><button>Add person</button></p></form></div>`;
 }
 
 /** A note laid out for paper: no navigation and no controls. A draft says so in large letters. */
@@ -445,10 +445,10 @@ export function settingsPage(org: Row, csrf: string, serverKeeps: boolean): Html
   <p><button class="quiet">Save</button></p>
   <p class="muted">A kept recording can be played back from the visit, and each play is in the audit trail. Removal runs about once an hour.${serverKeeps ? ' This server is also set to keep every recording (KEEP_RECORDINGS=1), which overrides "do not keep".' : ""} How long recordings may be kept is your organisation's decision.</p></form></div>
   <div class="card" style="max-width:640px"><h2 style="margin-top:0">Reminder beside the record button</h2><form method="post" action="/settings/consent">${csrfField(csrf)}
-  <label>Your organisation's own words about telling patients and getting their agreement before recording</label><textarea name="consent" rows="3" maxlength="600" required>${esc(org.consent_reminder)}</textarea>
+  <label>Your organisation's own words about telling patients and getting their agreement before recording</label><textarea aria-label="Your organisation's own words about telling patients and getting their agreement before recording" name="consent" rows="3" maxlength="600" required>${esc(org.consent_reminder)}</textarea>
   <p><button class="quiet">Save reminder</button></p><p class="muted">Scribe supplies no legal wording. What must be said and agreed before recording is your organisation's decision.</p></form></div>
   <div class="card" style="max-width:640px"><h2 style="margin-top:0">Your word list</h2><form method="post" action="/settings/vocabulary">${csrfField(csrf)}
-  <label>One word or phrase per line: names of medicines, clinics and people as you spell them</label><textarea name="vocabulary" rows="8">${esc(org.vocabulary)}</textarea>
+  <label>One word or phrase per line: names of medicines, clinics and people as you spell them</label><textarea aria-label="One word or phrase per line: names of medicines, clinics and people as you spell them" name="vocabulary" rows="8">${esc(org.vocabulary)}</textarea>
   <p><button class="quiet">Save word list</button></p>
   <p class="muted">The list is given to the transcriber as a hint, and after transcription any listed word found in another letter case is written exactly as listed. It does not correct a word the transcriber heard as a different word.</p></form></div>`;
 }
@@ -466,9 +466,9 @@ export function formatsPage(custom: Row[], csrf: string): Html {
       .join("") || `<tr><td class="muted">None yet.</td></tr>`
   }</table></div>
   <div class="card"><h2 style="margin-top:0">Add a format</h2><form method="post" action="/formats">${csrfField(csrf)}
-  <label>Name</label><input name="label" required maxlength="80" style="width:100%;max-width:420px">
+  <label>Name</label><input aria-label="Name" name="label" required maxlength="80" style="width:100%;max-width:420px">
   <label>Sections, one per line, written as: Section name | part</label>
-  <textarea name="sections" rows="7" required placeholder="What the client reported | history&#10;Range of motion and strength | exam&#10;Assessment | assessment&#10;Goals and plan of care | plan"></textarea>
+  <textarea aria-label="Sections, one per line, written as: Section name | part" name="sections" rows="7" required placeholder="What the client reported | history&#10;Range of motion and strength | exam&#10;Assessment | assessment&#10;Goals and plan of care | plan"></textarea>
   <p class="muted">The part is one of: ${PARTS.join(", ")}. It tells Scribe which lines fill which blanks in letters, and where code suggestions come from. A format needs at least one history, one assessment and one plan section.</p>
   <p><button>Add format</button></p></form></div>
   <div class="card"><h2 style="margin-top:0">Formats that come with Scribe</h2><table class="stack">${NOTE_FORMATS.map((f) => `<tr><td><b>${esc(FORMATS[f].label)}</b></td><td>${list(FORMATS[f].sections)}</td></tr>`).join("")}</table></div>`;
@@ -477,7 +477,7 @@ export function formatsPage(custom: Row[], csrf: string): Html {
 export function modelUsePage(calls: Row[], a: { limit: number | null; used: number }, csrf: string): Html {
   return `<h1>Model use</h1><p class="muted">One row per call to a model: who, what for, which model, how big, how long. The content of a transcript, a note or an answer is never kept here.</p>
   <div class="card"><p><b>${a.used}</b> model call${a.used === 1 ? "" : "s"} this month${a.limit != null ? ` of a limit of <b>${a.limit}</b>` : ", with no limit set"}.</p>
-  <form method="post" action="/model-use/limit" class="row">${csrfField(csrf)}<label style="margin:0">Limit on model calls in a month (empty for none)</label><input name="limit" type="number" min="0" step="1" value="${a.limit ?? ""}" style="width:110px"><button class="quiet">Save limit</button></form>
+  <form method="post" action="/model-use/limit" class="row">${csrfField(csrf)}<label style="margin:0">Limit on model calls in a month (empty for none)</label><input aria-label="Limit on model calls in a month (empty for none)" name="limit" type="number" min="0" step="1" value="${a.limit ?? ""}" style="width:110px"><button class="quiet">Save limit</button></form>
   <p class="muted">A warning shows from four fifths of the limit. At the limit, drafting stops with a plain message; notes can still be written and signed by hand.</p></div>
   <div class="card"><table class="stack"><tr><th>When</th><th>Who</th><th>What for</th><th>Model</th><th>Sent</th><th>Returned</th><th>Took</th><th>Tokens</th><th>Cost</th><th>Result</th></tr>
   ${calls.map((c) => `<tr><td>${esc(when(c.at))}</td><td>${esc(c.user_name)}</td><td>${esc(c.purpose)}</td><td>${esc(c.model)}${c.left_server ? ` ${tag("untraced", "left this server")}` : ""}</td><td>${c.input_chars} characters</td><td>${c.output_chars ?? ""}${c.output_chars != null ? " characters" : ""}</td><td>${c.ms} ms${c.tries > 1 ? `, ${c.tries} tries` : ""}</td><td>${c.input_tokens == null ? "not reported" : `${c.input_tokens} in, ${c.output_tokens} out`}</td><td>${c.cost_usd == null ? "unknown" : `$${Number(c.cost_usd).toFixed(6)}`}</td><td>${c.ok ? tag("ok", "worked") : tag("untraced", c.failure === "declined" ? "declined by the model" : c.failure === "unreadable" ? "answer unreadable" : c.failure === "timed_out" ? "did not answer in time" : "failed")}</td></tr>`).join("") || `<tr><td colspan="10" class="muted">No model calls yet.</td></tr>`}</table></div>${calls.length >= 300 ? `<p class="muted">Showing the newest 300 calls. The count above covers the whole month.</p>` : ""}`;
@@ -486,14 +486,14 @@ export function modelUsePage(calls: Row[], a: { limit: number | null; used: numb
 export function accountPage(user: User, csrf: string, minPassword: number): Html {
   return `<h1>Your account</h1><div class="card"><div class="grid"><div><div class="muted">Name</div>${esc(user.name)}${user.credentials ? `, ${esc(user.credentials)}` : ""}</div><div><div class="muted">Email</div>${esc(user.email)}</div><div><div class="muted">Role</div>${esc(user.role)}</div></div></div>
   <div class="card" style="max-width:480px"><h2 style="margin-top:0">Change your password</h2><form method="post" action="/account/password">${csrfField(csrf)}
-  <label>Current password</label><input type="password" name="current" required autocomplete="current-password" style="width:100%">
-  <label>New password (at least ${minPassword} characters)</label><input type="password" name="next" minlength="${minPassword}" required autocomplete="new-password" style="width:100%">
+  <label>Current password</label><input aria-label="Current password" type="password" name="current" required autocomplete="current-password" style="width:100%">
+  <label>New password (at least ${minPassword} characters)</label><input aria-label="New password (at least ${minPassword} characters)" type="password" name="next" minlength="${minPassword}" required autocomplete="new-password" style="width:100%">
   <p><button>Change password</button></p><p class="muted">Changing it signs you out on every other device.</p></form></div>
   ${
     user.role === "clinician"
       ? `<div class="card" style="max-width:480px"><h2 style="margin-top:0">How your drafts are worded</h2><form method="post" action="/account/style">${csrfField(csrf)}
-  <label>Lines</label><select name="style">${option("bullets", "Short clinical phrases", user.style?.style === "bullets")}${option("prose", "Full sentences", user.style?.style === "prose")}</select>
-  <label>Length</label><select name="length">${["brief", "standard", "detailed"].map((l) => option(l, l, user.style?.length === l)).join("")}</select>
+  <label>Lines</label><select aria-label="Lines" name="style">${option("bullets", "Short clinical phrases", user.style?.style === "bullets")}${option("prose", "Full sentences", user.style?.style === "prose")}</select>
+  <label>Length</label><select aria-label="Length" name="length">${["brief", "standard", "detailed"].map((l) => option(l, l, user.style?.length === l)).join("")}</select>
   <p><button class="quiet">Save</button></p><p class="muted">This changes how a model is asked to word your drafts. It never changes the rule that every line shows the transcript words it came from. The stand-in ignores it.</p></form></div>`
       : ""
   }`;
