@@ -21,7 +21,7 @@ docker compose exec db pg_dump -U scribe scribe > scribe-backup.sql
 docker compose up -d --build
 ```
 
-6. Read the start of the log. Each migration that ran is named on a line that starts with `[db] applied`. If a migration fails, its transaction is undone, the app does not start, and the log says which file failed.
+6. Read the start of the log. Each line is one piece of JSON. The migrations that ran are named on the line whose `event` is `db.migrated`. If a migration fails, its transaction is undone, the app does not start, and the line whose `event` is `start.failed` names the file.
 
 ```bash
 docker compose logs app

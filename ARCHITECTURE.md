@@ -53,3 +53,9 @@ Everything is in PostgreSQL. With no `DATABASE_URL` the same SQL runs on an in-p
 - Tests are in `tests/`; `tests/helpers.ts` builds a fresh database for each file. `tests/structure.test.ts` enforces the import boundaries described above.
 - The build checks are the `check-*.mjs` files in `scripts/`, each with its reviewed list in `quality/`. `npm run verify` runs all of them and every test; `.github/workflows/checks.yml` runs the same on each push, then the tests again on a real PostgreSQL, then `docker compose up`.
 - `quality/EVIDENCE.md` is the record of what has been proven and how.
+
+## Running it
+
+- The server log is one line of JSON per event, written by `server/log.ts`. It never carries content. A failed request's line has the request id that the person was shown on the error page and that is stored on the audit rows of that request.
+- `/healthz` answers 200 while the database answers and 503 when it does not.
+- Settings are read in `server/env.ts` only, listed in `.env.example`, and passed to the container by `docker-compose.yml`. `UPGRADING.md` says how an upgrade works.

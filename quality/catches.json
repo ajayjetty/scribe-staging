@@ -10,8 +10,8 @@
     "reviewed": "2026-11-21"
   },
   "server/app.ts": {
-    "count": 3,
-    "whatHappens": "One passes a route's failure to the error handler, which shows a plain message. Two are for the case where drawing the error page itself fails: each writes the safe one-line form to the log and ends the response.",
+    "count": 4,
+    "whatHappens": "One passes a route's failure to the error handler, which shows a plain message. Two are for the case where drawing the error page itself fails: each writes the safe one-line form to the log and ends the response. The fourth is the health check: a database that does not answer becomes a 503 and one log line with the kind of error and no detail.",
     "reviewed": "2026-11-21"
   },
   "server/auth.ts": {

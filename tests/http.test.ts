@@ -45,6 +45,35 @@ async function client(email?: string, password = DEMO_PASSWORD): Promise<Client>
   return { get, post, html: async (path) => (await get(path)).text() };
 }
 
+describe("the health check", () => {
+  it("says healthy only while the database answers: with the database gone it answers 503 and logs one line with no detail", async () => {
+    const up = await fetch(`${base}/healthz`);
+    expect([up.status, await up.json()]).toEqual([200, { ok: true, database: true }]);
+
+    const broken = createApp({
+      ...w.db,
+      q: async () => {
+        throw new Error("connection to 10.1.2.3 refused for user scribe");
+      },
+    }).listen(0);
+    const lines: string[] = [];
+    const real = console.error;
+    console.error = (...a: unknown[]) => {
+      lines.push(a.map(String).join(" "));
+    };
+    try {
+      const down = await fetch(`http://127.0.0.1:${(broken.address() as { port: number }).port}/healthz`);
+      expect([down.status, await down.json()]).toEqual([503, { ok: false, database: false }]);
+    } finally {
+      console.error = real;
+      await new Promise((r) => broken.close(r));
+    }
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0])).toMatchObject({ level: "error", event: "health.failed" });
+    expect(lines[0]).not.toContain("10.1.2.3");
+  });
+});
+
 describe("sign-in", () => {
   it("sends a visitor who is not signed in to the sign-in page", async () => {
     const c = await client();

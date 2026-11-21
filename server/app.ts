@@ -13,6 +13,7 @@ import { Refused } from "./approvals";
 import { sealOf, requireCsrf, requireUser, sessions } from "./auth";
 import { MAX_FILE_MB } from "./engine/readFile";
 import { NotValid, NotFound } from "./kinds";
+import { log } from "./log";
 import { getModel } from "./model";
 import { type User } from "./notes";
 import { CannotTranscribe, getTranscriber, MAX_AUDIO_MB } from "./transcribe";
@@ -72,8 +73,14 @@ export function createApp(db: Db): express.Express {
     );
     next();
   });
+  // Healthy means the app is up and its database answers. A load balancer or the compose file can act on the 503.
   app.get("/healthz", (_req, res) => {
-    res.json({ ok: true });
+    db.q("SELECT 1")
+      .then(() => res.json({ ok: true, database: true }))
+      .catch((e: unknown) => {
+        log.error("health.failed", safeErrorLine("GET", "/healthz", e));
+        res.status(503).json({ ok: false, database: false });
+      });
   });
   app.get("/app.css", (_req, res) => {
     res.type("css").send(CSS);
@@ -162,7 +169,7 @@ export function createApp(db: Db): express.Express {
   app.use((req, res) => {
     res.status(404);
     show(req, res, "Not found", `<div class="card"><h1>Not found</h1><p><a href="/">Back to visits</a></p></div>`).catch((e) => {
-      console.error(safeErrorLine(req.method, "(drawing the error page)", e));
+      log.error("request.failed", safeErrorLine(req.method, "(drawing the error page)", e), { requestId: req.requestId });
       res.end();
     });
   });
@@ -180,7 +187,8 @@ export function createApp(db: Db): express.Express {
     // A refusal raised by a database guard (signed notes, approved documents) is a plain sentence written in the migration.
     const guard = err.code === "P0001";
     const status = known ? (err.status ?? 400) : tooBig ? 413 : guard ? 409 : 500;
-    if (status === 500) console.error(safeErrorLine(req.method, req.route?.path ?? "(no route)", err));
+    if (status === 500)
+      log.error("request.failed", safeErrorLine(req.method, req.route?.path ?? "(no route)", err), { requestId: req.requestId });
     const message =
       known || guard
         ? err.message
@@ -192,9 +200,9 @@ export function createApp(db: Db): express.Express {
       req,
       res,
       "Could not do that",
-      `<div class="card"><h1>Could not do that</h1><p class="flash bad">${esc(message)}</p><p><a href="/">Visits</a></p></div>`,
+      `<div class="card"><h1>Could not do that</h1><p class="flash bad">${esc(message)}</p>${status === 500 ? `<p class="muted">If you report this, give this reference: <code>${esc(req.requestId)}</code>. It finds the matching line in the server log.</p>` : ""}<p><a href="/">Visits</a></p></div>`,
     ).catch((e) => {
-      console.error(safeErrorLine(req.method, "(drawing the error page)", e));
+      log.error("request.failed", safeErrorLine(req.method, "(drawing the error page)", e), { requestId: req.requestId });
       res.end();
     });
   });

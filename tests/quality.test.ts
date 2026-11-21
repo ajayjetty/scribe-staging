@@ -155,6 +155,7 @@ describe("the server log", () => {
 
   it("a failing request writes one such line, with the route's pattern and not the address that was asked for", async () => {
     const lines: string[] = [];
+    let reference = "";
     const real = console.error;
     console.error = (...a: unknown[]) => {
       lines.push(a.map(String).join(" "));
@@ -174,13 +175,21 @@ describe("the server log", () => {
         body: new URLSearchParams({ _csrf: s.csrf, format: "soap" }),
       });
       expect(r.status).toBe(500);
-      expect(await r.text()).not.toContain("Jordan Avery");
+      const html = await r.text();
+      expect(html).not.toContain("Jordan Avery");
+      reference = r.headers.get("x-request-id") ?? "";
+      expect(reference).toMatch(/^[0-9a-f-]{36}$/);
+      expect(html).toContain(`give this reference: <code>${reference}</code>`); // what the person can quote
     } finally {
       console.error = real;
       setModel(standinModel());
     }
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/^\[error\] POST \/visits\/:id\/draft Error/);
+    const line = JSON.parse(lines[0]) as Record<string, string>; // one line of JSON, readable by a log collector
+    expect(Object.keys(line)).toEqual(["at", "level", "event", "msg", "requestId"]);
+    expect(line).toMatchObject({ level: "error", event: "request.failed", requestId: reference }); // the same reference the person was shown
+    expect(line.msg).toMatch(/^\[error\] POST \/visits\/:id\/draft Error/);
+    expect(Number.isNaN(Date.parse(line.at))).toBe(false);
     expect(lines[0]).not.toContain("Jordan");
   });
 });

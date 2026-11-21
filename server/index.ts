@@ -5,42 +5,42 @@ import { loadSecret } from "./auth";
 import { createApp, safeErrorLine } from "./app";
 import { lockDemoSignIns, seedDemo } from "./demo/seed";
 import { getModel } from "./model";
+import { log } from "./log";
 import { purgeRecordings } from "./recordings";
 
 async function main(): Promise<void> {
   const problems = startupProblems(env);
   if (problems.length) {
-    for (const p of problems) console.error(`[settings] ${p}`);
-    console.error("[settings] Scribe did not start. Fix the settings above, or use DEMO_MODE=1 to look around with made-up data.");
+    for (const p of problems) log.error("settings.problem", p);
+    log.error("start.refused", "Scribe did not start. Fix the settings above, or use DEMO_MODE=1 to look around with made-up data.");
     process.exit(1);
   }
   const db = env.databaseUrl ? await openPostgres(env.databaseUrl) : await openPglite(env.dataDir);
   const ran = await migrate(db);
-  if (ran.length) console.log(`[db] applied ${ran.join(", ")}`);
+  if (ran.length) log.info("db.migrated", `applied ${ran.join(", ")}`);
   await loadSecret(db);
-  if (env.demoMode && (await seedDemo(db))) console.log("[demo] loaded made-up demo organisations, people, patients and visits");
+  if (env.demoMode && (await seedDemo(db))) log.info("demo.loaded", "loaded made-up demo organisations, people, patients and visits");
   if (!env.demoMode) {
     const locked = await lockDemoSignIns(db);
     if (locked)
-      console.log(
-        `[demo] DEMO MODE is off: locked ${locked} demo sign-in${locked === 1 ? "" : "s"} that still had the published demo password. Create real accounts with: npm run create-admin`,
+      log.info(
+        "demo.locked",
+        `DEMO MODE is off: locked ${locked} demo sign-in${locked === 1 ? "" : "s"} that still had the published demo password. Create real accounts with: npm run create-admin`,
       );
   }
   const model = getModel();
-  console.log(
-    `[model] ${model.name}. ${model.leavesServer ? "Transcripts are sent to this model service." : "Nothing leaves this server."}`,
-  );
-  console.log(`[db] ${env.databaseUrl ? "PostgreSQL" : `in-process database at ${env.dataDir} (set DATABASE_URL for a real PostgreSQL)`}`);
+  log.info("model", `${model.name}. ${model.leavesServer ? "Transcripts are sent to this model service." : "Nothing leaves this server."}`);
+  log.info("db", `${env.databaseUrl ? "PostgreSQL" : `in-process database at ${env.dataDir} (set DATABASE_URL for a real PostgreSQL)`}`);
   if (env.demoMode)
-    console.log("[demo] DEMO MODE is on: demo sign-ins are shown on the sign-in page. Do not put real patient data in a demo server.");
-  const server = createApp(db).listen(env.port, () => console.log(`Scribe is running at http://localhost:${env.port}`));
+    log.info("demo.on", "DEMO MODE is on: demo sign-ins are shown on the sign-in page. Do not put real patient data in a demo server.");
+  const server = createApp(db).listen(env.port, () => log.info("start", `Scribe is running at http://localhost:${env.port}`));
   // Recordings kept "for N days" are removed once they are older than that. Runs across organisations as the app's own login.
   const purge = (): void => {
     purgeRecordings(db)
       .then((n) => {
-        if (n) console.log(`[recordings] removed ${n} past their keep time`);
+        if (n) log.info("recordings.removed", `removed ${n} past their keep time`);
       })
-      .catch((e) => console.error(safeErrorLine("JOB", "remove recordings past their keep time", e)));
+      .catch((e) => log.error("job.failed", safeErrorLine("JOB", "remove recordings past their keep time", e)));
   };
   purge();
   const purging = setInterval(purge, 3600_000);
@@ -56,6 +56,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((e) => {
-  console.error(e);
+  // Starting failed before any request: the error's own words are about settings, the schema or the database, not about a patient.
+  log.error("start.failed", e instanceof Error ? e.message : "Scribe could not start.");
   process.exit(1);
 });
