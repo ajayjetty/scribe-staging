@@ -1,0 +1,202 @@
+/**
+ * THE NOTE: drafted by the model, checked by code, edited and signed by the clinician.
+ * Every function here runs inside the wall (the `q` it is given is already scoped to one organisation).
+ */
+import type { Q, Row } from "./db";
+import { audit, type Actor } from "./audit";
+import { fingerprint, Refused, requireApproval, type Role } from "./approvals";
+import { FORMATS, insertSql, KINDS, NotValid, parseKind, sectionOf, type KindName, type NoteFormat, type Source } from "./kinds";
+import { locate } from "./provenance";
+import type { Draft } from "./model/types";
+
+export type User = Actor & { name: string; role: Role; email: string; credentials: string | null };
+
+export const FACT_KINDS = ["medication", "vital", "problem", "planItem"] as const satisfies readonly KindName[];
+export type FactKind = (typeof FACT_KINDS)[number];
+
+const one = async (q: Q, text: string, params: unknown[]): Promise<Row | undefined> => (await q(text, params))[0];
+
+export class NotFound extends Error { status = 404; }
+
+export async function getVisit(q: Q, visitId: number): Promise<Row> {
+  const v = await one(q, `SELECT v.*, v.visit_date::text AS visit_date, p.given_name, p.family_name, p.record_number, u.name AS clinician_name
+    FROM visits v JOIN patients p ON p.id = v.patient_id JOIN users u ON u.id = v.clinician_id WHERE v.id = $1`, [visitId]);
+  if (!v) throw new NotFound("That visit was not found.");
+  return v;
+}
+
+/** Where a model's quoted words stand in the transcript: a transcript source with its place, or untraced. */
+function sourceOf(quote: string | null | undefined, transcript: string): { source: Source; source_start: number | null; source_end: number | null; words: string | null } {
+  const span = locate(quote, transcript);
+  if (!span) return { source: "untraced", source_start: null, source_end: null, words: (quote ?? "").trim() || null };
+  return { source: "transcript", source_start: span.start, source_end: span.end, words: transcript.slice(span.start, span.end) };
+}
+
+/**
+ * Keep a model's draft as the visit's draft note. Any earlier unsigned draft of the visit is thrown away.
+ * Returns the note id and how many typed facts were left out because they did not fit their contract.
+ */
+export async function storeDraft(q: Q, actor: Actor, visit: Row, format: NoteFormat, draft: Draft, modelName: string): Promise<{ noteId: number; leftOut: number; untraced: number }> {
+  await q("DELETE FROM notes WHERE visit_id = $1 AND status = 'draft'", [visit.id]);
+  const last = await one(q, "SELECT coalesce(max(version), 0) AS v FROM notes WHERE visit_id = $1", [visit.id]);
+  const note = (await q("INSERT INTO notes (org_id, visit_id, format, version, drafted_by) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+    [actor.orgId, visit.id, format, Number(last!.v) + 1, modelName]))[0];
+  const transcript: string = visit.transcript;
+  const fallback = FORMATS[format].sections[0].key;
+  let untraced = 0, leftOut = 0, position = 0;
+  for (const item of draft.items) {
+    const text = (item.text ?? "").trim();
+    if (!text) continue;
+    const s = sourceOf(item.quote, transcript);
+    if (s.source === "untraced") untraced++;
+    await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [actor.orgId, note.id, sectionOf(format, item.section) ? item.section : fallback, position++, text, s.source, s.source_start, s.source_end, s.words]);
+  }
+  const facts: Array<[FactKind, Array<Record<string, unknown> & { quote: string }>]> = [
+    ["medication", draft.medications], ["vital", draft.vitals], ["problem", draft.problems], ["planItem", draft.planItems],
+  ];
+  for (const [kind, rows] of facts) {
+    for (const row of rows) {
+      let cols: Record<string, unknown>;
+      try { cols = parseKind(kind, row); } catch { leftOut++; continue; }
+      const s = sourceOf(row.quote, transcript);
+      if (s.source === "untraced") untraced++;
+      const ins = insertSql(KINDS[kind].table, { org_id: actor.orgId, note_id: note.id, ...cols, as_said: s.words, source: s.source, source_start: s.source_start, source_end: s.source_end });
+      await q(ins.text, ins.params);
+    }
+  }
+  await audit(q, actor, "draft_note", { kind: "note", id: note.id }, `format ${format}, drafted by ${modelName}`);
+  return { noteId: note.id, leftOut, untraced };
+}
+
+export type FullNote = { note: Row; items: Row[]; facts: Record<FactKind, Row[]>; untraced: number };
+
+export async function getNote(q: Q, noteId: number): Promise<FullNote> {
+  const note = await one(q, `SELECT n.*, n.signed_at::text AS signed_at, u.name AS signed_by_name, u.credentials AS signed_by_credentials
+    FROM notes n LEFT JOIN users u ON u.id = n.signed_by WHERE n.id = $1`, [noteId]);
+  if (!note) throw new NotFound("That note was not found.");
+  const items = await q(`SELECT i.*, i.edited_at::text AS edited_at, u.name AS edited_by_name FROM note_items i LEFT JOIN users u ON u.id = i.edited_by
+    WHERE i.note_id = $1 ORDER BY i.position, i.id`, [noteId]);
+  const facts = {} as Record<FactKind, Row[]>;
+  let untraced = items.filter((i) => i.source === "untraced").length;
+  for (const kind of FACT_KINDS) {
+    facts[kind] = await q(`SELECT * FROM ${KINDS[kind].table} WHERE note_id = $1 ORDER BY id`, [noteId]);
+    untraced += facts[kind].filter((f) => f.source === "untraced").length;
+  }
+  return { note, items, facts, untraced };
+}
+
+/** The newest version of a visit's note, and every version for the history list. */
+export async function notesOfVisit(q: Q, visitId: number): Promise<Row[]> {
+  return q("SELECT id, version, status, format, signed_at::text AS signed_at FROM notes WHERE visit_id = $1 ORDER BY version DESC", [visitId]);
+}
+
+async function draftNote(q: Q, noteId: number): Promise<Row> {
+  const note = await one(q, "SELECT * FROM notes WHERE id = $1", [noteId]);
+  if (!note) throw new NotFound("That note was not found.");
+  if (note.status !== "draft") throw new Refused("A signed note cannot be changed. Make a correction as a new version.", 409);
+  return note;
+}
+
+const mayEdit = (user: User): void => { if (user.role !== "clinician") throw new Refused("Only a clinician can change a note."); };
+
+export async function editItem(q: Q, user: User, itemId: number, text: string): Promise<number> {
+  mayEdit(user);
+  const item = await one(q, "SELECT * FROM note_items WHERE id = $1", [itemId]);
+  if (!item) throw new NotFound("That line was not found.");
+  await draftNote(q, item.note_id);
+  const t = text.trim();
+  if (!t) throw new NotValid("A line cannot be empty. Remove it instead.");
+  if (t !== item.text) {
+    await q("UPDATE note_items SET text = $1, source = 'clinician', source_start = NULL, source_end = NULL, edited_by = $2, edited_at = now() WHERE id = $3", [t, user.id, itemId]);
+    await audit(q, user, "edit_note", { kind: "note", id: item.note_id }, "line edited");
+  }
+  return item.note_id;
+}
+
+export async function addItem(q: Q, user: User, noteId: number, section: string, text: string): Promise<void> {
+  mayEdit(user);
+  const note = await draftNote(q, noteId);
+  if (!sectionOf(note.format, section)) throw new NotValid("That section is not part of this note format.");
+  const t = text.trim();
+  if (!t) throw new NotValid("Type the line to add.");
+  const pos = await one(q, "SELECT coalesce(max(position), -1) + 1 AS p FROM note_items WHERE note_id = $1", [noteId]);
+  await q("INSERT INTO note_items (org_id, note_id, section, position, text, source, edited_by, edited_at) VALUES ($1,$2,$3,$4,$5,'clinician',$6, now())",
+    [user.orgId, noteId, section, pos!.p, t, user.id]);
+  await audit(q, user, "edit_note", { kind: "note", id: noteId }, "line added");
+}
+
+export async function removeItem(q: Q, user: User, itemId: number): Promise<number> {
+  mayEdit(user);
+  const item = await one(q, "SELECT note_id FROM note_items WHERE id = $1", [itemId]);
+  if (!item) throw new NotFound("That line was not found.");
+  await draftNote(q, item.note_id);
+  await q("DELETE FROM note_items WHERE id = $1", [itemId]);
+  await audit(q, user, "edit_note", { kind: "note", id: item.note_id }, "line removed");
+  return item.note_id;
+}
+
+export async function addFact(q: Q, user: User, noteId: number, kind: FactKind, input: Record<string, unknown>): Promise<void> {
+  mayEdit(user);
+  await draftNote(q, noteId);
+  const ins = insertSql(KINDS[kind].table, { org_id: user.orgId, note_id: noteId, ...parseKind(kind, input), source: "clinician" });
+  await q(ins.text, ins.params);
+  await audit(q, user, "edit_note", { kind: "note", id: noteId }, `${KINDS[kind].label.toLowerCase()} added`);
+}
+
+export async function removeFact(q: Q, user: User, kind: FactKind, id: number): Promise<number> {
+  mayEdit(user);
+  const row = await one(q, `SELECT note_id FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
+  if (!row) throw new NotFound("That entry was not found.");
+  await draftNote(q, row.note_id);
+  await q(`DELETE FROM ${KINDS[kind].table} WHERE id = $1`, [id]);
+  await audit(q, user, "edit_note", { kind: "note", id: row.note_id }, `${KINDS[kind].label.toLowerCase()} removed`);
+  return row.note_id;
+}
+
+/** What a signature covers: every line and every typed fact, in order. */
+export function noteFingerprint(full: FullNote): string {
+  return fingerprint({
+    format: full.note.format, version: full.note.version,
+    items: full.items.map((i) => [i.section, i.text, i.source]),
+    facts: FACT_KINDS.map((k) => full.facts[k].map((f) => Object.values(KINDS[k].fields).map((fld) => String(f[fld.column] ?? "")))),
+  });
+}
+
+/**
+ * THE CLINICIAN'S YES. Refused unless a clinician ticked the box, the note is a draft, it has lines,
+ * and no line is still marked "not found in the transcript". The database refuses the same things again.
+ * Signing a correction replaces the earlier signed version and marks its documents out of date.
+ */
+export async function signNote(q: Q, user: User, noteId: number, saidYes: boolean): Promise<void> {
+  requireApproval("sign_note", user.role, saidYes);
+  const full = await getNote(q, noteId);
+  if (full.note.status !== "draft") throw new Refused("This note is already signed.", 409);
+  if (!full.items.length) throw new Refused("An empty note cannot be signed.", 409);
+  if (full.untraced > 0) throw new Refused(`${full.untraced} line${full.untraced === 1 ? " was" : "s were"} not found in the transcript. Edit or remove ${full.untraced === 1 ? "it" : "them"} before signing.`, 409);
+  const earlier = await q("SELECT id FROM notes WHERE visit_id = $1 AND status = 'signed'", [full.note.visit_id]);
+  for (const e of earlier) {
+    await q("UPDATE notes SET status = 'replaced' WHERE id = $1", [e.id]);
+    await q("UPDATE documents SET status = 'out_of_date' WHERE note_id = $1 AND status <> 'out_of_date'", [e.id]);
+  }
+  await q("UPDATE notes SET status = 'signed', signed_by = $1, signed_at = now(), signed_hash = $2 WHERE id = $3", [user.id, noteFingerprint(full), noteId]);
+  await audit(q, user, "sign_note", { kind: "note", id: noteId }, `version ${full.note.version}`);
+}
+
+/** A correction to a signed note: a new draft version that starts as a copy and must be signed again. */
+export async function amendNote(q: Q, user: User, noteId: number): Promise<number> {
+  mayEdit(user);
+  const full = await getNote(q, noteId);
+  if (full.note.status !== "signed") throw new Refused("Only the current signed note can be corrected.", 409);
+  if ((await q("SELECT 1 FROM notes WHERE visit_id = $1 AND status = 'draft'", [full.note.visit_id])).length) throw new Refused("A correction is already in draft for this visit.", 409);
+  const next = (await q("INSERT INTO notes (org_id, visit_id, format, version, drafted_by) VALUES ($1,$2,$3,$4,$5) RETURNING id",
+    [user.orgId, full.note.visit_id, full.note.format, full.note.version + 1, full.note.drafted_by]))[0];
+  await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at)
+    SELECT org_id, $1, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at FROM note_items WHERE note_id = $2 ORDER BY position, id`, [next.id, noteId]);
+  for (const kind of FACT_KINDS) {
+    const cols = [...Object.values(KINDS[kind].fields).map((f) => f.column), "as_said", "source", "source_start", "source_end"].join(", ");
+    await q(`INSERT INTO ${KINDS[kind].table} (org_id, note_id, ${cols}) SELECT org_id, $1, ${cols} FROM ${KINDS[kind].table} WHERE note_id = $2 ORDER BY id`, [next.id, noteId]);
+  }
+  await audit(q, user, "amend_note", { kind: "note", id: next.id }, `correction of version ${full.note.version}`);
+  return next.id;
+}

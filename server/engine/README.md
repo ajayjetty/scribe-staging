@@ -1,0 +1,16 @@
+# Files copied from the OpenJetty engine
+
+These files were copied from the OpenJetty engine (MIT licensed, same owner) at commit `29c09d7` of its main branch, as plain files with no git history. Comments that described the engine's own history were removed. No data, names, keys or notes came with them.
+
+| File here | Engine file | What changed |
+|---|---|---|
+| `docx.ts` | `server/templates/docx.ts` | Comments removed. Code unchanged. |
+| `redline.ts` | `server/redline.ts` | Comments removed. Code unchanged. |
+| `loginLimit.ts` | `server/_core/loginLimit.ts` | Comments removed. The address of a request is read from `req.ip` only. |
+| `cookies.ts` | `server/_core/cookies.ts` | Comments removed. Code unchanged. |
+| `verify.ts` | `server/templates/verify.ts` | Sources renamed for clinical use (record, note, clinician, untraced). Same ordering rule: problems first. |
+| `readFile.ts` | `server/documents.ts` | Cut down to PDF, Word and text. |
+
+Patterns rewritten small from the engine, not copied: `server/wall.ts` (from `server/tenant.ts`), `server/approvals.ts` (from `shared/approvals.ts`, `shared/bands.ts`, `server/heldSteps.ts`), `server/kinds.ts` (from `server/entities/`).
+
+If you change `docx.ts`, run `npm test`: the template tests fill real Word files.

@@ -1,0 +1,183 @@
+/**
+ * TYPED RECORDS: ONE CONTRACT PER KIND.
+ *
+ * Each kind of record is one definition that names its table and its fields with their types. The
+ * input check for a form or for a model's draft is generated from it, and a test fails if a contract
+ * and its table in the database differ. A value that was not stated is stored as empty (NULL), never
+ * guessed. (The pattern is the OpenJetty engine's server/entities/: this is a small version of it.)
+ */
+import { z } from "zod";
+
+export type FieldType =
+  | { type: "text"; max: number }
+  | { type: "integer" }
+  | { type: "number" }
+  | { type: "date" }
+  | { type: "choice"; of: readonly [string, ...string[]] };
+
+export type Field = FieldType & { column: string; label: string; required?: true };
+export type Kind = { table: string; label: string; fields: Record<string, Field> };
+
+const text = (column: string, label: string, max = 500, required?: true): Field => ({ type: "text", max, column, label, ...(required ? { required } : {}) });
+const choice = <V extends readonly [string, ...string[]]>(column: string, label: string, of: V, required?: true): Field => ({ type: "choice", of, column, label, ...(required ? { required } : {}) });
+
+export const SEXES = ["female", "male", "other", "not_stated"] as const;
+export const VISIT_TYPES = ["office", "telehealth", "follow_up", "annual", "urgent", "other"] as const;
+export const NOTE_FORMATS = ["soap", "hp", "dap", "progress"] as const;
+export const DOSE_UNITS = ["mg", "mcg", "g", "ml", "units", "tablet", "puff", "drop"] as const;
+export const ROUTES = ["oral", "topical", "inhaled", "injection", "other"] as const;
+export const VITAL_KINDS = ["blood_pressure", "heart_rate", "temperature", "respiratory_rate", "oxygen_saturation", "weight", "height"] as const;
+export const VITAL_UNITS = ["mmHg", "bpm", "F", "C", "breaths_per_min", "percent", "lb", "kg", "in", "cm"] as const;
+export const PLAN_KINDS = ["referral", "prior_authorization", "follow_up", "test", "medication_change", "instruction", "other"] as const;
+export const SOURCES = ["transcript", "record", "clinician", "untraced"] as const;
+export type Source = (typeof SOURCES)[number];
+
+export const KINDS = {
+  patient: {
+    table: "patients", label: "Patient",
+    fields: {
+      recordNumber: text("record_number", "Record number", 40, true),
+      givenName: text("given_name", "Given name", 100, true),
+      familyName: text("family_name", "Family name", 100, true),
+      dateOfBirth: { type: "date", column: "date_of_birth", label: "Date of birth" },
+      sex: choice("sex", "Sex", SEXES),
+      phone: text("phone", "Phone", 40),
+      insurerName: text("insurer_name", "Insurer", 200),
+      memberId: text("member_id", "Member id", 80),
+    },
+  },
+  visit: {
+    table: "visits", label: "Visit",
+    fields: {
+      patientId: { type: "integer", column: "patient_id", label: "Patient", required: true },
+      clinicianId: { type: "integer", column: "clinician_id", label: "Clinician", required: true },
+      visitDate: { type: "date", column: "visit_date", label: "Visit date", required: true },
+      visitType: choice("visit_type", "Visit type", VISIT_TYPES, true),
+      reason: text("reason", "Reason for visit", 500),
+      transcript: text("transcript", "Transcript", 400_000, true),
+    },
+  },
+  medication: {
+    table: "medications", label: "Medication",
+    fields: {
+      name: text("name", "Name", 200, true),
+      doseValue: { type: "number", column: "dose_value", label: "Dose" },
+      doseUnit: choice("dose_unit", "Dose unit", DOSE_UNITS),
+      route: choice("route", "Route", ROUTES),
+      frequency: text("frequency", "How often", 200),
+    },
+  },
+  vital: {
+    table: "vitals", label: "Vital sign",
+    fields: {
+      kind: choice("kind", "Kind", VITAL_KINDS, true),
+      value: { type: "number", column: "value", label: "Value", required: true },
+      value2: { type: "number", column: "value2", label: "Second value" },
+      unit: choice("unit", "Unit", VITAL_UNITS, true),
+    },
+  },
+  problem: {
+    table: "problems", label: "Problem",
+    fields: { description: text("description", "Description", 500, true) },
+  },
+  planItem: {
+    table: "plan_items", label: "Plan item",
+    fields: {
+      kind: choice("kind", "Kind", PLAN_KINDS, true),
+      description: text("description", "Description", 1000, true),
+      target: text("target", "For whom or what", 300),
+    },
+  },
+} satisfies Record<string, Kind>;
+
+export type KindName = keyof typeof KINDS;
+
+/** The Postgres column type each field type must have. Checked against the live schema by a test. */
+export const COLUMN_TYPE: Record<Field["type"], string[]> = {
+  text: ["text"], integer: ["integer"], number: ["numeric"], date: ["date"], choice: ["text"],
+};
+
+const isIsoDay = (v: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
+
+function schemaOf(f: Field): z.ZodTypeAny {
+  switch (f.type) {
+    case "text": return z.string().trim().min(1).max(f.max);
+    case "integer": return z.coerce.number().int();
+    case "number": return z.coerce.number().finite();
+    case "date": return z.string().refine(isIsoDay, "A date is written YYYY-MM-DD.");
+    case "choice": return z.enum(f.of as [string, ...string[]]);
+  }
+}
+
+export class NotValid extends Error { status = 400; }
+
+/**
+ * Check a set of values against a kind's contract and return them keyed by column, ready to store.
+ * An empty or missing value for a field that is not required becomes NULL: "not stated".
+ */
+export function parseKind(kind: KindName, input: Record<string, unknown>): Record<string, string | number | null> {
+  const out: Record<string, string | number | null> = {};
+  for (const [name, f] of Object.entries(KINDS[kind].fields) as Array<[string, Field]>) {
+    const raw = input[name];
+    const empty = raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "");
+    if (empty) {
+      if (f.required) throw new NotValid(`${f.label} is needed.`);
+      out[f.column] = null;
+      continue;
+    }
+    const r = schemaOf(f).safeParse(raw);
+    if (!r.success) throw new NotValid(`${f.label}: ${f.type === "choice" ? `must be one of ${f.of.join(", ")}` : f.type === "date" ? "a date is written YYYY-MM-DD" : "that value does not fit"}.`);
+    out[f.column] = r.data as string | number;
+  }
+  return out;
+}
+
+/** An INSERT for a parsed record, with the extra columns the caller adds (org_id, note_id, source). */
+export function insertSql(table: string, cols: Record<string, unknown>): { text: string; params: unknown[] } {
+  const names = Object.keys(cols);
+  return {
+    text: `INSERT INTO ${table} (${names.join(", ")}) VALUES (${names.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING id`,
+    params: names.map((n) => cols[n]),
+  };
+}
+
+// ── Note formats: the sections of each, and the part each section plays ─────────────────────────────
+
+export type NoteFormat = (typeof NOTE_FORMATS)[number];
+/** The part a section plays, whatever the format calls it. Documents are filled by part. */
+export type Part = "history" | "exam" | "assessment" | "plan";
+
+export const FORMATS: Record<NoteFormat, { label: string; sections: Array<{ key: string; label: string; part: Part }> }> = {
+  soap: { label: "SOAP", sections: [
+    { key: "subjective", label: "Subjective", part: "history" },
+    { key: "objective", label: "Objective", part: "exam" },
+    { key: "assessment", label: "Assessment", part: "assessment" },
+    { key: "plan", label: "Plan", part: "plan" },
+  ] },
+  hp: { label: "History and Physical", sections: [
+    { key: "chief_complaint", label: "Chief complaint", part: "history" },
+    { key: "history_of_present_illness", label: "History of present illness", part: "history" },
+    { key: "past_history", label: "Past medical, family and social history", part: "history" },
+    { key: "physical_exam", label: "Physical exam", part: "exam" },
+    { key: "assessment", label: "Assessment", part: "assessment" },
+    { key: "plan", label: "Plan", part: "plan" },
+  ] },
+  dap: { label: "DAP", sections: [
+    { key: "data", label: "Data", part: "history" },
+    { key: "assessment", label: "Assessment", part: "assessment" },
+    { key: "plan", label: "Plan", part: "plan" },
+  ] },
+  progress: { label: "Progress note", sections: [
+    { key: "interval_history", label: "Interval history", part: "history" },
+    { key: "exam", label: "Exam", part: "exam" },
+    { key: "assessment", label: "Assessment", part: "assessment" },
+    { key: "plan", label: "Plan", part: "plan" },
+  ] },
+};
+
+export const sectionOf = (format: NoteFormat, key: string) => FORMATS[format].sections.find((s) => s.key === key);
+/** The first section of a format that plays a part; a format with no exam section keeps exam lines with the history. */
+export function sectionForPart(format: NoteFormat, part: Part): string {
+  const s = FORMATS[format].sections;
+  return (s.find((x) => x.part === part) ?? s.find((x) => x.part === "history") ?? s[0]).key;
+}

@@ -1,0 +1,66 @@
+/** What a model is asked for, and the shape it must answer in. Every answer is checked by code before it is kept. */
+import { z } from "zod";
+import { DOSE_UNITS, PLAN_KINDS, ROUTES, VITAL_KINDS, VITAL_UNITS, type NoteFormat } from "../kinds";
+
+const quote = z.string().describe("The exact words copied from the transcript that this came from. Copy them character for character.");
+
+export const draftSchema = z.object({
+  items: z.array(z.object({
+    section: z.string().describe("The key of one of the sections given."),
+    text: z.string().describe("One short line of the note."),
+    quote,
+  })),
+  medications: z.array(z.object({
+    name: z.string(),
+    doseValue: z.number().nullable(),
+    doseUnit: z.enum(DOSE_UNITS).nullable(),
+    route: z.enum(ROUTES).nullable(),
+    frequency: z.string().nullable(),
+    quote,
+  })),
+  vitals: z.array(z.object({
+    kind: z.enum(VITAL_KINDS),
+    value: z.number(),
+    value2: z.number().nullable().describe("The second number of a blood pressure; otherwise null."),
+    unit: z.enum(VITAL_UNITS),
+    quote,
+  })),
+  problems: z.array(z.object({ description: z.string(), quote })),
+  planItems: z.array(z.object({
+    kind: z.enum(PLAN_KINDS),
+    description: z.string(),
+    target: z.string().nullable().describe("The specialty referred to, or the service or drug that needs authorization; otherwise null."),
+    quote,
+  })),
+});
+export type Draft = z.infer<typeof draftSchema>;
+
+export const plainSchema = z.object({
+  lines: z.array(z.object({
+    text: z.string().describe("One plain sentence for the patient."),
+    quote: z.string().describe("The exact words of the signed note this sentence restates."),
+  })),
+});
+export type PlainLine = z.infer<typeof plainSchema>["lines"][number];
+
+export const codesSchema = z.object({
+  picks: z.array(z.object({
+    code: z.string().describe("A code from the list given, exactly as written."),
+    quote: z.string().describe("The exact words of the signed note that support suggesting this code."),
+  })),
+});
+export type CodePick = z.infer<typeof codesSchema>["picks"][number];
+
+export type CatalogCode = { code: string; description: string; terms: string[] };
+
+export interface Model {
+  /** Shown on screen and stored on the note: which model drafted it. */
+  name: string;
+  /** True when the transcript is sent to a service outside this server. */
+  leavesServer: boolean;
+  draft(transcript: string, format: NoteFormat): Promise<Draft>;
+  /** A plain-language restating of signed note lines, for the patient's visit summary. */
+  plain(noteLines: string[]): Promise<PlainLine[]>;
+  /** Codes from the given list that the signed note may support. Suggestions only. */
+  codes(noteLines: string[], catalog: CatalogCode[]): Promise<CodePick[]>;
+}

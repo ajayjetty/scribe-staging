@@ -1,0 +1,25 @@
+/** Start: open the database, bring the schema up to date, load demo data if asked, listen. */
+import { env } from "./env";
+import { migrate, openPglite, openPostgres } from "./db";
+import { loadSecret } from "./auth";
+import { createApp } from "./app";
+import { seedDemo } from "./demo/seed";
+import { getModel } from "./model";
+
+async function main(): Promise<void> {
+  const db = env.databaseUrl ? await openPostgres(env.databaseUrl) : await openPglite(env.dataDir);
+  const ran = await migrate(db);
+  if (ran.length) console.log(`[db] applied ${ran.join(", ")}`);
+  await loadSecret(db);
+  if (env.demoMode && (await seedDemo(db))) console.log("[demo] loaded made-up demo organisations, people, patients and visits");
+  const model = getModel();
+  console.log(`[model] ${model.name}. ${model.leavesServer ? "Transcripts are sent to this model service." : "Nothing leaves this server."}`);
+  console.log(`[db] ${env.databaseUrl ? "PostgreSQL" : `in-process database at ${env.dataDir} (set DATABASE_URL for a real PostgreSQL)`}`);
+  if (env.demoMode) console.log("[demo] DEMO MODE is on: demo sign-ins are shown on the sign-in page. Do not put real patient data in a demo server.");
+  const server = createApp(db).listen(env.port, () => console.log(`Scribe is running at http://localhost:${env.port}`));
+  const stop = (): void => { server.close(() => { db.close().finally(() => process.exit(0)); }); };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

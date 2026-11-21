@@ -1,0 +1,66 @@
+/** Page shell and small HTML helpers. Pages are plain server-rendered HTML: no client build. */
+import type { User } from "../notes";
+
+export const esc = (v: unknown): string => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+/** A value already made safe. */
+export type Html = string;
+
+export const SAFETY_LINE = "The clinician reviews and signs every note. Scribe gives no medical advice, makes no diagnosis and is not a medical device.";
+
+export type PageOpts = { title: string; user?: User; csrf?: string; flash?: string; error?: string; modelName?: string; modelLeaves?: boolean; demo?: boolean; orgName?: string };
+
+export function page(o: PageOpts, body: Html): Html {
+  const nav = o.user ? `<nav>
+      <a href="/">Visits</a><a href="/patients">Patients</a>
+      ${o.user.role === "admin" ? `<a href="/templates">Templates</a><a href="/team">People</a><a href="/audit">Audit trail</a>` : ""}
+      <span class="who">${esc(o.user.name)} · ${esc(o.user.role)}${o.orgName ? ` · ${esc(o.orgName)}` : ""}</span>
+      <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="${esc(o.csrf)}"><button class="link">Sign out</button></form>
+    </nav>` : "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(o.title)} · Scribe</title><link rel="stylesheet" href="/app.css"></head><body>
+<header><a class="brand" href="/">Scribe</a>${nav}</header>
+<div class="safety">${esc(SAFETY_LINE)}${o.demo ? " Demo data is made up." : ""}</div>
+${o.modelName ? `<div class="model ${o.modelLeaves ? "leaves" : ""}">Drafting with: <b>${esc(o.modelName)}</b>. ${o.modelLeaves ? "Transcripts are sent to this model service, outside this server." : "Nothing leaves this server."}</div>` : ""}
+<main>
+${o.flash ? `<div class="flash">${esc(o.flash)}</div>` : ""}${o.error ? `<div class="flash bad">${esc(o.error)}</div>` : ""}
+${body}
+</main></body></html>`;
+}
+
+export const csrfField = (csrf: string | undefined): Html => `<input type="hidden" name="_csrf" value="${esc(csrf)}">`;
+export const words = (v: unknown): string => String(v ?? "").replace(/_/g, " ");
+export const option = (value: string, label: string, selected = false): Html => `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
+
+export const CSS = `
+:root{--ink:#16202a;--soft:#5b6875;--line:#d9dee4;--bg:#f6f7f9;--card:#fff;--brand:#0b5d6b;--ok:#17663a;--okbg:#e7f4ec;--warn:#8a4b00;--warnbg:#fff3df;--bad:#9b1c1c;--badbg:#fdeaea;--mark:#ffe58a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;gap:20px;padding:10px 20px;background:var(--brand);color:#fff;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}.brand{font-weight:700;font-size:18px}nav{display:flex;gap:16px;align-items:center;flex:1;flex-wrap:wrap}
+.who{margin-left:auto;opacity:.85;font-size:13px}.safety{background:#eef3f5;border-bottom:1px solid var(--line);padding:6px 20px;font-size:13px;color:var(--soft)}
+.model{padding:6px 20px;font-size:13px;background:var(--okbg);color:var(--ok);border-bottom:1px solid var(--line)}.model.leaves{background:var(--warnbg);color:var(--warn)}
+main{max-width:1200px;margin:0 auto;padding:20px 16px}h1{font-size:22px;margin:0 0 12px}h2{font-size:17px;margin:20px 0 8px}h3{font-size:14px;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
+a{color:var(--brand)}input,select,textarea{font:inherit;padding:7px 9px;border:1px solid #b8c0c9;border-radius:6px;background:#fff;max-width:100%}textarea{width:100%}
+label{display:block;font-size:13px;color:var(--soft);margin:8px 0 2px}button,.btn{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+button.quiet,.btn.quiet{background:#fff;color:var(--brand)}button.link{background:none;border:none;color:inherit;text-decoration:underline;padding:0;cursor:pointer}button.small{padding:2px 8px;font-size:12px}
+form.inline{display:inline}.flash{background:var(--okbg);color:var(--ok);padding:10px 14px;border-radius:6px;margin-bottom:14px}.flash.bad{background:var(--badbg);color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.tag.transcript,.tag.record,.tag.note,.tag.ok,.tag.signed,.tag.approved,.tag.accepted{background:var(--okbg);color:var(--ok);border-color:#b9dcc6}
+.tag.clinician,.tag.draft,.tag.suggested{background:#eaf1fb;color:#1d4f91;border-color:#c5d6ef}
+.tag.untraced,.tag.missing,.tag.out_of_date,.tag.rejected{background:var(--badbg);color:var(--bad);border-color:#f0bcbc}.tag.replaced{background:#eee}
+.transcript{white-space:pre-wrap;font-size:14px;max-height:75vh;overflow:auto}.transcript mark{background:var(--mark);padding:1px 0}
+.item{padding:8px 0;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:none}.item.untraced{background:var(--badbg);margin:0 -8px;padding:8px}
+.item .src{font-size:12px;color:var(--soft);margin-top:2px}.item .src q{font-style:italic}.item form{margin-top:4px}
+.item textarea{min-height:44px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.muted{color:var(--soft);font-size:13px}
+.preview{white-space:pre-wrap;background:#fff;border:1px solid var(--line);padding:28px 34px;border-radius:4px;font-family:Georgia,serif;font-size:14px}
+.signbox{border:2px solid var(--brand);border-radius:8px;padding:14px;background:#f1f8f9}details summary{cursor:pointer;color:var(--brand)}
+`;
+
+/** One small script: clicking a note line shows its words in the transcript. No framework. */
+export const JS = `
+document.addEventListener('click',function(e){var el=e.target.closest('[data-start]');if(!el)return;var t=document.getElementById('transcript');if(!t)return;
+var raw=t.dataset.raw||(t.dataset.raw=t.textContent);var s=+el.dataset.start,n=+el.dataset.end;if(!(n>s))return;
+t.textContent='';t.append(raw.slice(0,s));var m=document.createElement('mark');m.textContent=raw.slice(s,n);t.append(m);t.append(raw.slice(n));m.scrollIntoView({block:'center',behavior:'smooth'});});
+`;

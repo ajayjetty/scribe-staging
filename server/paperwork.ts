@@ -1,0 +1,273 @@
+/**
+ * THE PAPERWORK THAT FOLLOWS A SIGNED NOTE: referral letters, prior-authorization letters, visit
+ * summaries. Each is a Word template with blanks; each blank is mapped to a field; each field is
+ * filled by code from a typed record or from the signed note's own lines, and stored as a row with
+ * its source. Nothing here calls a model except the optional plain-language rewrite, whose every
+ * sentence is checked against the note.
+ *
+ * Every function runs inside the wall.
+ */
+import type { Q, Row } from "./db";
+import { audit } from "./audit";
+import { fingerprint, Refused, requireApproval } from "./approvals";
+import { makeDocx, type Para } from "./docxBuild";
+import { fillDocx, textOf, wordText } from "./engine/docx";
+import { checkFilled, type Check, type FilledField } from "./engine/verify";
+import { FORMATS, NotValid, type Part } from "./kinds";
+import { FACT_KINDS, getNote, NotFound, type FullNote, type User } from "./notes";
+import { locate } from "./provenance";
+import type { PlainLine } from "./model/types";
+
+export const TEMPLATE_KINDS = ["referral_letter", "prior_authorization_letter", "patient_summary", "other"] as const;
+export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
+export const TEMPLATE_KIND_LABEL: Record<TemplateKind, string> = {
+  referral_letter: "Referral letter", prior_authorization_letter: "Prior-authorization letter", patient_summary: "Visit summary for the patient", other: "Other",
+};
+
+// ── The fields a blank can be mapped to ─────────────────────────────────────────────────────────
+
+export type Context = { org: Row; patient: Row; visit: Row; clinician: Row; full: FullNote; plain?: PlainLine[] };
+export type Filled = { value: string | null; source: "record" | "note" | "untraced"; ref: string; words?: string | null };
+
+const record = (ref: string, value: unknown): Filled => ({ value: value == null || String(value).trim() === "" ? null : String(value), source: "record", ref });
+
+function linesOfPart(ctx: Context, parts: Part[]): Row[] {
+  const sections = FORMATS[ctx.full.note.format as keyof typeof FORMATS].sections.filter((s) => parts.includes(s.part)).map((s) => s.key);
+  return ctx.full.items.filter((i) => sections.includes(i.section));
+}
+function fromLines(ctx: Context, parts: Part[], ref: string): Filled {
+  const lines = linesOfPart(ctx, parts);
+  return { value: lines.length ? lines.map((l) => l.text).join("\n") : null, source: "note", ref, words: lines.map((l) => l.text).join(" | ") || null };
+}
+function fromFacts(rows: Row[], ref: string, say: (r: Row) => string): Filled {
+  return { value: rows.length ? rows.map(say).join("\n") : null, source: "note", ref, words: rows.map((r) => r.as_said).filter(Boolean).join(" | ") || null };
+}
+function planOf(ctx: Context, kind: string, column: "target" | "description"): Filled {
+  const rows = ctx.full.facts.planItem.filter((p) => p.kind === kind);
+  const vals = rows.map((r) => r[column] ?? (column === "target" ? null : r.description)).filter(Boolean);
+  return { value: vals.length ? vals.join("\n") : null, source: "note", ref: `plan_items.${kind}.${column}`, words: rows.map((r) => r.as_said).filter(Boolean).join(" | ") || null };
+}
+
+const num = (v: unknown): string => String(Number(v));
+const VITAL_LABEL: Record<string, string> = { blood_pressure: "Blood pressure", heart_rate: "Heart rate", temperature: "Temperature", respiratory_rate: "Respiratory rate", oxygen_saturation: "Oxygen saturation", weight: "Weight", height: "Height" };
+export const sayVital = (v: Row): string => `${VITAL_LABEL[v.kind] ?? v.kind}: ${num(v.value)}${v.value2 != null ? `/${num(v.value2)}` : ""} ${String(v.unit).replace(/_/g, " ")}`;
+export const sayMedication = (m: Row): string => [m.name, m.dose_value != null ? `${num(m.dose_value)} ${m.dose_unit ?? ""}`.trim() : null, m.route, m.frequency].filter(Boolean).join(", ");
+
+export const FIELDS: Record<string, { label: string; fill: (ctx: Context) => Filled }> = {
+  "org.name": { label: "Organisation name", fill: (c) => record("orgs.name", c.org.name) },
+  "org.address": { label: "Organisation address", fill: (c) => record("orgs.address", c.org.address) },
+  "org.phone": { label: "Organisation phone", fill: (c) => record("orgs.phone", c.org.phone) },
+  "patient.fullName": { label: "Patient name", fill: (c) => record("patients.given_name, family_name", `${c.patient.given_name} ${c.patient.family_name}`) },
+  "patient.dateOfBirth": { label: "Patient date of birth", fill: (c) => record("patients.date_of_birth", c.patient.date_of_birth) },
+  "patient.recordNumber": { label: "Patient record number", fill: (c) => record("patients.record_number", c.patient.record_number) },
+  "patient.phone": { label: "Patient phone", fill: (c) => record("patients.phone", c.patient.phone) },
+  "patient.insurerName": { label: "Insurer", fill: (c) => record("patients.insurer_name", c.patient.insurer_name) },
+  "patient.memberId": { label: "Insurance member id", fill: (c) => record("patients.member_id", c.patient.member_id) },
+  "clinician.name": { label: "Clinician name", fill: (c) => record("users.name", c.clinician.name) },
+  "clinician.credentials": { label: "Clinician credentials", fill: (c) => record("users.credentials", c.clinician.credentials) },
+  "visit.date": { label: "Visit date", fill: (c) => record("visits.visit_date", c.visit.visit_date) },
+  "visit.reason": { label: "Reason for visit", fill: (c) => record("visits.reason", c.visit.reason) },
+  "note.signedOn": { label: "Date the note was signed", fill: (c) => record("notes.signed_at", String(c.full.note.signed_at ?? "").slice(0, 10)) },
+  "note.history": { label: "History (from the note)", fill: (c) => fromLines(c, ["history"], "note_items: history") },
+  "note.exam": { label: "Exam findings (from the note)", fill: (c) => fromLines(c, ["exam"], "note_items: exam") },
+  "note.assessment": { label: "Assessment (from the note)", fill: (c) => fromLines(c, ["assessment"], "note_items: assessment") },
+  "note.plan": { label: "Plan (from the note)", fill: (c) => fromLines(c, ["plan"], "note_items: plan") },
+  "note.clinicalSummary": { label: "History, exam and assessment together", fill: (c) => fromLines(c, ["history", "exam", "assessment"], "note_items: history, exam, assessment") },
+  "note.problems": { label: "Problems listed", fill: (c) => fromFacts(c.full.facts.problem, "problems", (p) => p.description) },
+  "note.medications": { label: "Medications listed", fill: (c) => fromFacts(c.full.facts.medication, "medications", sayMedication) },
+  "note.vitals": { label: "Vitals listed", fill: (c) => fromFacts(c.full.facts.vital, "vitals", sayVital) },
+  "plan.referral.target": { label: "Referred to (specialty)", fill: (c) => planOf(c, "referral", "target") },
+  "plan.referral.reason": { label: "Reason for referral", fill: (c) => planOf(c, "referral", "description") },
+  "plan.priorAuth.service": { label: "Service needing authorization", fill: (c) => planOf(c, "prior_authorization", "target") },
+  "plan.followUp": { label: "Follow up", fill: (c) => planOf(c, "follow_up", "description") },
+  "plan.instructions": { label: "Instructions for the patient", fill: (c) => planOf(c, "instruction", "description") },
+  "summary.plain": {
+    label: "Plain-language summary (rewritten from the note, each sentence checked against it)",
+    fill: (c) => {
+      const lines = c.plain ?? [];
+      if (!lines.length) return { value: null, source: "note", ref: "note_items: assessment, plan" };
+      // Each sentence must point at words that really are in the signed note. One that does not makes the whole blank untraced.
+      const noteText = c.full.items.map((i) => i.text).join("\n");
+      const allFound = lines.every((l) => locate(l.quote, noteText));
+      return { value: lines.map((l) => l.text).join("\n"), source: allFound ? "note" : "untraced", ref: "note_items: assessment, plan", words: lines.map((l) => l.quote).join(" | ") };
+    },
+  },
+};
+
+/** The note lines a plain-language summary is written from. */
+export const plainSourceLines = (full: FullNote): string[] => {
+  const sections = FORMATS[full.note.format as keyof typeof FORMATS].sections.filter((s) => s.part === "assessment" || s.part === "plan").map((s) => s.key);
+  return full.items.filter((i) => sections.includes(i.section)).map((i) => i.text);
+};
+
+// ── Templates ───────────────────────────────────────────────────────────────────────────────────
+
+/** Blanks are written in square brackets: [Patient Name]. A format a blank is written in, never a reading of words. */
+export function blanksOf(docx: Buffer): string[] {
+  const seen = new Set<string>();
+  for (const m of textOf(docx).matchAll(/\[[^\[\]\n]{1,80}\]/g)) seen.add(m[0]);
+  return [...seen];
+}
+
+const STANDARD: Record<string, string> = {
+  "[Clinic Name]": "org.name", "[Clinic Address]": "org.address", "[Clinic Phone]": "org.phone",
+  "[Patient Name]": "patient.fullName", "[Date of Birth]": "patient.dateOfBirth", "[Record Number]": "patient.recordNumber",
+  "[Insurer]": "patient.insurerName", "[Member ID]": "patient.memberId",
+  "[Clinician Name]": "clinician.name", "[Clinician Credentials]": "clinician.credentials",
+  "[Visit Date]": "visit.date", "[Reason for Visit]": "visit.reason", "[Date Signed]": "note.signedOn",
+  "[History]": "note.history", "[Exam Findings]": "note.exam", "[Assessment]": "note.assessment", "[Plan]": "note.plan",
+  "[Clinical Summary]": "note.clinicalSummary", "[Problems]": "note.problems", "[Medications]": "note.medications", "[Vitals]": "note.vitals",
+  "[Referred To]": "plan.referral.target", "[Reason for Referral]": "plan.referral.reason",
+  "[Service Requested]": "plan.priorAuth.service", "[Follow Up]": "plan.followUp", "[Instructions]": "plan.instructions",
+  "[Plain Summary]": "summary.plain",
+};
+/** The field a blank is mapped to when its words are one of the standard blank names; the admin confirms or changes the map. */
+export const standardMap = (tokens: string[]): Record<string, string> => Object.fromEntries(tokens.filter((t) => STANDARD[t]).map((t) => [t, STANDARD[t]]));
+
+const head: Para[] = [{ text: "[Clinic Name]", bold: true, size: 14, spaceAfter: 0 }, { text: "[Clinic Address]", spaceAfter: 0 }, { text: "[Clinic Phone]", spaceAfter: 320 }];
+const sign: Para[] = [{ text: "Sincerely,", spaceAfter: 320 }, { text: "[Clinician Name], [Clinician Credentials]", spaceAfter: 0 }, { text: "Note signed on [Date Signed]" }];
+const h = (text: string): Para => ({ text, bold: true, spaceAfter: 60 });
+
+export const DEFAULT_TEMPLATES: Array<{ name: string; kind: TemplateKind; paras: Para[] }> = [
+  { name: "Referral letter", kind: "referral_letter", paras: [
+    ...head, { text: "Referral", bold: true, size: 13 },
+    { text: "To: [Referred To]" }, { text: "Patient: [Patient Name]    Date of birth: [Date of Birth]    Record number: [Record Number]" },
+    { text: "Insurer: [Insurer]    Member ID: [Member ID]" }, { text: "Date of visit: [Visit Date]" },
+    h("Reason for referral"), { text: "[Reason for Referral]" },
+    h("History"), { text: "[History]" }, h("Exam findings"), { text: "[Exam Findings]" },
+    h("Assessment"), { text: "[Assessment]" }, h("Current medications"), { text: "[Medications]" },
+    { text: "Thank you for seeing this patient." }, ...sign,
+  ] },
+  { name: "Prior-authorization letter", kind: "prior_authorization_letter", paras: [
+    ...head, { text: "Request for prior authorization", bold: true, size: 13 },
+    { text: "To: [Insurer]" }, { text: "Patient: [Patient Name]    Date of birth: [Date of Birth]    Member ID: [Member ID]" },
+    { text: "Date of visit: [Visit Date]" },
+    h("Service requested"), { text: "[Service Requested]" },
+    h("Clinical summary from the signed visit note"), { text: "[Clinical Summary]" },
+    h("Plan"), { text: "[Plan]" },
+    { text: "Please contact our office at [Clinic Phone] with any questions." }, ...sign,
+  ] },
+  { name: "Visit summary for the patient", kind: "patient_summary", paras: [
+    ...head, { text: "Your visit summary", bold: true, size: 13 },
+    { text: "For: [Patient Name]" }, { text: "Visit date: [Visit Date]    Seen by: [Clinician Name], [Clinician Credentials]" },
+    h("What your clinician recorded and what happens next"), { text: "[Plain Summary]" },
+    h("Your medications as listed at this visit"), { text: "[Medications]" },
+    h("Follow up"), { text: "[Follow Up]" },
+    { text: "This summary was prepared from the note your clinician signed. If anything here is unclear or looks wrong, call us at [Clinic Phone]." },
+  ] },
+];
+
+export async function addTemplate(q: Q, user: User, name: string, kind: TemplateKind, docx: Buffer, map?: Record<string, string>): Promise<number> {
+  if (user.role !== "admin") throw new Refused("Only an admin can add templates.");
+  if (!name.trim()) throw new NotValid("Give the template a name.");
+  if (!(TEMPLATE_KINDS as readonly string[]).includes(kind)) throw new NotValid("Pick what kind of document this is.");
+  let tokens: string[];
+  try { tokens = blanksOf(docx); } catch { throw new NotValid("That file could not be read as a Word (.docx) file."); }
+  if (!tokens.length) throw new NotValid("No blanks were found in that file. Write each blank in square brackets, like [Patient Name].");
+  const t = (await q("INSERT INTO form_templates (org_id, name, kind, docx, blank_map, created_by) VALUES ($1,$2,$3,$4,$5::jsonb,$6) RETURNING id",
+    [user.orgId, name.trim(), kind, docx, JSON.stringify(map ?? standardMap(tokens)), user.id]))[0];
+  await audit(q, user, "upload_template", { kind: "template", id: t.id }, name.trim());
+  return t.id;
+}
+
+export async function getTemplate(q: Q, id: number): Promise<Row & { docx: Buffer; tokens: string[] }> {
+  const t = (await q("SELECT * FROM form_templates WHERE id = $1", [id]))[0];
+  if (!t) throw new NotFound("That template was not found.");
+  t.docx = Buffer.from(t.docx);
+  return { ...t, docx: t.docx, tokens: blanksOf(t.docx) };
+}
+
+export async function mapTemplate(q: Q, user: User, id: number, map: Record<string, string>): Promise<void> {
+  if (user.role !== "admin") throw new Refused("Only an admin can change templates.");
+  const t = await getTemplate(q, id);
+  const clean: Record<string, string> = {};
+  for (const token of t.tokens) {
+    const field = map[token];
+    if (!field) continue; // left for a person to fill by hand on each document
+    if (!FIELDS[field]) throw new NotValid(`"${field}" is not a field.`);
+    clean[token] = field;
+  }
+  await q("UPDATE form_templates SET blank_map = $1::jsonb WHERE id = $2", [JSON.stringify(clean), id]);
+  await audit(q, user, "map_template", { kind: "template", id });
+}
+
+// ── Documents ───────────────────────────────────────────────────────────────────────────────────
+
+export async function loadContext(q: Q, noteId: number): Promise<Context> {
+  const full = await getNote(q, noteId);
+  const visit = (await q("SELECT *, visit_date::text AS visit_date FROM visits WHERE id = $1", [full.note.visit_id]))[0];
+  const patient = (await q("SELECT *, date_of_birth::text AS date_of_birth FROM patients WHERE id = $1", [visit.patient_id]))[0];
+  const clinician = (await q("SELECT id, name, credentials FROM users WHERE id = $1", [full.note.signed_by ?? visit.clinician_id]))[0];
+  const org = (await q("SELECT * FROM orgs WHERE id = current_org_id()"))[0];
+  return { org, patient, visit, clinician, full };
+}
+
+/** A new draft document from the current signed note. A blank with no mapped field starts empty, for a person to fill. */
+export async function createDocument(q: Q, user: User, ctx: Context, templateId: number): Promise<number> {
+  if (ctx.full.note.status !== "signed") throw new Refused("A document can only be made from the current signed note.", 409);
+  const t = await getTemplate(q, templateId);
+  const doc = (await q("INSERT INTO documents (org_id, note_id, note_version, template_id, kind, title, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id",
+    [user.orgId, ctx.full.note.id, ctx.full.note.version, t.id, t.kind, t.name, user.id]))[0];
+  for (const token of t.tokens) {
+    const key: string | undefined = t.blank_map[token];
+    const f = key && FIELDS[key] ? FIELDS[key].fill(ctx) : { value: null, source: "record" as const, ref: "", words: null };
+    await q("INSERT INTO document_fields (org_id, document_id, token, label, field, value, source, source_ref, source_words) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      [user.orgId, doc.id, token, key && FIELDS[key] ? FIELDS[key].label : token.slice(1, -1), key ?? null, f.value, f.source, f.ref || null, f.words ?? null]);
+  }
+  await audit(q, user, "create_document", { kind: "document", id: doc.id }, t.name);
+  return doc.id;
+}
+
+export type FullDocument = { doc: Row; fields: Row[]; check: Check; text: string; docx: Buffer; current: boolean };
+
+const docFingerprint = (doc: Row, fields: Row[]): string =>
+  fingerprint({ note: doc.note_id, version: doc.note_version, template: doc.template_id, fields: fields.map((f) => [f.token, f.value, f.source]).sort() });
+
+export async function getDocument(q: Q, id: number): Promise<FullDocument> {
+  const doc = (await q(`SELECT d.*, d.approved_at::text AS approved_at, a.name AS approved_by_name, n.status AS note_status, n.visit_id
+    FROM documents d JOIN notes n ON n.id = d.note_id LEFT JOIN users a ON a.id = d.approved_by WHERE d.id = $1`, [id]))[0];
+  if (!doc) throw new NotFound("That document was not found.");
+  const fields = await q("SELECT f.*, u.name AS edited_by_name FROM document_fields f LEFT JOIN users u ON u.id = f.edited_by WHERE f.document_id = $1 ORDER BY f.id", [id]);
+  const t = await getTemplate(q, doc.template_id);
+  const values: Record<string, string> = {};
+  for (const f of fields) if (f.value != null && String(f.value).trim() !== "") values[f.token] = f.value;
+  const filled = fillDocx(t.docx, values);
+  const check = checkFilled(fields.map((f): FilledField => ({ token: f.token, label: f.label, value: f.value, from: f.source, quote: f.source_words, field: f.field })));
+  return { doc, fields, check, docx: filled.buffer, text: wordText(filled.buffer, "stored"), current: doc.note_status === "signed" && doc.status !== "out_of_date" };
+}
+
+export async function editField(q: Q, user: User, fieldId: number, value: string): Promise<number> {
+  const f = (await q("SELECT f.*, d.status FROM document_fields f JOIN documents d ON d.id = f.document_id WHERE f.id = $1", [fieldId]))[0];
+  if (!f) throw new NotFound("That blank was not found.");
+  if (f.status !== "draft") throw new Refused("An approved document cannot be changed.", 409);
+  await q("UPDATE document_fields SET value = $1, source = 'clinician', edited_by = $2, edited_at = now() WHERE id = $3", [value.trim() || null, user.id, fieldId]);
+  await audit(q, user, "edit_document", { kind: "document", id: f.document_id }, `blank ${f.token} typed by hand`);
+  return f.document_id;
+}
+
+/** THE CLINICIAN'S YES ON A DOCUMENT. Refused with a blank still empty, a value with no source, or a note that is no longer current. */
+export async function approveDocument(q: Q, user: User, id: number, saidYes: boolean): Promise<void> {
+  requireApproval("approve_document", user.role, saidYes);
+  const d = await getDocument(q, id);
+  if (d.doc.status === "approved") throw new Refused("This document is already approved.", 409);
+  if (!d.current) throw new Refused("The note was corrected after this document was made. Make the document again from the current signed note.", 409);
+  if (!d.check.readyToApprove) throw new Refused(d.check.headline, 409);
+  await q("UPDATE documents SET status = 'approved', approved_by = $1, approved_at = now(), approved_hash = $2 WHERE id = $3", [user.id, docFingerprint(d.doc, d.fields), id]);
+  await audit(q, user, "approve_document", { kind: "document", id }, d.doc.title);
+}
+
+/** The Word file of an approved document. What is handed over is checked to be exactly what was approved. */
+export async function exportDocument(q: Q, user: User, id: number): Promise<{ fileName: string; docx: Buffer }> {
+  requireApproval("export_document", user.role, true);
+  const d = await getDocument(q, id);
+  if (d.doc.status !== "approved") throw new Refused(d.doc.status === "out_of_date" ? "This document is out of date and cannot be exported." : "A clinician has not approved this document yet.", 409);
+  if (!d.current) throw new Refused("The note was corrected after this document was approved. It cannot be exported.", 409);
+  if (docFingerprint(d.doc, d.fields) !== d.doc.approved_hash) throw new Refused("This document no longer matches what was approved. It cannot be exported.", 409);
+  await audit(q, user, "export_document", { kind: "document", id }, d.doc.title);
+  return { fileName: `${String(d.doc.title).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}-${id}.docx`, docx: d.docx };
+}
+
+export const defaultTemplateFiles = (): Array<{ name: string; kind: TemplateKind; docx: Buffer }> =>
+  DEFAULT_TEMPLATES.map((t) => ({ name: t.name, kind: t.kind, docx: makeDocx(t.paras) }));
+
+export { FACT_KINDS };

@@ -1,0 +1,339 @@
+/** The web app: every route. Each request does its database work inside its own organisation's wall. */
+import express, { type NextFunction, type Request, type RequestHandler, type Response } from "express";
+import cookieParser from "cookie-parser";
+import multer from "multer";
+import type { Db, Q } from "./db";
+import { env } from "./env";
+import { audit } from "./audit";
+import { Refused } from "./approvals";
+import { hashPassword, MIN_PASSWORD, requireCsrf, requireUser, sessions, signIn, signOut } from "./auth";
+import { catalog, codeSourceLines, decideCode, storeSuggestions, suggestionsOf } from "./codes";
+import { DEMO_ORGS, DEMO_PASSWORD } from "./demo/seed";
+import { extractText, MAX_FILE_MB } from "./engine/readFile";
+import { insertSql, NOTE_FORMATS, NotValid, parseKind, type NoteFormat } from "./kinds";
+import { getModel } from "./model";
+import { addFact, addItem, amendNote, editItem, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
+import { addTemplate, approveDocument, createDocument, editField, exportDocument, FIELDS, getDocument, getTemplate, loadContext, mapTemplate, plainSourceLines, type TemplateKind } from "./paperwork";
+import { inOrg } from "./wall";
+import { CSS, JS, page, type PageOpts } from "./views/layout";
+import * as pages from "./views/pages";
+
+const id = (v: unknown): number => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n <= 0) throw new NotFound("Not found.");
+  return n;
+};
+
+export function createApp(db: Db): express.Express {
+  const app = express();
+  app.disable("x-powered-by");
+  if (env.trustProxy) app.set("trust proxy", 1);
+  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_MB * 1024 * 1024, files: 1 } });
+
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'");
+    next();
+  });
+  app.get("/healthz", (_req, res) => { res.json({ ok: true }); });
+  app.get("/app.css", (_req, res) => { res.type("css").send(CSS); });
+  app.get("/app.js", (_req, res) => { res.type("js").send(JS); });
+  app.use(cookieParser());
+  app.use(express.urlencoded({ extended: false, limit: "1mb" }));
+  app.use(sessions(db));
+
+  /** Work for the signed-in person's organisation, inside the wall. */
+  const walled = <T>(req: Request, fn: (q: Q, user: User) => Promise<T>): Promise<T> => inOrg(db, req.user!.orgId, (q) => fn(q, req.user!));
+  const handle = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler => (req, res, next) => { fn(req, res).catch(next); };
+  const flashTo = (res: Response, path: string, message?: string, bad = false): void => {
+    res.redirect(message ? `${path}${path.includes("?") ? "&" : "?"}${bad ? "error" : "flash"}=${encodeURIComponent(message)}` : path);
+  };
+  const show = async (req: Request, res: Response, title: string, body: string): Promise<void> => {
+    const model = getModel();
+    const opts: PageOpts = { title, user: req.user, csrf: req.session?.csrf, demo: env.demoMode, modelName: req.user ? model.name : undefined, modelLeaves: model.leavesServer,
+      flash: typeof req.query.flash === "string" ? req.query.flash : undefined, error: typeof req.query.error === "string" ? req.query.error : undefined };
+    if (req.user) opts.orgName = (await walled(req, (q) => q("SELECT name FROM orgs WHERE id = current_org_id()")))[0]?.name;
+    res.send(page(opts, body));
+  };
+  const get = (path: string, fn: (req: Request, res: Response) => Promise<void>) => app.get(path, requireUser, handle(fn));
+  const post = (path: string, fn: (req: Request, res: Response) => Promise<void>, ...before: RequestHandler[]) => app.post(path, requireUser, ...before, requireCsrf, handle(fn));
+  const only = (user: User, ...roles: string[]): void => { if (!roles.includes(user.role)) throw new Refused("You may not do this."); };
+
+  // ── Sign-in ──
+  app.get("/login", handle(async (req, res) => {
+    if (req.user) { res.redirect("/"); return; }
+    const demoUsers = DEMO_ORGS.flatMap((o) => o.users.map((u) => ({ email: u.email, role: u.role, org: o.name })));
+    await show(req, res, "Sign in", pages.loginPage(env.demoMode, demoUsers, DEMO_PASSWORD));
+  }));
+  app.post("/login", handle(async (req, res) => {
+    const r = await signIn(db, req, res, req.body.email, req.body.password);
+    if (r.ok) res.redirect("/"); else flashTo(res, "/login", r.message, true);
+  }));
+  post("/logout", async (req, res) => {
+    await walled(req, (q, u) => audit(q, u, "sign_out"));
+    signOut(req, res);
+    res.redirect("/login");
+  });
+
+  // ── Visits and patients ──
+  get("/", async (req, res) => {
+    const visits = await walled(req, (q) => q(`SELECT v.id, v.visit_date::text AS visit_date, v.reason, v.visit_type, v.patient_id, p.given_name, p.family_name, u.name AS clinician_name,
+        n.status AS note_status, n.version AS note_version
+      FROM visits v JOIN patients p ON p.id = v.patient_id JOIN users u ON u.id = v.clinician_id
+      LEFT JOIN LATERAL (SELECT status, version FROM notes WHERE visit_id = v.id ORDER BY version DESC LIMIT 1) n ON true
+      ORDER BY v.visit_date DESC, v.id DESC LIMIT 200`));
+    await show(req, res, "Visits", pages.visitsPage(visits, req.user!));
+  });
+  get("/patients", async (req, res) => {
+    const rows = await walled(req, (q) => q("SELECT *, date_of_birth::text AS date_of_birth FROM patients ORDER BY family_name, given_name LIMIT 500"));
+    await show(req, res, "Patients", pages.patientsPage(rows, req.session!.csrf));
+  });
+  post("/patients", async (req, res) => {
+    const pid = await walled(req, async (q, u) => {
+      const ins = insertSql("patients", { org_id: u.orgId, ...parseKind("patient", req.body) });
+      const row = (await q(ins.text, ins.params))[0];
+      await audit(q, u, "create_patient", { kind: "patient", id: row.id });
+      return row.id as number;
+    });
+    flashTo(res, `/patients/${pid}`, "Patient added.");
+  });
+  get("/patients/:id", async (req, res) => {
+    const pid = id(req.params.id);
+    const { p, visits } = await walled(req, async (q, u) => {
+      const p = (await q("SELECT *, date_of_birth::text AS date_of_birth FROM patients WHERE id = $1", [pid]))[0];
+      if (!p) throw new NotFound("That patient was not found.");
+      await audit(q, u, "view_patient", { kind: "patient", id: pid });
+      return { p, visits: await q("SELECT id, visit_date::text AS visit_date, reason, visit_type FROM visits WHERE patient_id = $1 ORDER BY visit_date DESC, id DESC", [pid]) };
+    });
+    await show(req, res, `${p.given_name} ${p.family_name}`, pages.patientPage(p, visits));
+  });
+  get("/visits/new", async (req, res) => {
+    only(req.user!, "clinician", "staff");
+    const { patients, clinicians } = await walled(req, async (q) => ({
+      patients: await q("SELECT id, given_name, family_name, record_number FROM patients ORDER BY family_name, given_name"),
+      clinicians: await q("SELECT id, name FROM users WHERE role = 'clinician' AND removed_at IS NULL ORDER BY name"),
+    }));
+    await show(req, res, "New visit", pages.newVisitPage(patients, clinicians, req.user!, req.session!.csrf, Number(req.query.patient) || undefined));
+  });
+  post("/visits", async (req, res) => {
+    only(req.user!, "clinician", "staff");
+    let transcript = String(req.body.transcript ?? "").trim();
+    let source = "typed";
+    if (!transcript && req.file) {
+      try { transcript = await extractText(req.file.originalname, req.file.mimetype, req.file.buffer); } catch (e) { throw new NotValid((e as Error).message); }
+      source = "file";
+    }
+    if (!transcript) throw new NotValid("Type, paste or upload the transcript.");
+    const vid = await walled(req, async (q, u) => {
+      const cols = parseKind("visit", { ...req.body, transcript });
+      const clinician = (await q("SELECT 1 FROM users WHERE id = $1 AND role = 'clinician' AND removed_at IS NULL", [cols.clinician_id]))[0];
+      if (!clinician) throw new NotValid("Pick a clinician for the visit.");
+      const ins = insertSql("visits", { org_id: u.orgId, ...cols, transcript_source: source, created_by: u.id });
+      const row = (await q(ins.text, ins.params))[0];
+      await audit(q, u, "create_visit", { kind: "visit", id: row.id }, `transcript ${source}`);
+      return row.id as number;
+    });
+    flashTo(res, `/visits/${vid}`, "Visit saved.");
+  }, upload.single("file"));
+
+  get("/visits/:id", async (req, res) => {
+    const vid = id(req.params.id);
+    const data = await walled(req, async (q, u) => {
+      const visit = await getVisit(q, vid);
+      const versions = await notesOfVisit(q, vid);
+      const wanted = Number(req.query.note) || versions[0]?.id;
+      const chosen = versions.find((v) => v.id === wanted) ?? versions[0];
+      const full = chosen ? await getNote(q, chosen.id) : null;
+      await audit(q, u, "view_visit", { kind: "visit", id: vid }, full ? `note version ${full.note.version}` : undefined);
+      return {
+        visit, versions, full,
+        documents: full ? await q("SELECT id, title, status, created_at::text AS created_at FROM documents WHERE note_id = $1 ORDER BY id DESC", [full.note.id]) : [],
+        templates: await q("SELECT id, name FROM form_templates ORDER BY id"),
+        codes: full ? await suggestionsOf(q, full.note.id) : [],
+      };
+    });
+    await show(req, res, "Visit", pages.visitPage({ ...data, user: req.user!, csrf: req.session!.csrf }));
+  });
+
+  // ── The note ──
+  post("/visits/:id/draft", async (req, res) => {
+    only(req.user!, "clinician");
+    const vid = id(req.params.id);
+    const format = req.body.format as NoteFormat;
+    if (!NOTE_FORMATS.includes(format)) throw new NotValid("Pick a note format.");
+    // The model is called between two short transactions, never inside one.
+    const visit = await walled(req, (q) => getVisit(q, vid));
+    const model = getModel();
+    const draft = await model.draft(visit.transcript, format);
+    const r = await walled(req, (q, u) => storeDraft(q, u, visit, format, draft, model.name));
+    flashTo(res, `/visits/${vid}`, `Draft ready. ${r.untraced ? `${r.untraced} line${r.untraced === 1 ? "" : "s"} could not be found in the transcript and ${r.untraced === 1 ? "is" : "are"} marked.` : "Every line was found in the transcript."}${r.leftOut ? ` ${r.leftOut} typed fact${r.leftOut === 1 ? "" : "s"} did not fit and ${r.leftOut === 1 ? "was" : "were"} left out.` : ""} Review it before signing.`);
+  });
+  const backToNote = async (req: Request, res: Response, noteId: number, message?: string): Promise<void> => {
+    const n = (await walled(req, (q) => q("SELECT visit_id FROM notes WHERE id = $1", [noteId])))[0];
+    flashTo(res, n ? `/visits/${n.visit_id}` : "/", message);
+  };
+  post("/items/:id", async (req, res) => { await backToNote(req, res, await walled(req, (q, u) => editItem(q, u, id(req.params.id), String(req.body.text ?? "")))); });
+  post("/items/:id/remove", async (req, res) => { await backToNote(req, res, await walled(req, (q, u) => removeItem(q, u, id(req.params.id)))); });
+  post("/notes/:id/items", async (req, res) => {
+    const nid = id(req.params.id);
+    await walled(req, (q, u) => addItem(q, u, nid, String(req.body.section ?? ""), String(req.body.text ?? "")));
+    await backToNote(req, res, nid);
+  });
+  const factKind = (v: string): FactKind => { if (!(FACT_KINDS as readonly string[]).includes(v)) throw new NotFound("Not found."); return v as FactKind; };
+  post("/notes/:id/facts/:kind", async (req, res) => {
+    const nid = id(req.params.id);
+    await walled(req, (q, u) => addFact(q, u, nid, factKind(req.params.kind), req.body));
+    await backToNote(req, res, nid);
+  });
+  post("/facts/:kind/:id/remove", async (req, res) => { await backToNote(req, res, await walled(req, (q, u) => removeFact(q, u, factKind(req.params.kind), id(req.params.id)))); });
+  post("/notes/:id/sign", async (req, res) => {
+    const nid = id(req.params.id);
+    await walled(req, (q, u) => signNote(q, u, nid, req.body.yes === "1"));
+    await backToNote(req, res, nid, "Note signed.");
+  });
+  post("/notes/:id/amend", async (req, res) => {
+    const next = await walled(req, (q, u) => amendNote(q, u, id(req.params.id)));
+    await backToNote(req, res, next, "This is a correction in draft. The earlier signed version stays in force until you sign this one.");
+  });
+
+  // ── Paperwork ──
+  post("/notes/:id/documents", async (req, res) => {
+    only(req.user!, "clinician", "staff");
+    const nid = id(req.params.id), tid = id(req.body.templateId);
+    const { ctx, needsPlain } = await walled(req, async (q) => {
+      const t = await getTemplate(q, tid);
+      return { ctx: await loadContext(q, nid), needsPlain: Object.values(t.blank_map as Record<string, string>).includes("summary.plain") };
+    });
+    if (ctx.full.note.status !== "signed") throw new Refused("A document can only be made from the current signed note.", 409);
+    if (needsPlain) ctx.plain = await getModel().plain(plainSourceLines(ctx.full));
+    const did = await walled(req, async (q, u) => createDocument(q, u, { ...(await loadContext(q, nid)), plain: ctx.plain }, tid));
+    flashTo(res, `/documents/${did}`, "Document filled. Check each blank and its source.");
+  });
+  get("/documents/:id", async (req, res) => {
+    const d = await walled(req, async (q, u) => {
+      const d = await getDocument(q, id(req.params.id));
+      await audit(q, u, "view_document", { kind: "document", id: d.doc.id });
+      return d;
+    });
+    await show(req, res, d.doc.title, pages.documentPage(d, req.user!, req.session!.csrf));
+  });
+  post("/fields/:id", async (req, res) => {
+    only(req.user!, "clinician", "staff");
+    const did = await walled(req, (q, u) => editField(q, u, id(req.params.id), String(req.body.value ?? "")));
+    res.redirect(`/documents/${did}`);
+  });
+  post("/documents/:id/approve", async (req, res) => {
+    const did = id(req.params.id);
+    await walled(req, (q, u) => approveDocument(q, u, did, req.body.yes === "1"));
+    flashTo(res, `/documents/${did}`, "Document approved. It can now be downloaded.");
+  });
+  get("/documents/:id/download", async (req, res) => {
+    const f = await walled(req, (q, u) => exportDocument(q, u, id(req.params.id)));
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    res.setHeader("Content-Disposition", `attachment; filename="${f.fileName}"`);
+    res.send(f.docx);
+  });
+
+  // ── Billing code suggestions ──
+  post("/notes/:id/codes", async (req, res) => {
+    only(req.user!, "clinician", "staff");
+    const nid = id(req.params.id);
+    const full = await walled(req, (q) => getNote(q, nid));
+    if (full.note.status !== "signed") throw new Refused("Codes are suggested from a signed note only.", 409);
+    const picks = await getModel().codes(codeSourceLines(full).map((l) => l.text), catalog());
+    const r = await walled(req, async (q, u) => storeSuggestions(q, u, await getNote(q, nid), picks));
+    await backToNote(req, res, nid, `${r.kept} new suggestion${r.kept === 1 ? "" : "s"}.${r.dropped ? ` ${r.dropped} dropped because the code or its words could not be checked.` : ""} These are suggestions only.`);
+  });
+  post("/codes/:id", async (req, res) => {
+    only(req.user!, "clinician", "staff");
+    const state = req.body.state === "accepted" ? "accepted" : "rejected";
+    await backToNote(req, res, await walled(req, (q, u) => decideCode(q, u, id(req.params.id), state)));
+  });
+
+  // ── Admin: templates, people, audit trail ──
+  get("/templates", async (req, res) => {
+    only(req.user!, "admin");
+    const rows = await walled(req, (q) => q("SELECT id, name, kind, blank_map FROM form_templates ORDER BY id"));
+    await show(req, res, "Templates", pages.templatesPage(rows, req.session!.csrf));
+  });
+  post("/templates", async (req, res) => {
+    if (!req.file) throw new NotValid("Choose a Word (.docx) file.");
+    const tid = await walled(req, (q, u) => addTemplate(q, u, String(req.body.name ?? ""), req.body.kind as TemplateKind, req.file!.buffer));
+    flashTo(res, `/templates/${tid}`, "Template added. Check which field fills each blank.");
+  }, upload.single("file"));
+  get("/templates/:id", async (req, res) => {
+    only(req.user!, "admin");
+    const t = await walled(req, (q) => getTemplate(q, id(req.params.id)));
+    await show(req, res, t.name, pages.templatePage(t, req.session!.csrf));
+  });
+  post("/templates/:id", async (req, res) => {
+    const map: Record<string, string> = {};
+    for (const [k, v] of Object.entries(req.body as Record<string, string>)) {
+      const m = k.match(/^token(\d+)$/);
+      if (m && req.body[`field${m[1]}`] && FIELDS[req.body[`field${m[1]}`]]) map[v] = req.body[`field${m[1]}`];
+    }
+    const tid = id(req.params.id);
+    await walled(req, (q, u) => mapTemplate(q, u, tid, map));
+    flashTo(res, `/templates/${tid}`, "Map saved.");
+  });
+  get("/team", async (req, res) => {
+    only(req.user!, "admin");
+    const rows = await walled(req, (q) => q("SELECT id, name, email, role, credentials, removed_at FROM users ORDER BY removed_at NULLS FIRST, name"));
+    await show(req, res, "People", pages.teamPage(rows, req.user!, req.session!.csrf, MIN_PASSWORD));
+  });
+  post("/team", async (req, res) => {
+    only(req.user!, "admin");
+    const { name, email, role, credentials, password } = req.body as Record<string, string>;
+    if (!name?.trim() || !/^\S+@\S+\.\S+$/.test(email ?? "")) throw new NotValid("A name and an email address are needed.");
+    if (!["admin", "clinician", "staff"].includes(role)) throw new NotValid("Pick a role.");
+    if ((password ?? "").length < MIN_PASSWORD) throw new NotValid(`The password needs at least ${MIN_PASSWORD} characters.`);
+    const hash = await hashPassword(password);
+    try {
+      await walled(req, async (q, u) => {
+        const row = (await q("INSERT INTO users (org_id, email, name, credentials, role, password_hash) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id",
+          [u.orgId, email.trim().toLowerCase(), name.trim(), credentials?.trim() || null, role, hash]))[0];
+        await audit(q, u, "add_user", { kind: "user", id: row.id }, role);
+      });
+    } catch (e) {
+      if (String((e as { code?: string }).code) === "23505") throw new NotValid("That email address is already in use.");
+      throw e;
+    }
+    flashTo(res, "/team", "Person added.");
+  });
+  post("/team/:id/remove", async (req, res) => {
+    only(req.user!, "admin");
+    const uid = id(req.params.id);
+    if (uid === req.user!.id) throw new NotValid("You cannot remove yourself.");
+    await walled(req, async (q, u) => {
+      await q("UPDATE users SET removed_at = now() WHERE id = $1 AND removed_at IS NULL", [uid]);
+      await audit(q, u, "remove_user", { kind: "user", id: uid });
+    });
+    flashTo(res, "/team", "Person removed. They can no longer sign in. What they signed stays on record.");
+  });
+  get("/audit", async (req, res) => {
+    only(req.user!, "admin");
+    const rows = await walled(req, async (q, u) => {
+      await audit(q, u, "view_audit");
+      return q("SELECT e.*, e.at::text AS at, u.name AS user_name FROM audit_events e LEFT JOIN users u ON u.id = e.user_id ORDER BY e.id DESC LIMIT 500");
+    });
+    await show(req, res, "Audit trail", pages.auditPage(rows));
+  });
+
+  // ── Errors, said plainly ──
+  app.use((req, res) => { res.status(404); show(req, res, "Not found", `<div class="card"><h1>Not found</h1><p><a href="/">Back to visits</a></p></div>`).catch(() => res.end()); });
+  app.use((err: Error & { status?: number; code?: string }, req: Request, res: Response, _next: NextFunction) => {
+    const known = err instanceof Refused || err instanceof NotValid || err instanceof NotFound;
+    const tooBig = err.code === "LIMIT_FILE_SIZE";
+    // A refusal raised by a database guard (signed notes, approved documents) is a plain sentence written in the migration.
+    const guard = err.code === "P0001";
+    const status = known ? err.status ?? 400 : tooBig ? 413 : guard ? 409 : 500;
+    if (status === 500) console.error("[error]", req.method, req.path, err);
+    const message = known || guard ? err.message : tooBig ? `That file is larger than ${MAX_FILE_MB} MB.` : "Something went wrong. Nothing was saved.";
+    res.status(status);
+    show(req, res, "Could not do that", `<div class="card"><h1>Could not do that</h1><p class="flash bad">${message.replace(/</g, "&lt;")}</p><p><a href="/">Visits</a></p></div>`).catch(() => res.end());
+  });
+  return app;
+}

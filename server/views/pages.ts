@@ -1,0 +1,193 @@
+/** The pages. Each takes plain data and returns HTML; nothing here touches the database. */
+import type { Row } from "../db";
+import { APPROVALS } from "../approvals";
+import { FORMATS, KINDS, NOTE_FORMATS, SEXES, VISIT_TYPES, type Field, type NoteFormat } from "../kinds";
+import { FACT_KINDS, type FactKind, type FullNote, type User } from "../notes";
+import { FIELDS, sayMedication, sayVital, TEMPLATE_KIND_LABEL, TEMPLATE_KINDS, type FullDocument } from "../paperwork";
+import { csrfField, esc, option, words, type Html } from "./layout";
+
+const tag = (kind: string, label?: string): Html => `<span class="tag ${esc(kind)}">${esc(label ?? words(kind))}</span>`;
+const day = (v: unknown): string => String(v ?? "").slice(0, 10);
+const when = (v: unknown): string => String(v ?? "").slice(0, 16).replace("T", " ");
+
+export function loginPage(demo: boolean, demoUsers: Array<{ email: string; role: string; org: string }>, demoPassword: string): Html {
+  return `<div class="card" style="max-width:440px;margin:30px auto"><h1>Sign in</h1>
+  <form method="post" action="/login"><label>Email</label><input name="email" type="email" required autofocus style="width:100%">
+  <label>Password</label><input name="password" type="password" required style="width:100%"><p><button>Sign in</button></p></form></div>
+  ${demo ? `<div class="card" style="max-width:640px;margin:0 auto"><h2>Demo sign-ins</h2><p class="muted">This server is in demo mode. Every organisation, person and patient is made up. The password for all demo sign-ins is <code>${esc(demoPassword)}</code>.</p>
+  <table><tr><th>Email</th><th>Role</th><th>Organisation</th></tr>${demoUsers.map((u) => `<tr><td><code>${esc(u.email)}</code></td><td>${esc(u.role)}</td><td>${esc(u.org)}</td></tr>`).join("")}</table></div>` : ""}`;
+}
+
+export function visitsPage(visits: Row[], user: User): Html {
+  return `<div class="row" style="justify-content:space-between"><h1>Visits</h1>${user.role !== "admin" ? `<a class="btn" href="/visits/new">New visit</a>` : ""}</div>
+  <div class="card"><table><tr><th>Date</th><th>Patient</th><th>Reason</th><th>Clinician</th><th>Note</th></tr>
+  ${visits.map((v) => `<tr><td>${esc(day(v.visit_date))}</td><td><a href="/patients/${v.patient_id}">${esc(v.given_name)} ${esc(v.family_name)}</a></td>
+    <td><a href="/visits/${v.id}">${esc(v.reason || words(v.visit_type))}</a></td><td>${esc(v.clinician_name)}</td>
+    <td>${v.note_status ? tag(v.note_status, `${words(v.note_status)} v${v.note_version}`) : `<span class="muted">not drafted</span>`}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">No visits yet.</td></tr>`}
+  </table></div>`;
+}
+
+function kindInputs(fields: Record<string, Field>, skip: string[] = [], values: Row = {}): Html {
+  return Object.entries(fields).filter(([n]) => !skip.includes(n)).map(([name, f]) => {
+    const v = values[name] ?? "";
+    const input = f.type === "choice" ? `<select name="${name}">${f.required ? "" : option("", "not stated")}${f.of.map((o) => option(o, words(o), o === v)).join("")}</select>`
+      : `<input name="${name}" value="${esc(v)}" ${f.type === "date" ? `type="date"` : f.type === "number" || f.type === "integer" ? `type="number" step="any"` : ""} ${f.required ? "required" : ""}>`;
+    return `<div><label>${esc(f.label)}${f.required ? "" : " (optional)"}</label>${input}</div>`;
+  }).join("");
+}
+
+export function patientsPage(patients: Row[], csrf: string): Html {
+  return `<h1>Patients</h1><div class="card"><table><tr><th>Record number</th><th>Name</th><th>Date of birth</th><th>Insurer</th></tr>
+  ${patients.map((p) => `<tr><td>${esc(p.record_number)}</td><td><a href="/patients/${p.id}">${esc(p.given_name)} ${esc(p.family_name)}</a></td><td>${esc(day(p.date_of_birth))}</td><td>${esc(p.insurer_name)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">No patients yet.</td></tr>`}
+  </table></div>
+  <div class="card"><h2>Add a patient</h2><form method="post" action="/patients">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS.patient.fields)}</div><p><button>Add patient</button></p></form></div>`;
+}
+
+export function patientPage(p: Row, visits: Row[]): Html {
+  return `<h1>${esc(p.given_name)} ${esc(p.family_name)}</h1>
+  <div class="card"><div class="grid">${Object.values(KINDS.patient.fields).map((f) => `<div><div class="muted">${esc(f.label)}</div>${esc(f.type === "date" ? day(p[f.column]) : words(p[f.column])) || `<span class="muted">not stated</span>`}</div>`).join("")}</div></div>
+  <div class="row" style="justify-content:space-between"><h2>Visits</h2><a class="btn" href="/visits/new?patient=${p.id}">New visit</a></div>
+  <div class="card"><table>${visits.map((v) => `<tr><td>${esc(day(v.visit_date))}</td><td><a href="/visits/${v.id}">${esc(v.reason || words(v.visit_type))}</a></td></tr>`).join("") || `<tr><td class="muted">No visits yet.</td></tr>`}</table></div>`;
+}
+
+export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csrf: string, patientId?: number): Html {
+  const today = new Date().toISOString().slice(0, 10);
+  return `<h1>New visit</h1><div class="card"><form method="post" action="/visits" enctype="multipart/form-data">${csrfField(csrf)}
+  <div class="grid"><div><label>Patient</label><select name="patientId" required>${patients.map((p) => option(String(p.id), `${p.given_name} ${p.family_name} (${p.record_number})`, p.id === patientId)).join("")}</select></div>
+  <div><label>Clinician</label><select name="clinicianId" required>${clinicians.map((c) => option(String(c.id), c.name, c.id === user.id)).join("")}</select></div>
+  <div><label>Visit date</label><input type="date" name="visitDate" value="${today}" required></div>
+  <div><label>Visit type</label><select name="visitType">${VISIT_TYPES.map((t) => option(t, words(t))).join("")}</select></div>
+  <div><label>Reason for visit (optional)</label><input name="reason"></div></div>
+  <label>Transcript: type or paste it here</label><textarea name="transcript" rows="14" placeholder="Clinician: ...&#10;Patient: ..."></textarea>
+  <label>Or upload a transcript file (.txt, .docx or .pdf)</label><input type="file" name="file" accept=".txt,.md,.docx,.pdf,.vtt,.srt">
+  <p class="muted">Audio upload with transcription is not built yet. See KNOWN_ISSUES.md.</p>
+  <p><button>Save visit</button></p></form></div>`;
+}
+
+function sourceLine(i: Row): Html {
+  if (i.source === "transcript") return `${tag("transcript", "from the transcript")} <q>${esc(i.source_words)}</q>`;
+  if (i.source === "clinician") return `${tag("clinician", "clinician")} ${i.edited_by_name ? `typed or edited by ${esc(i.edited_by_name)} ${esc(when(i.edited_at))}` : "typed by a clinician"}${i.source_words ? `. Before the edit, from the transcript: <q>${esc(i.source_words)}</q>` : ""}`;
+  if (i.source === "record") return `${tag("record", "from the record")}`;
+  return `${tag("untraced", "not found in the transcript")} ${i.source_words ? `The model gave these words as its source, and they are not in the transcript: <q>${esc(i.source_words)}</q>` : "The model gave no source words."}`;
+}
+
+const sayFact: Record<FactKind, (r: Row) => string> = {
+  medication: sayMedication, vital: sayVital, problem: (r) => r.description,
+  planItem: (r) => `${words(r.kind)}: ${r.description}${r.target ? ` (${r.target})` : ""}`,
+};
+
+export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[]; documents: Row[]; templates: Row[]; codes: Row[]; user: User; csrf: string }): Html {
+  const { visit, full, user, csrf } = a;
+  const isClinician = user.role === "clinician";
+  const draft = full?.note.status === "draft";
+  const editable = draft && isClinician;
+  const head = `<h1>${esc(visit.given_name)} ${esc(visit.family_name)} <span class="muted">· ${esc(day(visit.visit_date))} · ${esc(visit.reason || words(visit.visit_type))}</span></h1>`;
+
+  const draftForm = isClinician && (!full || draft) ? `<form method="post" action="/visits/${visit.id}/draft" class="row">${csrfField(csrf)}
+    <label style="margin:0">Format</label><select name="format">${NOTE_FORMATS.map((f) => option(f, FORMATS[f].label, f === full?.note.format)).join("")}</select>
+    <button class="${full ? "quiet" : ""}">${full ? "Draft again (replaces this draft)" : "Draft the note"}</button></form>` : "";
+
+  let noteHtml = `<div class="card"><h2>Note</h2><p class="muted">No note has been drafted for this visit yet.${isClinician ? "" : " A clinician drafts and signs the note."}</p>${draftForm}</div>`;
+  if (full) {
+    const f = FORMATS[full.note.format as NoteFormat];
+    const span = (i: Row): string => (i.source === "transcript" ? ` data-start="${i.source_start}" data-end="${i.source_end}" title="Show these words in the transcript" style="cursor:pointer"` : "");
+    const sections = f.sections.map((s) => {
+      const items = full.items.filter((i) => i.section === s.key);
+      return `<h3>${esc(s.label)}</h3>${items.map((i) => `<div class="item ${i.source === "untraced" ? "untraced" : ""}">
+        ${editable ? `<form method="post" action="/items/${i.id}">${csrfField(csrf)}<textarea name="text" rows="2">${esc(i.text)}</textarea>
+          <div class="row"><button class="small quiet">Save edit</button><button class="small quiet" formaction="/items/${i.id}/remove">Remove</button></div></form>`
+          : `<div${span(i)}>${esc(i.text)}</div>`}
+        <div class="src"${span(i)}>${sourceLine(i)}</div></div>`).join("") || `<p class="muted">Nothing was said for this section.</p>`}
+        ${editable ? `<form method="post" action="/notes/${full.note.id}/items" class="row">${csrfField(csrf)}<input type="hidden" name="section" value="${s.key}"><input name="text" placeholder="Add a line to ${esc(s.label)}" style="flex:1"><button class="small quiet">Add</button></form>` : ""}`;
+    }).join("");
+    const facts = FACT_KINDS.map((k) => `<h3>${esc(KINDS[k].label)}s</h3>
+      ${full.facts[k].map((r) => `<div class="item ${r.source === "untraced" ? "untraced" : ""}"><div class="row"><span${r.source === "transcript" ? ` data-start="${r.source_start}" data-end="${r.source_end}" style="cursor:pointer"` : ""}>${esc(sayFact[k](r))}</span>
+        ${editable ? `<form class="inline" method="post" action="/facts/${k}/${r.id}/remove">${csrfField(csrf)}<button class="small quiet">Remove</button></form>` : ""}</div>
+        <div class="src">${r.source === "transcript" ? `${tag("transcript", "from the transcript")} <q>${esc(r.as_said)}</q>` : r.source === "untraced" ? `${tag("untraced", "not found in the transcript")} <q>${esc(r.as_said)}</q>` : tag("clinician", "typed by a clinician")}</div></div>`).join("") || `<p class="muted">None stated.</p>`}
+      ${editable ? `<details><summary>Add a ${esc(KINDS[k].label.toLowerCase())}</summary><form method="post" action="/notes/${full.note.id}/facts/${k}">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS[k].fields)}</div><p><button class="small quiet">Add</button></p></form></details>` : ""}`).join("");
+
+    const signBox = draft ? (isClinician ? `<div class="signbox"><h2 style="margin-top:0">Sign</h2>
+      ${full.untraced ? `<p class="flash bad">${full.untraced} line${full.untraced === 1 ? " is" : "s are"} marked "not found in the transcript". Edit or remove ${full.untraced === 1 ? "it" : "them"} before signing.</p>` : ""}
+      <form method="post" action="/notes/${full.note.id}/sign">${csrfField(csrf)}<label style="color:var(--ink)"><input type="checkbox" name="yes" value="1" required> ${esc(APPROVALS.sign_note.says)}</label>
+      <p><button ${full.untraced ? "disabled" : ""}>Sign note as ${esc(user.name)}</button></p></form>
+      <p class="muted">Nothing is final until you sign. A signed note cannot be changed; a correction is a new version that you sign again.</p></div>`
+      : `<p class="muted">This note is a draft. A clinician must review and sign it before any paperwork can be made.</p>`) : "";
+    const signed = full.note.status !== "draft" ? `<p>${tag(full.note.status)} Signed by <b>${esc(full.note.signed_by_name)}${full.note.signed_by_credentials ? `, ${esc(full.note.signed_by_credentials)}` : ""}</b> on ${esc(when(full.note.signed_at))}.
+      ${full.note.status === "signed" && isClinician ? `<form class="inline" method="post" action="/notes/${full.note.id}/amend">${csrfField(csrf)}<button class="small quiet">Make a correction (new version)</button></form>` : ""}</p>` : "";
+
+    noteHtml = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(f.label)} note <span class="muted">version ${full.note.version}</span> ${tag(full.note.status)}</h2>${draftForm}</div>
+      <p class="muted">Drafted by: ${esc(full.note.drafted_by)}. Click a line to see its words in the transcript.</p>${signed}${sections}<h2>Typed facts</h2>${facts}</div>${signBox}`;
+  }
+
+  const versions = a.versions.length > 1 ? `<div class="card"><h2>Versions</h2>${a.versions.map((v) => `<div><a href="/visits/${visit.id}?note=${v.id}">Version ${v.version}</a> ${tag(v.status)} ${esc(when(v.signed_at))}</div>`).join("")}</div>` : "";
+
+  const paperwork = full?.note.status === "signed" ? `<div class="card"><h2>Paperwork from this signed note</h2>
+    <table>${a.documents.map((d) => `<tr><td><a href="/documents/${d.id}">${esc(d.title)}</a></td><td>${tag(d.status)}</td><td class="muted">made ${esc(when(d.created_at))}</td></tr>`).join("") || `<tr><td class="muted">No documents yet.</td></tr>`}</table>
+    <form method="post" action="/notes/${full.note.id}/documents" class="row" style="margin-top:10px">${csrfField(csrf)}<select name="templateId">${a.templates.map((t) => option(String(t.id), t.name)).join("")}</select><button>Fill this document</button></form>
+    <h2>Suggested billing codes</h2><p class="muted">Suggestions only, from a short starter list of ICD-10-CM codes. A person who is qualified to code decides. Each shows the words of the signed note it came from.</p>
+    <table>${a.codes.map((c) => `<tr><td><b>${esc(c.code)}</b></td><td>${esc(c.description)}</td><td>from the note: <q>${esc(c.source_words)}</q><div class="muted">${esc(c.line_text)}</div></td><td>${tag(c.state)}${c.decided_by_name ? `<div class="muted">${esc(c.decided_by_name)}</div>` : ""}</td>
+      <td><form class="inline" method="post" action="/codes/${c.id}">${csrfField(csrf)}<button class="small quiet" name="state" value="accepted">Accept</button> <button class="small quiet" name="state" value="rejected">Reject</button></form></td></tr>`).join("") || `<tr><td class="muted">No suggestions yet.</td></tr>`}</table>
+    <form method="post" action="/notes/${full.note.id}/codes" style="margin-top:10px">${csrfField(csrf)}<button class="quiet">Suggest codes from the note</button></form></div>`
+    : full?.note.status === "replaced" ? `<div class="card"><p class="muted">This version was replaced by a correction. Its documents are out of date.</p>
+      <table>${a.documents.map((d) => `<tr><td><a href="/documents/${d.id}">${esc(d.title)}</a></td><td>${tag(d.status)}</td></tr>`).join("")}</table></div>` : "";
+
+  return `${head}<div class="two"><div><div class="card"><h2 style="margin-top:0">Transcript</h2><div id="transcript" class="transcript">${esc(visit.transcript)}</div></div></div>
+    <div>${noteHtml}${paperwork}${versions}</div></div><script src="/app.js"></script>`;
+}
+
+export function documentPage(d: FullDocument, user: User, csrf: string): Html {
+  const draft = d.doc.status === "draft";
+  const rows = d.check.rows.map((r) => {
+    const f = d.fields.find((x) => x.token === r.token)!;
+    return `<tr><td><b>${esc(r.label)}</b><div class="muted">${esc(r.token)}</div></td>
+      <td>${draft ? `<form method="post" action="/fields/${f.id}">${csrfField(csrf)}<textarea name="value" rows="${Math.min(6, Math.max(1, String(r.value ?? "").split("\n").length))}">${esc(r.value)}</textarea><button class="small quiet">Save by hand</button></form>` : `<div style="white-space:pre-wrap">${esc(r.value)}</div>`}</td>
+      <td>${tag(r.state === "ok" ? f.source : r.state, r.state === "ok" ? ({ record: "record on file", note: "signed note", clinician: "typed by a person" } as Record<string, string>)[f.source] : r.state === "missing" ? "still blank" : "no source")}
+        <div class="src muted">${esc(r.said)}${f.source_ref && r.state === "ok" && f.source !== "clinician" ? ` <code>${esc(f.source_ref)}</code>` : ""}${f.edited_by_name ? ` (${esc(f.edited_by_name)})` : ""}</div></td></tr>`;
+  }).join("");
+  const approve = draft ? (user.role === "clinician" ? `<div class="signbox"><h2 style="margin-top:0">Approve</h2>
+      <form method="post" action="/documents/${d.doc.id}/approve">${csrfField(csrf)}<label style="color:var(--ink)"><input type="checkbox" name="yes" value="1" required> ${esc(APPROVALS.approve_document.says)}</label>
+      <p><button ${d.check.readyToApprove && d.current ? "" : "disabled"}>Approve as ${esc(user.name)}</button></p></form>
+      <p class="muted">A document cannot be downloaded until a clinician approves it. Scribe sends nothing anywhere by itself.</p></div>`
+      : `<p class="muted">A clinician must approve this document before it can be downloaded.</p>`) : "";
+  const status = d.doc.status === "approved" ? `<p>${tag("approved")} Approved by <b>${esc(d.doc.approved_by_name)}</b> on ${esc(when(d.doc.approved_at))}. ${d.current ? `<a class="btn" href="/documents/${d.doc.id}/download">Download Word file</a>` : ""}</p>`
+    : d.doc.status === "out_of_date" ? `<p class="flash bad">This document is out of date: the note was corrected after it was made. It cannot be approved or downloaded. Make it again from the current signed note.</p>` : "";
+  return `<p><a href="/visits/${d.doc.visit_id}">Back to the visit</a></p><h1>${esc(d.doc.title)} ${tag(d.doc.status)}</h1>${status}
+    <div class="flash ${d.check.problems ? "bad" : ""}">${esc(d.check.headline)}</div>
+    <div class="two"><div><div class="card"><h2 style="margin-top:0">Every blank and where its value came from</h2><table><tr><th>Blank</th><th>Value</th><th>Source</th></tr>${rows}</table></div>${approve}</div>
+    <div><div class="card"><h2 style="margin-top:0">Preview</h2><div class="preview">${esc(d.text)}</div></div></div></div>`;
+}
+
+export function templatesPage(templates: Row[], csrf: string): Html {
+  return `<h1>Templates</h1><p class="muted">A template is your own Word (.docx) file with each blank written in square brackets, like [Patient Name]. Your letterhead and layout are kept as they are.</p>
+  <div class="card"><table><tr><th>Name</th><th>Kind</th><th>Blanks mapped</th></tr>${templates.map((t) => `<tr><td><a href="/templates/${t.id}">${esc(t.name)}</a></td><td>${esc(TEMPLATE_KIND_LABEL[t.kind as keyof typeof TEMPLATE_KIND_LABEL] ?? t.kind)}</td><td>${Object.keys(t.blank_map ?? {}).length}</td></tr>`).join("")}</table></div>
+  <div class="card"><h2>Add a template</h2><form method="post" action="/templates" enctype="multipart/form-data">${csrfField(csrf)}
+  <div class="grid"><div><label>Name</label><input name="name" required></div><div><label>Kind</label><select name="kind">${TEMPLATE_KINDS.map((k) => option(k, TEMPLATE_KIND_LABEL[k])).join("")}</select></div>
+  <div><label>Word file (.docx)</label><input type="file" name="file" accept=".docx" required></div></div><p><button>Upload</button></p></form></div>`;
+}
+
+export function templatePage(t: Row & { tokens: string[] }, csrf: string): Html {
+  return `<p><a href="/templates">Back to templates</a></p><h1>${esc(t.name)}</h1>
+  <div class="card"><h2 style="margin-top:0">Which field fills each blank</h2><p class="muted">A blank left as "filled by hand" starts empty on each document and a person types it.</p>
+  <form method="post" action="/templates/${t.id}">${csrfField(csrf)}<table><tr><th>Blank in the file</th><th>Filled from</th></tr>
+  ${t.tokens.map((token, i) => `<tr><td><code>${esc(token)}</code><input type="hidden" name="token${i}" value="${esc(token)}"></td><td><select name="field${i}">${option("", "filled by hand")}${Object.entries(FIELDS).map(([k, f]) => option(k, f.label, t.blank_map?.[token] === k)).join("")}</select></td></tr>`).join("")}
+  </table><p><button>Save the map</button></p></form></div>`;
+}
+
+export function teamPage(people: Row[], me: User, csrf: string, minPassword: number): Html {
+  return `<h1>People</h1><div class="card"><table><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr>
+  ${people.map((p) => `<tr><td>${esc(p.name)}${p.credentials ? `, ${esc(p.credentials)}` : ""}</td><td>${esc(p.email)}</td><td>${esc(p.role)}</td>
+    <td>${p.removed_at ? tag("rejected", "removed") : p.id === me.id ? "" : `<form class="inline" method="post" action="/team/${p.id}/remove">${csrfField(csrf)}<button class="small quiet">Remove</button></form>`}</td></tr>`).join("")}</table></div>
+  <div class="card"><h2>Add a person</h2><form method="post" action="/team">${csrfField(csrf)}<div class="grid">
+  <div><label>Name</label><input name="name" required></div><div><label>Credentials (optional)</label><input name="credentials" placeholder="MD, NP, RN"></div>
+  <div><label>Email</label><input name="email" type="email" required></div>
+  <div><label>Role</label><select name="role">${["clinician", "staff", "admin"].map((r) => option(r, r)).join("")}</select></div>
+  <div><label>First password (at least ${minPassword} characters)</label><input name="password" type="password" minlength="${minPassword}" required></div></div><p><button>Add person</button></p></form></div>`;
+}
+
+export function auditPage(events: Row[]): Html {
+  return `<h1>Audit trail</h1><p class="muted">Who viewed, signed, approved and exported what. Rows are added and read, never changed or removed. Showing the latest ${events.length}.</p>
+  <div class="card"><table><tr><th>When</th><th>Who</th><th>What</th><th>Record</th><th>Detail</th><th>From</th></tr>
+  ${events.map((e) => `<tr><td>${esc(when(e.at))}</td><td>${esc(e.user_name ?? "")}</td><td>${esc(words(e.action))}</td><td>${e.subject_kind ? `${esc(e.subject_kind)} ${e.subject_id}` : ""}</td><td>${esc(e.detail)}</td><td class="muted">${esc(e.address)}</td></tr>`).join("")}</table></div>`;
+}
+
+export const SEX_OPTIONS = SEXES;
