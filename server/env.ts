@@ -30,6 +30,8 @@ export const env = {
     /** What you pay your model provider, in US dollars per million tokens. Empty: cost is recorded as unknown. */
     priceInPerMillion: str("MODEL_PRICE_IN_PER_MTOK") === "" ? null : Number(str("MODEL_PRICE_IN_PER_MTOK")),
     priceOutPerMillion: str("MODEL_PRICE_OUT_PER_MTOK") === "" ? null : Number(str("MODEL_PRICE_OUT_PER_MTOK")),
+    /** How long one request to the model may take before the person is told it did not answer. */
+    timeoutSeconds: Number(str("MODEL_TIMEOUT_SECONDS", "300")),
   },
   /** Turning a recording into a transcript. See server/transcribe/index.ts. */
   transcribe: {
@@ -37,6 +39,8 @@ export const env = {
     apiKey: str("TRANSCRIBE_API_KEY"),
     model: str("TRANSCRIBE_MODEL"),
     baseUrl: str("TRANSCRIBE_BASE_URL"),
+    /** How long one recording may take to transcribe before the person is told the server did not answer. */
+    timeoutSeconds: Number(str("TRANSCRIBE_TIMEOUT_SECONDS", "600")),
   },
   /** 1 keeps each uploaded recording in the database beside its visit. Default: the recording is dropped once its transcript is saved. */
   keepRecordings: str("KEEP_RECORDINGS") === "1",
@@ -66,6 +70,12 @@ export function startupProblems(e: typeof env): string[] {
   ] as const) {
     if (v !== null && (!Number.isFinite(v) || v < 0))
       out.push(`${name} is not a price. Give a number of US dollars per million tokens, or leave it empty.`);
+  }
+  for (const [name, v] of [
+    ["MODEL_TIMEOUT_SECONDS", e.model.timeoutSeconds],
+    ["TRANSCRIBE_TIMEOUT_SECONDS", e.transcribe.timeoutSeconds],
+  ] as const) {
+    if (!Number.isFinite(v) || v < 1) out.push(`${name} is not a number of seconds. Give a whole number of 1 or more, or leave it out.`);
   }
   if (!["standin", "anthropic", "openai-compatible"].includes(e.model.provider))
     out.push(`MODEL_PROVIDER is "${e.model.provider}", which is not one of: standin, anthropic, openai-compatible.`);

@@ -310,7 +310,9 @@ describe("in the app", () => {
     expect((await post("/settings/vocabulary", { vocabulary: "Lisinopril" })).status).toBe(403); // not an admin
     expect((await post("/settings/vocabulary", { vocabulary: "Lisinopril\n\n  Harbor Street  \n" }, true)).status).toBe(302);
     expect((await within(w, w.orgA, (q) => q("SELECT vocabulary FROM orgs")))[0].vocabulary).toBe("Lisinopril\nHarbor Street");
-    setTranscriber(openAiCompatibleTranscriber(`http://127.0.0.1:${(fake.address() as { port: number }).port}/v1`, "", "made-up-model"));
+    setTranscriber(
+      openAiCompatibleTranscriber(`http://127.0.0.1:${(fake.address() as { port: number }).port}/v1`, "", "made-up-model", 30),
+    );
     const vid = await upload(demoRecording("kneePain"), "visit.wav", "audio/wav");
     expect(sent.at(-1)).toContain('name="prompt"');
     expect(sent.at(-1)).toContain("Lisinopril, Harbor Street");

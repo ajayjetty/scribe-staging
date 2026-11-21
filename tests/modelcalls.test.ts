@@ -1,6 +1,6 @@
 /** When a model fails, declines or is over its ceiling: what is retried, what is said, and what is logged. Never the content. */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Server } from "node:http";
+import { createServer, type Server } from "node:http";
 import { visitId, world, within, type World } from "./helpers";
 import { createApp } from "../server/app";
 import { loadSecret } from "../server/auth";
@@ -8,7 +8,7 @@ import { DEMO_PASSWORD } from "../server/demo/seed";
 import { DEMO_VISITS } from "../server/demo/visits";
 import { setModel } from "../server/model";
 import { env, startupProblems } from "../server/env";
-import { llmModel, noteUsage } from "../server/model/llm";
+import { llmModel, noteUsage, openAiCompatibleModel } from "../server/model/llm";
 import { costOf, latestCalls } from "../server/modelCalls";
 import { standinModel } from "../server/model/standin";
 import { ModelDeclined, ModelUnreadable, type Draft } from "../server/model/types";
@@ -113,6 +113,27 @@ describe("a model call", () => {
     expect((await calls()).at(-1)).toMatchObject({ ok: false, failure: "declined", tries: 1 });
   });
 
+  it("that never answers is given up on after the time allowed, said plainly, not sent again, and logged as timed out", async () => {
+    let asked = 0;
+    const silent = createServer(() => {
+      asked++; // takes the request and never answers
+    }).listen(0);
+    setModel(openAiCompatibleModel(`http://127.0.0.1:${(silent.address() as { port: number }).port}/v1`, "", "made-up-model", 1));
+    const before = (await within(w, w.orgA, (q) => q("SELECT id FROM notes WHERE visit_id = $1", [vid])))[0].id;
+    const started = Date.now();
+    const r = await draft();
+    const waited = Date.now() - started;
+    silent.closeAllConnections();
+    silent.close();
+    expect(r.status).toBe(504);
+    expect(await r.text()).toContain("The model did not answer within 1 seconds. Nothing was drafted.");
+    expect(waited).toBeGreaterThanOrEqual(900);
+    expect(waited).toBeLessThan(5000);
+    expect(asked).toBe(1);
+    expect((await within(w, w.orgA, (q) => q("SELECT id FROM notes WHERE visit_id = $1", [vid])))[0].id).toBe(before);
+    expect((await calls()).at(-1)).toMatchObject({ ok: false, failure: "timed_out", tries: 1, output_chars: null });
+  });
+
   it("that fails for any other reason shows no internals and is logged as other", async () => {
     scripted(new Error("ECONNRESET at internal/secret/path with key abc"));
     const r = await draft();
@@ -151,24 +172,25 @@ describe("a model call", () => {
 describe("the monthly ceiling", () => {
   it("only an admin sets it; a warning shows from four fifths; at the ceiling drafting is refused and nothing is sent", async () => {
     setModel(standinModel());
-    expect((await post("/model-use/limit", { limit: "5" })).status).toBe(403); // a clinician
-    const used = (await calls()).length; // 4 so far
-    expect(used).toBe(4);
+    expect((await post("/model-use/limit", { limit: "6" })).status).toBe(403); // a clinician
+    const used = (await calls()).length; // 5 so far
+    expect(used).toBe(5);
     await signIn("admin@harbor.demo");
     expect((await post("/model-use/limit", { limit: "minus one" })).status).toBe(400);
-    expect((await post("/model-use/limit", { limit: "5" })).status).toBe(302);
+    expect((await post("/model-use/limit", { limit: "6" })).status).toBe(302);
     const page = await (await fetch(`${base}/model-use`, { headers: { cookie } })).text();
-    expect(page).toContain("<b>4</b> model calls this month of a limit of <b>5</b>");
-    expect(page).toContain("4 of this month&#39;s 5 model calls are used.");
+    expect(page).toContain("<b>5</b> model calls this month of a limit of <b>6</b>");
+    expect(page).toContain("5 of this month&#39;s 6 model calls are used.");
     expect(page).toContain("declined by the model");
+    expect(page).toContain("did not answer in time");
     await signIn("clinician@harbor.demo");
-    expect((await draft()).status).toBe(302); // the fifth
+    expect((await draft()).status).toBe(302); // the sixth
     const sent = scripted(good);
     const over = await draft();
     expect(over.status).toBe(429);
-    expect(await over.text()).toContain("has used all 5 of its model calls for this month");
+    expect(await over.text()).toContain("has used all 6 of its model calls for this month");
     expect(sent()).toBe(0);
-    expect(await calls()).toHaveLength(5);
+    expect(await calls()).toHaveLength(6);
     // The other organisation has its own count.
     await signIn("clinician@northgate.demo");
     setModel(standinModel());

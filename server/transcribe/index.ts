@@ -51,8 +51,11 @@ export function standinTranscriber(): Transcriber {
   };
 }
 
-export function openAiCompatibleTranscriber(baseUrl: string, apiKey: string, model: string): Transcriber {
+const ranOutOfTime = (e: unknown): boolean => e instanceof Error && e.name === "TimeoutError";
+
+export function openAiCompatibleTranscriber(baseUrl: string, apiKey: string, model: string, timeoutSeconds: number): Transcriber {
   if (!baseUrl || !model) throw new Error("TRANSCRIBE_BASE_URL and TRANSCRIBE_MODEL are needed for an openai-compatible transcriber.");
+  const tookTooLong = new CannotTranscribe(`The transcription server did not answer within ${timeoutSeconds} seconds. Nothing was saved.`);
   return {
     name: `openai-compatible:${model}`,
     leavesServer: !isLocalUrl(baseUrl),
@@ -68,12 +71,16 @@ export function openAiCompatibleTranscriber(baseUrl: string, apiKey: string, mod
           method: "POST",
           headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {},
           body: form,
+          signal: AbortSignal.timeout(timeoutSeconds * 1000),
         });
-      } catch {
+      } catch (e) {
+        if (ranOutOfTime(e)) throw tookTooLong;
         throw new CannotTranscribe("The transcription server could not be reached. Nothing was saved.");
       }
       if (!res.ok) throw new CannotTranscribe(`The transcription server answered ${res.status}. Nothing was saved.`);
-      const body = (await res.json()) as { text?: unknown; segments?: Array<{ start?: unknown; text?: unknown }> };
+      const body = (await res.json().catch((e: unknown) => {
+        throw ranOutOfTime(e) ? tookTooLong : e;
+      })) as { text?: unknown; segments?: Array<{ start?: unknown; text?: unknown }> };
       const text = String(body.text ?? "").trim();
       if (!text) throw new CannotTranscribe("The transcription came back empty. Nothing was saved.");
       const segments = Array.isArray(body.segments)
@@ -90,7 +97,8 @@ let chosen: Transcriber | undefined;
 export function getTranscriber(): Transcriber {
   if (chosen) return chosen;
   const t = env.transcribe;
-  chosen = t.provider === "openai-compatible" ? openAiCompatibleTranscriber(t.baseUrl, t.apiKey, t.model) : standinTranscriber();
+  chosen =
+    t.provider === "openai-compatible" ? openAiCompatibleTranscriber(t.baseUrl, t.apiKey, t.model, t.timeoutSeconds) : standinTranscriber();
   return chosen;
 }
 /** For tests. */

@@ -594,8 +594,15 @@ describe("starting for real use", () => {
       startupProblems({ ...real, model: { ...real.model, provider: "openai-compatible", apiKey: "", name: "m", baseUrl: "" } })[0],
     ).toContain("MODEL_BASE_URL or MODEL_NAME is empty");
     expect(
-      startupProblems({ ...real, transcribe: { provider: "openai-compatible", apiKey: "", model: "", baseUrl: "http://x" } })[0],
+      startupProblems({
+        ...real,
+        transcribe: { ...real.transcribe, provider: "openai-compatible", apiKey: "", model: "", baseUrl: "http://x" },
+      })[0],
     ).toContain("TRANSCRIBE_BASE_URL or TRANSCRIBE_MODEL is empty");
+    expect(startupProblems({ ...real, model: { ...real.model, timeoutSeconds: Number("soon") } })).toEqual([
+      "MODEL_TIMEOUT_SECONDS is not a number of seconds. Give a whole number of 1 or more, or leave it out.",
+    ]);
+    expect(startupProblems({ ...real, transcribe: { ...real.transcribe, timeoutSeconds: 0 } })[0]).toContain("TRANSCRIBE_TIMEOUT_SECONDS");
     expect(startupProblems({ ...real, model: { ...real.model, provider: "antropic" as never } })[0]).toContain(
       '"antropic", which is not one of',
     );

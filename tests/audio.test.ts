@@ -108,9 +108,9 @@ describe("the stand-in transcriber", () => {
 
 describe("a transcription server with the OpenAI audio API", () => {
   it("is sent the recording with the key, and its text comes back", async () => {
-    const t = openAiCompatibleTranscriber(fakeUrl, "made-up-key", "made-up-model");
+    const t = openAiCompatibleTranscriber(fakeUrl, "made-up-key", "made-up-model", 30);
     expect(t.leavesServer).toBe(false); // this machine
-    expect(openAiCompatibleTranscriber("https://api.example.com/v1", "", "m").leavesServer).toBe(true);
+    expect(openAiCompatibleTranscriber("https://api.example.com/v1", "", "m", 30).leavesServer).toBe(true);
     expect((await t.transcribe(demoRecording("kneePain"), "visit.wav", "audio/wav")).text).toBe(
       "Clinician: made up words from the fake server.",
     );
@@ -120,15 +120,28 @@ describe("a transcription server with the OpenAI audio API", () => {
     expect(last.bytes).toBeGreaterThan(16044);
   });
   it("says plainly when the server fails, answers empty, or cannot be reached", async () => {
-    const t = openAiCompatibleTranscriber(fakeUrl, "", "m");
+    const t = openAiCompatibleTranscriber(fakeUrl, "", "m", 30);
     fakeAnswer = { status: 500, body: "{}" };
     await expect(t.transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow(/answered 500/);
     fakeAnswer = { status: 200, body: JSON.stringify({ text: "  " }) };
     await expect(t.transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow(/came back empty/);
-    await expect(openAiCompatibleTranscriber("http://127.0.0.1:1/v1", "", "m").transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow(
+    await expect(openAiCompatibleTranscriber("http://127.0.0.1:1/v1", "", "m", 30).transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow(
       /could not be reached/,
     );
-    expect(() => openAiCompatibleTranscriber("", "", "")).toThrow(/TRANSCRIBE_BASE_URL/);
+    expect(() => openAiCompatibleTranscriber("", "", "", 30)).toThrow(/TRANSCRIBE_BASE_URL/);
+  });
+  it("gives up on a server that never answers after the time allowed, and says so", async () => {
+    const silent = createServer(() => {
+      // takes the recording and never answers
+    }).listen(0);
+    const t = openAiCompatibleTranscriber(`http://127.0.0.1:${(silent.address() as { port: number }).port}/v1`, "", "m", 1);
+    const started = Date.now();
+    await expect(t.transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow(
+      "The transcription server did not answer within 1 seconds. Nothing was saved.",
+    );
+    expect(Date.now() - started).toBeLessThan(5000);
+    silent.closeAllConnections();
+    silent.close();
   });
 });
 

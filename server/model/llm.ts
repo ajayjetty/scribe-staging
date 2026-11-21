@@ -8,7 +8,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { defOf, type FormatRef } from "../kinds";
-import { codesSchema, draftSchema, ModelDeclined, ModelUnreadable, plainSchema, type Model, type Style } from "./types";
+import { codesSchema, draftSchema, ModelDeclined, ModelTimedOut, ModelUnreadable, plainSchema, type Model, type Style } from "./types";
 
 type Ask = <S extends z.ZodTypeAny>(system: string, user: string, schema: S) => Promise<z.infer<S>>;
 
@@ -166,17 +166,22 @@ ${noteLines.join("\n")}
 
 const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
 
-export function anthropicModel(apiKey: string, modelName: string): Model {
-  const client = new Anthropic({ apiKey });
+export function anthropicModel(apiKey: string, modelName: string, timeoutSeconds: number): Model {
+  // No retries inside the client: the one retry Scribe makes is its own, and it is counted in the call log.
+  const client = new Anthropic({ apiKey, maxRetries: 0, timeout: timeoutSeconds * 1000 });
   const model = modelName || DEFAULT_ANTHROPIC_MODEL;
   const ask: Ask = async (system, user, schema) => {
-    const response = await client.messages.parse({
-      model,
-      max_tokens: 16000,
-      system,
-      messages: [{ role: "user", content: user }],
-      output_config: { format: zodOutputFormat(schema as any) },
-    });
+    const response = await client.messages
+      .parse({
+        model,
+        max_tokens: 16000,
+        system,
+        messages: [{ role: "user", content: user }],
+        output_config: { format: zodOutputFormat(schema as any) },
+      })
+      .catch((e: unknown) => {
+        throw e instanceof Anthropic.APIConnectionTimeoutError ? new ModelTimedOut(timeoutSeconds) : e;
+      });
     noteUsage(response.usage?.input_tokens, response.usage?.output_tokens);
     if (response.stop_reason === "refusal") throw new ModelDeclined();
     if (response.stop_reason === "max_tokens" || response.parsed_output == null) throw new ModelUnreadable();
@@ -208,10 +213,18 @@ export function isLocalUrl(url: string): boolean {
   }
 }
 
-export function openAiCompatibleModel(baseUrl: string, apiKey: string, modelName: string): Model {
+/** For a `.catch`: the wait ran out is said as that; any other failure is passed on as it is. */
+const timedOut =
+  (seconds: number) =>
+  (e: unknown): never => {
+    throw e instanceof Error && e.name === "TimeoutError" ? new ModelTimedOut(seconds) : e;
+  };
+
+export function openAiCompatibleModel(baseUrl: string, apiKey: string, modelName: string, timeoutSeconds: number): Model {
   if (!baseUrl || !modelName) throw new Error("MODEL_BASE_URL and MODEL_NAME are needed for an openai-compatible model.");
   const ask: Ask = async (system, user, schema) => {
     const res = await fetch(`${baseUrl.replace(/\/+$/, "")}/chat/completions`, {
+      signal: AbortSignal.timeout(timeoutSeconds * 1000),
       method: "POST",
       headers: { "content-type": "application/json", ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
       body: JSON.stringify({
@@ -225,9 +238,9 @@ export function openAiCompatibleModel(baseUrl: string, apiKey: string, modelName
           { role: "user", content: user },
         ],
       }),
-    });
+    }).catch(timedOut(timeoutSeconds));
     if (!res.ok) throw new Error(`The model server answered ${res.status}. Nothing was drafted.`);
-    const body = (await res.json()) as {
+    const body = (await res.json().catch(timedOut(timeoutSeconds))) as {
       choices?: Array<{ message?: { content?: string } }>;
       usage?: { prompt_tokens?: number; completion_tokens?: number };
     };

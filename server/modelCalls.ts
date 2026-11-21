@@ -7,7 +7,7 @@ import type { Db, Row } from "./db";
 import { Refused } from "./approvals";
 import { env } from "./env";
 import { callTries, type CallFacts } from "./model/llm";
-import { ModelDeclined, ModelUnreadable, type Model } from "./model/types";
+import { ModelDeclined, ModelTimedOut, ModelUnreadable, type Model } from "./model/types";
 import type { User } from "./notes";
 import { inOrg } from "./wall";
 
@@ -67,7 +67,15 @@ export async function logged<T>(db: Db, user: User, model: Model, purpose: Purpo
     await row(true, JSON.stringify(out).length, null);
     return out;
   } catch (e) {
-    await row(false, null, e instanceof ModelDeclined ? "declined" : e instanceof ModelUnreadable ? "unreadable" : "other");
+    const failure =
+      e instanceof ModelDeclined
+        ? "declined"
+        : e instanceof ModelUnreadable
+          ? "unreadable"
+          : e instanceof ModelTimedOut
+            ? "timed_out"
+            : "other";
+    await row(false, null, failure);
     throw e;
   }
 }

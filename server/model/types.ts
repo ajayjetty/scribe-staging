@@ -94,6 +94,15 @@ export class ModelDeclined extends Error {
     super("The model declined this request. Nothing was drafted. You can write the note by hand, or try a different model.");
   }
 }
+/** The model did not answer in the time the operator allows (MODEL_TIMEOUT_SECONDS). Never retried: the wait was already long. */
+export class ModelTimedOut extends Error {
+  status = 504;
+  constructor(seconds: number) {
+    super(
+      `The model did not answer within ${seconds} seconds. Nothing was drafted. Try again, or ask your administrator whether the model is running.`,
+    );
+  }
+}
 /** The answer was cut off, empty, or not in the expected shape. Tried once more, then said plainly. */
 export class ModelUnreadable extends Error {
   status = 502;

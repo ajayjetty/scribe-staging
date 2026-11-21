@@ -35,8 +35,8 @@
     "reviewed": "2026-11-21"
   },
   "server/model/llm.ts": {
-    "count": 3,
-    "whatHappens": "An unreadable model answer is tried once more, the second try is counted in the call log, and a second failure is thrown as a plain message. A base address that is not a valid address is treated as 'not local', the cautious side, so the page says recordings or transcripts leave the server. A model answer that is not valid JSON is thrown as 'unreadable'.",
+    "count": 6,
+    "whatHappens": "An unreadable model answer is tried once more, the second try is counted in the call log, and a second failure is thrown as a plain message. A base address that is not a valid address is treated as 'not local', the cautious side, so the page says recordings or transcripts leave the server. A model answer that is not valid JSON is thrown as 'unreadable'. Three more turn a request that ran out of the time allowed into ModelTimedOut, a plain message with the number of seconds, and pass every other failure on unchanged.",
     "reviewed": "2026-11-21"
   },
   "server/modelCalls.ts": {
@@ -70,8 +70,8 @@
     "reviewed": "2026-11-21"
   },
   "server/transcribe/index.ts": {
-    "count": 2,
-    "whatHappens": "A transcription server that cannot be reached becomes a plain refusal and nothing is saved. The other keeps the one-at-a-time queue moving after a failed job; the failure still reaches the caller.",
+    "count": 3,
+    "whatHappens": "A transcription server that cannot be reached becomes a plain refusal and nothing is saved; one that does not answer in the time allowed becomes a plain refusal that says the number of seconds (two places: while waiting for the answer and while reading it). The other keeps the one-at-a-time queue moving after a failed job; the failure still reaches the caller.",
     "reviewed": "2026-11-21"
   }
 }

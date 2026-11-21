@@ -12,9 +12,9 @@ export function getModel(): Model {
   if (m.provider === "anthropic") {
     if (!m.apiKey)
       throw new Error("MODEL_PROVIDER is anthropic but MODEL_API_KEY is empty. Set it in .env, or use MODEL_PROVIDER=standin.");
-    chosen = anthropicModel(m.apiKey, m.name);
+    chosen = anthropicModel(m.apiKey, m.name, m.timeoutSeconds);
   } else if (m.provider === "openai-compatible") {
-    chosen = openAiCompatibleModel(m.baseUrl, m.apiKey, m.name);
+    chosen = openAiCompatibleModel(m.baseUrl, m.apiKey, m.name, m.timeoutSeconds);
   } else {
     chosen = standinModel();
   }

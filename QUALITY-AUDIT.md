@@ -80,4 +80,4 @@ Three claims were changed in the first pass because the proof did not carry them
 npm run verify
 ```
 
-Format check, types, ten build checks (each named `check:` in `package.json`), then 180 tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.
+Format check, types, eleven build checks (each named `check:` in `package.json`), then 182 tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.
