@@ -87,6 +87,13 @@ Clinician: Your blood pressure is 118 over 76. I think this is a tension headach
 - [ ] F2. Open the new visit and draft it as SOAP. Every line is a sentence of the transcript, word for word. This is the stand-in, not a model, and the page says so.
 - [ ] F3. (With a real model only.) If any line is marked "not found in the transcript", the Sign button is disabled until you edit or remove that line.
 
+## F2. A recording
+
+- [ ] F4. As the clinician, press "New visit". Under the file box, download the demo recording "kneePain". It is a one second tone, not speech.
+- [ ] F5. Pick a patient, leave the transcript box empty, choose that file and save. You land on a new visit with the knee transcript and the message "Recording transcribed."
+- [ ] F6. The top of the page says which transcriber is in use and that recordings stay on this server.
+- [ ] F7. Upload any other audio file. You get "The stand-in transcriber cannot hear." and no visit is made.
+
 ## G. The wall between organisations
 
 - [ ] G1. Note the number in the address of the knee visit, for example `/visits/2`.

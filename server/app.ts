@@ -14,6 +14,8 @@ import { insertSql, NOTE_FORMATS, NotValid, parseKind, type NoteFormat } from ".
 import { getModel } from "./model";
 import { addFact, addItem, amendNote, editItem, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
 import { addTemplate, approveDocument, createDocument, editField, exportDocument, FIELDS, getDocument, getTemplate, loadContext, mapTemplate, plainSourceLines, type TemplateKind } from "./paperwork";
+import { demoRecording, DEMO_RECORDING_KEYS } from "./demo/recordings";
+import { CannotTranscribe, getTranscriber, isAudio, MAX_AUDIO_MB } from "./transcribe";
 import { inOrg } from "./wall";
 import { CSS, esc, JS, page, type PageOpts } from "./views/layout";
 import * as pages from "./views/pages";
@@ -29,6 +31,7 @@ export function createApp(db: Db): express.Express {
   app.disable("x-powered-by");
   if (env.trustProxy) app.set("trust proxy", 1);
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_MB * 1024 * 1024, files: 1 } });
+  const uploadVisit = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_AUDIO_MB * 1024 * 1024, files: 1 } });
 
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -52,8 +55,8 @@ export function createApp(db: Db): express.Express {
     res.redirect(message ? `${path}${path.includes("?") ? "&" : "?"}${bad ? "error" : "flash"}=${encodeURIComponent(message)}` : path);
   };
   const show = async (req: Request, res: Response, title: string, body: string): Promise<void> => {
-    const model = getModel();
-    const opts: PageOpts = { title, user: req.user, csrf: req.session?.csrf, demo: env.demoMode, modelName: req.user ? model.name : undefined, modelLeaves: model.leavesServer,
+    const model = getModel(), tr = getTranscriber();
+    const opts: PageOpts = { transcriberName: req.user ? tr.name : undefined, transcriberLeaves: tr.leavesServer, title, user: req.user, csrf: req.session?.csrf, demo: env.demoMode, modelName: req.user ? model.name : undefined, modelLeaves: model.leavesServer,
       flash: typeof req.query.flash === "string" ? req.query.flash : undefined, error: typeof req.query.error === "string" ? req.query.error : undefined };
     if (req.user) opts.orgName = (await walled(req, (q) => q("SELECT name FROM orgs WHERE id = current_org_id()")))[0]?.name;
     res.send(page(opts, body));
@@ -76,6 +79,14 @@ export function createApp(db: Db): express.Express {
     await walled(req, (q, u) => audit(q, u, "sign_out"));
     signOut(req, res);
     res.redirect("/login");
+  });
+
+  // Made-up demo recordings (a plain tone each, not speech), so the audio path can be tried with no key. Demo mode only.
+  get("/demo/recordings/:key.wav", async (req, res) => {
+    if (!env.demoMode || !DEMO_RECORDING_KEYS.includes(req.params.key)) throw new NotFound("Not found.");
+    res.setHeader("Content-Type", "audio/wav");
+    res.setHeader("Content-Disposition", `attachment; filename="demo-${req.params.key}.wav"`);
+    res.send(demoRecording(req.params.key));
   });
 
   // ── Visits and patients ──
@@ -116,14 +127,24 @@ export function createApp(db: Db): express.Express {
       patients: await q("SELECT id, given_name, family_name, record_number FROM patients ORDER BY family_name, given_name"),
       clinicians: await q("SELECT id, name FROM users WHERE role = 'clinician' AND removed_at IS NULL ORDER BY name"),
     }));
-    await show(req, res, "New visit", pages.newVisitPage(patients, clinicians, req.user!, req.session!.csrf, Number(req.query.patient) || undefined));
+    await show(req, res, "New visit", pages.newVisitPage(patients, clinicians, req.user!, req.session!.csrf, Number(req.query.patient) || undefined, { demo: env.demoMode, keep: env.keepRecordings, transcriber: getTranscriber().name, keys: DEMO_RECORDING_KEYS }));
   });
   post("/visits", async (req, res) => {
     only(req.user!, "clinician", "staff");
     let transcript = String(req.body.transcript ?? "").trim();
     let source = "typed";
-    if (!transcript && req.file) {
-      try { transcript = await extractText(req.file.originalname, req.file.mimetype, req.file.buffer); } catch (e) { throw new NotValid((e as Error).message); }
+    let transcribedBy: string | null = null;
+    const file = req.file;
+    const audio = !transcript && file && isAudio(file.originalname, file.mimetype) ? file : undefined;
+    if (audio) {
+      // The recording is held in memory, transcribed outside any transaction, and dropped unless the server is set to keep recordings.
+      const tr = getTranscriber();
+      transcript = (await tr.transcribe(audio.buffer, audio.originalname, audio.mimetype)).trim();
+      source = "audio";
+      transcribedBy = tr.name;
+    } else if (!transcript && file) {
+      if (file.size > MAX_FILE_MB * 1024 * 1024) throw new NotValid(`That file is larger than ${MAX_FILE_MB} MB.`);
+      try { transcript = await extractText(file.originalname, file.mimetype, file.buffer); } catch (e) { throw new NotValid((e as Error).message); }
       source = "file";
     }
     if (!transcript) throw new NotValid("Type, paste or upload the transcript.");
@@ -131,13 +152,16 @@ export function createApp(db: Db): express.Express {
       const cols = parseKind("visit", { ...req.body, transcript });
       const clinician = (await q("SELECT 1 FROM users WHERE id = $1 AND role = 'clinician' AND removed_at IS NULL", [cols.clinician_id]))[0];
       if (!clinician) throw new NotValid("Pick a clinician for the visit.");
-      const ins = insertSql("visits", { org_id: u.orgId, ...cols, transcript_source: source, created_by: u.id });
+      const ins = insertSql("visits", { org_id: u.orgId, ...cols, transcript_source: source, transcribed_by: transcribedBy, created_by: u.id });
       const row = (await q(ins.text, ins.params))[0];
-      await audit(q, u, "create_visit", { kind: "visit", id: row.id }, `transcript ${source}`);
+      if (audio && env.keepRecordings) {
+        await q("INSERT INTO recordings (org_id, visit_id, file_name, mime_type, bytes, transcribed_by) VALUES ($1,$2,$3,$4,$5,$6)", [u.orgId, row.id, audio.originalname.slice(0, 200), audio.mimetype, audio.buffer, transcribedBy]);
+      }
+      await audit(q, u, "create_visit", { kind: "visit", id: row.id }, `transcript ${source}${transcribedBy ? `, transcribed by ${transcribedBy}, recording ${env.keepRecordings ? "kept" : "not kept"}` : ""}`);
       return row.id as number;
     });
-    flashTo(res, `/visits/${vid}`, "Visit saved.");
-  }, upload.single("file"));
+    flashTo(res, `/visits/${vid}`, source === "audio" ? "Recording transcribed. Read the transcript against what was said before you draft the note." : "Visit saved.");
+  }, uploadVisit.single("file"));
 
   get("/visits/:id", async (req, res) => {
     const vid = id(req.params.id);
@@ -325,13 +349,13 @@ export function createApp(db: Db): express.Express {
   // ── Errors, said plainly ──
   app.use((req, res) => { res.status(404); show(req, res, "Not found", `<div class="card"><h1>Not found</h1><p><a href="/">Back to visits</a></p></div>`).catch(() => res.end()); });
   app.use((err: Error & { status?: number; code?: string }, req: Request, res: Response, _next: NextFunction) => {
-    const known = err instanceof Refused || err instanceof NotValid || err instanceof NotFound;
+    const known = err instanceof Refused || err instanceof NotValid || err instanceof NotFound || err instanceof CannotTranscribe;
     const tooBig = err.code === "LIMIT_FILE_SIZE";
     // A refusal raised by a database guard (signed notes, approved documents) is a plain sentence written in the migration.
     const guard = err.code === "P0001";
     const status = known ? err.status ?? 400 : tooBig ? 413 : guard ? 409 : 500;
     if (status === 500) console.error("[error]", req.method, req.path, err);
-    const message = known || guard ? err.message : tooBig ? `That file is larger than ${MAX_FILE_MB} MB.` : "Something went wrong. Nothing was saved.";
+    const message = known || guard ? err.message : tooBig ? `That file is too large. Recordings may be up to ${MAX_AUDIO_MB} MB and transcript files up to ${MAX_FILE_MB} MB.` : "Something went wrong. Nothing was saved.";
     res.status(status);
     show(req, res, "Could not do that", `<div class="card"><h1>Could not do that</h1><p class="flash bad">${esc(message)}</p><p><a href="/">Visits</a></p></div>`).catch(() => res.end());
   });

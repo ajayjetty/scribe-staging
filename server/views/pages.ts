@@ -50,7 +50,7 @@ export function patientPage(p: Row, visits: Row[]): Html {
   <div class="card"><table>${visits.map((v) => `<tr><td>${esc(day(v.visit_date))}</td><td><a href="/visits/${v.id}">${esc(v.reason || words(v.visit_type))}</a></td></tr>`).join("") || `<tr><td class="muted">No visits yet.</td></tr>`}</table></div>`;
 }
 
-export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csrf: string, patientId?: number): Html {
+export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csrf: string, patientId: number | undefined, audio: { demo: boolean; keep: boolean; transcriber: string; keys: string[] }): Html {
   const today = new Date().toISOString().slice(0, 10);
   return `<h1>New visit</h1><div class="card"><form method="post" action="/visits" enctype="multipart/form-data">${csrfField(csrf)}
   <div class="grid"><div><label>Patient</label><select name="patientId" required>${patients.map((p) => option(String(p.id), `${p.given_name} ${p.family_name} (${p.record_number})`, p.id === patientId)).join("")}</select></div>
@@ -59,8 +59,9 @@ export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csr
   <div><label>Visit type</label><select name="visitType">${VISIT_TYPES.map((t) => option(t, words(t))).join("")}</select></div>
   <div><label>Reason for visit (optional)</label><input name="reason"></div></div>
   <label>Transcript: type or paste it here</label><textarea name="transcript" rows="14" placeholder="Clinician: ...&#10;Patient: ..."></textarea>
-  <label>Or upload a transcript file (.txt, .docx or .pdf)</label><input type="file" name="file" accept=".txt,.md,.docx,.pdf,.vtt,.srt">
-  <p class="muted">Audio upload with transcription is not built yet. See KNOWN_ISSUES.md.</p>
+  <label>Or upload a transcript file (.txt, .docx or .pdf) or a recording of the visit (.wav, .mp3, .m4a, .webm)</label><input type="file" name="file" accept=".txt,.md,.docx,.pdf,.vtt,.srt,.wav,.mp3,.m4a,.mp4,.webm,.ogg,.flac,audio/*">
+  <p class="muted">A recording is turned into a transcript by: <b>${esc(audio.transcriber)}</b>. ${audio.keep ? "This server keeps the recording beside the visit." : "The recording is not kept once its transcript is saved."} Record only with the consent your organisation requires.</p>
+  ${audio.demo ? `<p class="muted">Demo recordings to try (a plain tone each, not speech; the stand-in hands back that demo visit's made-up transcript): ${audio.keys.map((k) => `<a href="/demo/recordings/${k}.wav">${k}</a>`).join(", ")}.</p>` : ""}
   <p><button>Save visit</button></p></form></div>`;
 }
 

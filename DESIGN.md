@@ -22,7 +22,7 @@ Scribe is a free, open-source (MIT) AI scribe for healthcare. It drafts the clin
 
 ## The flow
 
-1. **Visit in.** A typed or pasted transcript, or a text, Word or PDF file. Audio upload with transcription is a later step (see `KNOWN_ISSUES.md`).
+1. **Visit in.** A typed or pasted transcript, a text, Word or PDF file, or an uploaded recording that a pluggable transcriber turns into a transcript (`server/transcribe/`). After that step a recorded visit follows the same flow.
 2. **Draft.** The model drafts the note in the format the clinician picks (SOAP, History and Physical, DAP, Progress note). Every line carries the exact words of the transcript it came from. Code checks that those words really are in the transcript. A line whose words cannot be found is marked "not found in the transcript" and listed first.
 3. **Review and sign.** The clinician edits any line (an edited line is marked as the clinician's own), removes lines, adds lines. Signing is refused while any line is still marked "not found". A signed note cannot be changed: the database refuses the write. A correction is a new version that is signed again.
 4. **Paperwork.** From the signed note only: referral letter, prior-authorization letter, visit summary for the patient, suggested billing codes. Letters are Word templates with blanks; code fills each blank from a typed field with no model call where a field exists. Each filled blank is stored as a row with its value and its source.
@@ -68,6 +68,7 @@ Each kind of record is one contract in `server/kinds.ts`: its table, its fields 
 | `form_templates` | name, kind (choice), the Word file, the map from each blank to a field |
 | `documents` | note, note version, template, kind, status (draft, approved, out of date), approved by, approved at, hash |
 | `document_fields` | document, blank, label, value, source (choice), source reference, source words |
+| `recordings` | visit, file name, type, the bytes, which transcriber. Kept only when the server is set to keep recordings. |
 | `audit_events` | who, what (choice), which record, when, from which address. Rows can be added and read, never changed or removed. |
 
 Every table above except `orgs` carries an `org_id` and a row rule on it; `orgs` has a row rule on its own id.
@@ -119,7 +120,7 @@ Read from each vendor's own public home page on 2026-11-20. Only what the page s
 | DeepScribe | documentation, automated coding | not stated | no |
 | Ambience Healthcare | notes, orders, instructions, coding classifications | not stated | no |
 
-All eight capture the conversation as it happens. Scribe starts from a transcript and does not record audio yet; that is the clear gap today.
+All eight capture the conversation as it happens. Scribe takes an uploaded recording or a transcript and does not record live yet; that is the clear gap today. The full comparison and gap list are in `docs/STATE-OF-THE-ART.md`.
 
 Where Scribe aims to be best:
 

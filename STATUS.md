@@ -33,6 +33,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 - Design (`DESIGN.md`), schema with a wall between organisations, sign-in, three roles, audit trail.
 - Note drafting in four formats with the source of every line, clinician edit and signature, corrections as new versions.
 - Paperwork from the signed note: referral letter, prior-authorization letter, patient visit summary, suggested billing codes. One made-up example of each in `docs/examples/`, produced by the real flow and pinned by tests.
+- Recording upload with a pluggable transcriber (stand-in, or any server with the OpenAI audio API). Recordings are dropped once transcribed unless the server is set to keep them. Tasks 1 to 5.
 - A stand-in model so everything runs with no key. Providers for Anthropic and for any OpenAI-compatible server.
 - `README.md`, `MANUAL_TEST.md`, `KNOWN_ISSUES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.
 
@@ -40,7 +41,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 66 tests pass on the in-process database | `npm test` | 2026-11-20 |
+| 75 tests pass on the in-process database | `npm test` | 2026-11-21 |
 | The same suite passes on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; it found and fixed two bugs in that path | 2026-11-20 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
@@ -50,12 +51,13 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 - `docker compose up` has never been run (the build machine cannot run Docker).
 - No draft has been made with a live model key. No key is on file for this project.
+- No real transcription server has been run; the provider is tested against a fake server.
 - No clinician has reviewed any output.
 - `MANUAL_TEST.md` has not been walked at phone width.
 
 ## In progress
 
-- Task 1 of `TASKS.md`: a stand-in transcriber and a transcriber interface.
+- Task 6 of `TASKS.md`: walk `MANUAL_TEST.md` in a browser at desktop width.
 
 ## Next task
 

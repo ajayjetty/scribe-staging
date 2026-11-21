@@ -28,4 +28,13 @@ export const env = {
     name: str("MODEL_NAME"),
     baseUrl: str("MODEL_BASE_URL"),
   },
+  /** Turning a recording into a transcript. See server/transcribe/index.ts. */
+  transcribe: {
+    provider: (str("TRANSCRIBE_PROVIDER", "standin") || "standin") as "standin" | "openai-compatible",
+    apiKey: str("TRANSCRIBE_API_KEY"),
+    model: str("TRANSCRIBE_MODEL"),
+    baseUrl: str("TRANSCRIBE_BASE_URL"),
+  },
+  /** 1 keeps each uploaded recording in the database beside its visit. Default: the recording is dropped once its transcript is saved. */
+  keepRecordings: str("KEEP_RECORDINGS") === "1",
 };

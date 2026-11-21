@@ -5,13 +5,14 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 ## Not verified yet
 
 - **The Docker compose path has not been run.** The machine this was built on cannot run Docker. What was proven instead, on 2026-11-20: a fresh clone started with `npm install` and `npm run demo`; and the whole test suite, the first-admin script and the app itself run against a real PostgreSQL 17 server (`npm run test:postgres`). `docker compose up` itself is untested until someone runs `MANUAL_TEST.md` part A with Docker.
+- **No real transcription server has been run.** The transcription provider is tested against a fake server only. The default stand-in is not speech recognition: it recognises the made-up demo recordings, which are plain tones, and refuses everything else.
 - **No call to a real model has been made.** The Anthropic and OpenAI-compatible providers are written and type-checked, and the path after a model answers is tested with a made-up answer. Nobody has yet run a draft with a live key.
 - **No clinician has reviewed the output.** The demo transcripts and recorded drafts were written by the builders, not by clinicians.
 - **Scanned PDFs.** A PDF with no text layer is refused. There is no OCR.
 
 ## Not built yet
 
-- **Audio.** There is no recording and no audio upload. The visit must arrive as text. The paid scribes capture the conversation as it happens; this is the largest gap.
+- **Live audio.** A recording can be uploaded and is turned into a transcript by a transcriber you configure. There is no recording in the browser yet, no speaker separation, and no timestamps. The paid scribes capture the conversation as it happens; this is still the largest gap.
 - **No connection to any health record system.** Nothing is read from or written to one. Export is a Word file that a person handles.
 - **Sending.** Scribe does not fax, email or submit anything. That is on purpose for now.
 - **PDF output.** Documents are exported as Word files only.

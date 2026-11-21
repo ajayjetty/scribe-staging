@@ -15,7 +15,7 @@ It runs on your own servers. MIT licensed.
 
 ## What it does
 
-1. **Takes a visit.** Type or paste the transcript, or upload a text, Word or PDF file.
+1. **Takes a visit.** Type or paste the transcript, upload a text, Word or PDF file, or upload a recording of the visit, which a transcriber you choose turns into a transcript.
 2. **Drafts the note** in the format you pick: SOAP, History and Physical, DAP or Progress note. Every line shows the exact words of the transcript it came from. Click a line and the words light up in the transcript.
 3. **Checks its own draft.** Code looks for each line's source words in the transcript. A line whose words are not there is marked "not found in the transcript" and the note cannot be signed until a clinician edits or removes it.
 4. **Waits for the clinician.** The clinician edits, adds, removes, and signs. A signed note cannot be changed. A correction is a new version that is signed again.
@@ -72,6 +72,8 @@ There is one place for the model key: the `.env` file. Copy `.env.example` to `.
 | `MODEL_PROVIDER=standin` | The default. No key, no network. Not a model: it replays recorded drafts for the demo visits and sorts sentences by simple rules for anything else. |
 | `MODEL_PROVIDER=anthropic` | Your own Anthropic key in `MODEL_API_KEY`. |
 | `MODEL_PROVIDER=openai-compatible` | Any server that speaks the OpenAI chat API. Set `MODEL_BASE_URL` and `MODEL_NAME`. This includes a model running in your own building. |
+
+Recordings work the same way, with `TRANSCRIBE_PROVIDER`: the default stand-in is not speech recognition and only knows the made-up demo recordings; `openai-compatible` sends the recording to any server with the OpenAI audio transcription API, including a Whisper server on your own network. A recording is dropped once its transcript is saved unless you set `KEEP_RECORDINGS=1`. No real transcription server has been run by the builders yet.
 
 With a hosted model, each transcript is sent to that vendor. With the stand-in or a model on your own network, nothing leaves the server. The app shows which is in use at the top of every page. Whether you may send patient data to a vendor, and under what agreement, is your decision and your responsibility.
 

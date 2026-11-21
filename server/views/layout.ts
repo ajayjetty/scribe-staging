@@ -7,7 +7,7 @@ export type Html = string;
 
 export const SAFETY_LINE = "The clinician reviews and signs every note. Scribe gives no medical advice, makes no diagnosis and is not a medical device.";
 
-export type PageOpts = { title: string; user?: User; csrf?: string; flash?: string; error?: string; modelName?: string; modelLeaves?: boolean; demo?: boolean; orgName?: string };
+export type PageOpts = { title: string; user?: User; csrf?: string; flash?: string; error?: string; modelName?: string; modelLeaves?: boolean; transcriberName?: string; transcriberLeaves?: boolean; demo?: boolean; orgName?: string };
 
 export function page(o: PageOpts, body: Html): Html {
   const nav = o.user ? `<nav>
@@ -20,7 +20,7 @@ export function page(o: PageOpts, body: Html): Html {
 <title>${esc(o.title)} · Scribe</title><link rel="stylesheet" href="/app.css"></head><body>
 <header><a class="brand" href="/">Scribe</a>${nav}</header>
 <div class="safety">${esc(SAFETY_LINE)}${o.demo ? " Demo data is made up." : ""}</div>
-${o.modelName ? `<div class="model ${o.modelLeaves ? "leaves" : ""}">Drafting with: <b>${esc(o.modelName)}</b>. ${o.modelLeaves ? "Transcripts are sent to this model service, outside this server." : "Nothing leaves this server."}</div>` : ""}
+${o.modelName ? `<div class="model ${o.modelLeaves || o.transcriberLeaves ? "leaves" : ""}">Drafting with: <b>${esc(o.modelName)}</b>. ${o.modelLeaves ? "Transcripts are sent to this model service, outside this server." : "Transcripts stay on this server."}${o.transcriberName ? ` Transcribing recordings with: <b>${esc(o.transcriberName)}</b>. ${o.transcriberLeaves ? "Recordings are sent to this transcription service, outside this server." : "Recordings stay on this server."}` : ""}${!o.modelLeaves && !o.transcriberLeaves ? " Nothing leaves this server." : ""}</div>` : ""}
 <main>
 ${o.flash ? `<div class="flash">${esc(o.flash)}</div>` : ""}${o.error ? `<div class="flash bad">${esc(o.error)}</div>` : ""}
 ${body}

@@ -8,11 +8,11 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 
 ## December 2026: Proven foundations and audio in
 
-1. [ ] Stand-in transcriber and a transcriber interface (`server/transcribe/`). Proof: test: a made-up audio file becomes the recorded transcript with no key.
-2. [ ] Audio upload on the new-visit form (wav, mp3, m4a, webm; size limit). Proof: HTTP test uploads a made-up recording and lands on a visit with source `audio`.
-3. [ ] Keep the recording only until the transcript is saved, with a setting to keep it. Proof: test: file gone after save when the setting is off.
-4. [ ] OpenAI-compatible transcription provider (any server with `/audio/transcriptions`, including a local one). Proof: test with a fake server; page says whether audio leaves the server.
-5. [ ] Show the transcriber in use at the top of the page, like the model. Proof: page test.
+1. [x] Stand-in transcriber and a transcriber interface (`server/transcribe/`). Proof: test: a made-up audio file becomes the recorded transcript with no key.
+2. [x] Audio upload on the new-visit form (wav, mp3, m4a, webm; size limit). Proof: HTTP test uploads a made-up recording and lands on a visit with source `audio`.
+3. [x] Keep the recording only until the transcript is saved, with a setting to keep it. Proof: test: file gone after save when the setting is off.
+4. [x] OpenAI-compatible transcription provider (any server with `/audio/transcriptions`, including a local one). Proof: test with a fake server; page says whether audio leaves the server.
+5. [x] Show the transcriber in use at the top of the page, like the model. Proof: page test.
 6. [ ] Walk every step of `MANUAL_TEST.md` in a browser at desktop width and fix what breaks. Proof: each step ticked in `docs/manual-test-runs/2026-12.md`.
 7. [ ] Walk it again at phone width; make the visit, document and audit pages usable on a phone. Proof: screenshots at 375 px in `docs/`.
 8. [ ] Use-case walk-throughs in `docs/use-cases/`: clinic, hospital department, builder. Proof: three files, each following a made-up person through real screens.
