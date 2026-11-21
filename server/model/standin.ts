@@ -59,11 +59,38 @@ export function sortByRules(transcript: string, format: FormatRef): Draft {
   return draft;
 }
 
+const HEADING: Array<[RegExp, Part]> = [
+  [/^(subjective|history|history of present illness|chief complaint|interval history)\b[.:,]?\s*/i, "history"],
+  [/^(objective|exam|examination|physical exam|vitals)\b[.:,]?\s*/i, "exam"],
+  [/^(assessment|impression)\b[.:,]?\s*/i, "assessment"],
+  [/^(plan|plan of care)\b[.:,]?\s*/i, "plan"],
+];
+
+/**
+ * A dictated note, sorted by the headings the clinician speaks ("Assessment. ..."). Every sentence is theirs and
+ * is kept word for word; a sentence before any heading is filed as history. Not a model.
+ */
+export function sortDictation(transcript: string, format: FormatRef): Draft {
+  const draft: Draft = { items: [], medications: [], vitals: [], problems: [], planItems: [] };
+  let part: Part = "history";
+  for (const raw of transcript.split("\n")) {
+    for (let s of sentences(raw.replace(CLINICIAN, "").trim())) {
+      const h = HEADING.find(([re]) => re.test(s));
+      if (h) { part = h[1]; s = s.replace(h[0], "").trim(); }
+      if (s.split(/\s+/).length < 2) continue;
+      draft.items.push({ section: sectionForPart(format, part), text: s, quote: s });
+      if (part === "assessment") draft.problems.push({ description: s, quote: s });
+    }
+  }
+  return draft;
+}
+
 export function standinModel(): Model {
   return {
     name: "stand-in (not a model)",
     leavesServer: false,
-    async draft(transcript, format) {
+    async draft(transcript, format, style) {
+      if (style?.dictation) return sortDictation(transcript, format);
       const rec = RECORDED.get(fingerprint(transcript));
       if (!rec) return sortByRules(transcript, format);
       return { ...rec, items: rec.items.map((i) => ({ section: sectionForPart(format, i.part), text: i.text, quote: i.quote })) };

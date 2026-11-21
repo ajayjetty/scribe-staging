@@ -6,7 +6,8 @@ import { createApp } from "../server/app";
 import { loadSecret } from "../server/auth";
 import { DEMO_PASSWORD } from "../server/demo/seed";
 import { demoRecording } from "../server/demo/recordings";
-import { sortByRules } from "../server/model/standin";
+import { sortByRules, sortDictation, standinModel } from "../server/model/standin";
+import { draftPrompt } from "../server/model/llm";
 import { purgeRecordings } from "../server/recordings";
 import { renameSpeakers, speakersOf } from "../server/speakers";
 import { inTurn, openAiCompatibleTranscriber, setTranscriber, standinTranscriber, transcriptionsWaiting } from "../server/transcribe";
@@ -77,6 +78,30 @@ describe("who is speaking", () => {
     expect(new Set(before.items.map((i) => i.section))).toEqual(new Set(["subjective"]));
     const after = sortByRules(renameSpeakers(t.text, { "Speaker 1": "Clinician", "Speaker 2": "Patient" }).text, "soap");
     expect(after.items.map((i) => i.section)).toEqual(["subjective", "objective", "assessment", "plan"]);
+  });
+});
+
+describe("dictation: the clinician speaks the note", () => {
+  const said = "Subjective. Patient reports three days of ankle pain after a fall. No numbness. Objective. Swelling over the outer ankle. Blood pressure 118 over 76. Assessment. Ankle sprain. Plan. Rest and ice. Follow up in two weeks.";
+  it("is sorted by the headings the clinician speaks, every sentence kept word for word as theirs", async () => {
+    const d = sortDictation(said, "soap");
+    expect(d.items.map((i) => [i.section, i.text])).toEqual([
+      ["subjective", "Patient reports three days of ankle pain after a fall."], ["subjective", "No numbness."],
+      ["objective", "Swelling over the outer ankle."], ["objective", "Blood pressure 118 over 76."],
+      ["assessment", "Ankle sprain."], ["plan", "Rest and ice."], ["plan", "Follow up in two weeks."],
+    ]);
+    for (const i of d.items) { expect(said).toContain(i.text); expect(i.quote).toBe(i.text); }
+    expect(d.problems).toEqual([{ description: "Ankle sprain.", quote: "Ankle sprain." }]);
+    // The same words drafted as a conversation are all filed as history: the mode is what makes the speaker the author.
+    expect(new Set((await standinModel().draft(said, "soap")).items.map((i) => i.section))).toEqual(new Set(["subjective"]));
+    expect((await standinModel().draft(said, "soap", { style: "bullets", length: "standard", dictation: true })).items).toHaveLength(7);
+  });
+  it("tells a real model the speaker is the author and that spoken headings are not lines", () => {
+    const p = draftPrompt(said, "soap", { style: "bullets", length: "standard", dictation: true });
+    expect(p.user).toContain("is the clinician dictating their own SOAP note");
+    expect(p.user).toContain("They are the author.");
+    expect(draftPrompt(said, "soap").user).toContain("Draft a SOAP note from the visit transcript below.");
+    expect(p.system).toContain("Every item carries \"quote\"");
   });
 });
 
@@ -187,6 +212,34 @@ describe("in the app", () => {
     const timed = await upload(demoRecording("kneePain"), "visit2.wav", "audio/wav");
     expect((await within(w, w.orgA, (q) => q("SELECT transcript_marks FROM visits WHERE id = $1", [timed])))[0].transcript_marks).toEqual([{ at: 0, seconds: 0.4 }, { at: 51, seconds: 6.2 }]);
     setTranscriber(standinTranscriber());
+  });
+
+  it("a visit saved as dictation is drafted as dictation, and the page says so", async () => {
+    setTranscriber(standinTranscriber());
+    const p = (await within(w, w.orgA, (q) => q("SELECT p.id AS pid, u.id AS uid FROM patients p, users u WHERE u.role = 'clinician' LIMIT 1")))[0];
+    const r = await post("/visits", { patientId: String(p.pid), clinicianId: String(p.uid), visitDate: "2026-12-01", visitType: "office", transcriptKind: "dictation",
+      transcript: "History. Cough for a week, worse at night. Exam. Lungs clear on both sides. Assessment. Likely viral cough. Plan. Fluids and rest. Return if fever develops." });
+    const vid = Number(r.headers.get("location")!.match(/visits\/(\d+)/)![1]);
+    expect((await within(w, w.orgA, (q) => q("SELECT transcript_kind FROM visits WHERE id = $1", [vid])))[0].transcript_kind).toBe("dictation");
+    expect((await post(`/visits/${vid}/draft`, { format: "soap" })).status).toBe(302);
+    const items = await within(w, w.orgA, (q) => q("SELECT i.section, i.text, i.source FROM note_items i JOIN notes n ON n.id = i.note_id WHERE n.visit_id = $1 ORDER BY i.position", [vid]));
+    expect(items.map((i) => i.section)).toEqual(["subjective", "objective", "assessment", "plan", "plan"]);
+    expect(items.every((i) => i.source === "transcript")).toBe(true);
+    expect(await (await fetch(`${base}/visits/${vid}`, { headers: { cookie } })).text()).toContain("This is the clinician's own dictation, not a conversation.");
+  });
+
+  it("can be added to a phone's home screen, and the worker keeps no page with anyone's data", async () => {
+    const m = await (await fetch(`${base}/manifest.webmanifest`)).json();
+    expect(m).toMatchObject({ name: "Scribe", display: "standalone", start_url: "/" });
+    expect((await fetch(`${base}/icon.svg`)).headers.get("content-type")).toContain("image/svg+xml");
+    const sw = await (await fetch(`${base}/sw.js`)).text();
+    expect(sw).toContain("KEEP=['/app.css','/offline']");
+    expect(sw).not.toMatch(/cache\.put|c\.put/); // nothing fetched later is ever stored
+    const offline = await (await fetch(`${base}/offline`)).text();
+    expect(offline).toContain("Scribe keeps nothing about patients on this device");
+    const page = await fetch(`${base}/visits/new`, { headers: { cookie } });
+    expect(page.headers.get("cache-control")).toBe("no-store");
+    expect(await page.text()).toContain('<link rel="manifest" href="/manifest.webmanifest">');
   });
 
   it("the new-visit page offers recording in the browser with the organisation's own reminder, and only this site may use the microphone", async () => {

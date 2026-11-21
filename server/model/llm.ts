@@ -29,9 +29,12 @@ const STYLE_SAYS = {
 export function draftPrompt(transcript: string, format: FormatRef, style?: Style): { system: string; user: string } {
   const f = defOf(format);
   const how = style ? [STYLE_SAYS[style.style], STYLE_SAYS[style.length]].filter(Boolean).join(" ") : "";
+  const what = style?.dictation
+    ? `The text below is the clinician dictating their own ${f.label} note after a visit. They are the author. Place what they dictate into the sections, keeping their meaning and their clinical words. Spoken headings such as "assessment" or "plan" tell you where the next sentences go and are not lines themselves.`
+    : `Draft a ${f.label} note from the visit transcript below.`;
   return {
     system: RULES,
-    user: `Draft a ${f.label} note from the visit transcript below.
+    user: `${what}
 
 Sections (use the key):
 ${f.sections.map((s) => `- ${s.key}: ${s.label}`).join("\n")}

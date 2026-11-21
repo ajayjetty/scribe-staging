@@ -63,7 +63,8 @@ export function newVisitPage(patients: Row[], clinicians: Row[], user: User, csr
   <div><label>Clinician</label><select name="clinicianId" required>${clinicians.map((c) => option(String(c.id), c.name, c.id === user.id)).join("")}</select></div>
   <div><label>Visit date</label><input type="date" name="visitDate" value="${today}" required></div>
   <div><label>Visit type</label><select name="visitType">${VISIT_TYPES.map((t) => option(t, words(t))).join("")}</select></div>
-  <div><label>Reason for visit (optional)</label><input name="reason"></div></div>
+  <div><label>Reason for visit (optional)</label><input name="reason"></div>
+  <div><label>What the words are</label><select name="transcriptKind">${option("conversation", "The visit: a conversation")}${option("dictation", "Dictation: the clinician speaking the note")}</select></div></div>
   <label>Transcript: type or paste it here</label><textarea name="transcript" rows="14" placeholder="Clinician: ...&#10;Patient: ..."></textarea>
   <div id="recorder" class="recorder" data-recording="idle"><b>Record the visit here</b>
     <p class="muted" style="margin:4px 0">${esc(audio.consent)}</p>
@@ -167,7 +168,8 @@ export function visitPage(a: { hasRecording: boolean; customFormats: Row[]; visi
     ${speakers.map((sp) => `<div class="row"><label style="margin:0;min-width:150px">${esc(sp.label)} <span class="muted">(${sp.lines} line${sp.lines === 1 ? "" : "s"})</span></label><input name="speaker:${esc(sp.label)}" value="${esc(sp.label)}" maxlength="40"></div>`).join("")}
     <p><button class="quiet">Rename speakers</button></p></form></details>` : "";
   const player = a.hasRecording ? `<audio id="recording" controls preload="none" src="/visits/${visit.id}/recording" style="width:100%;margin:6px 0"></audio>` : "";
-  const how = visit.transcript_source === "audio" ? `From a recording, transcribed by ${esc(visit.transcribed_by)}.` : visit.transcript_source === "file" ? "From an uploaded file." : "Typed or pasted.";
+  const kind = visit.transcript_kind === "dictation" ? " This is the clinician's own dictation, not a conversation." : "";
+  const how = kind + " " + (visit.transcript_source === "audio" ? `From a recording, transcribed by ${esc(visit.transcribed_by)}.` : visit.transcript_source === "file" ? "From an uploaded file." : "Typed or pasted.");
   return `${head}<div class="two"><div><div class="card sticky"><h2 style="margin-top:0">Transcript</h2><p class="muted" style="margin-top:0">${how}${visit.transcript_marks ? " Times in the recording are known for each part." : ""}</p>${player}<div id="transcript" class="transcript">${esc(visit.transcript)}</div>${speakerForm}${editVisit}</div></div>
     <div>${noteHtml}${paperwork}${versions}</div></div><script src="/app.js"></script>`;
 }

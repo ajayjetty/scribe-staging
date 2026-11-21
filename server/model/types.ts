@@ -53,7 +53,9 @@ export type CodePick = z.infer<typeof codesSchema>["picks"][number];
 
 export type CatalogCode = { code: string; description: string; terms: string[] };
 
-export type Style = { style: "bullets" | "prose"; length: "brief" | "standard" | "detailed" };
+export type Style = { style: "bullets" | "prose"; length: "brief" | "standard" | "detailed";
+  /** The words are the clinician dictating the note, not a conversation: the speaker is the author. */
+  dictation?: boolean };
 
 export interface Model {
   /** Shown on screen and stored on the note: which model drafted it. */

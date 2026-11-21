@@ -21,7 +21,7 @@ import { applyVocabulary, isCaptionFile, marksFromSegments, readCaptions, type M
 import { allowance, logged } from "./modelCalls";
 import { ModelDeclined, ModelUnreadable } from "./model/types";
 import { inOrg } from "./wall";
-import { CSS, esc, JS, page, RECORD_JS, type PageOpts } from "./views/layout";
+import { CSS, esc, ICON, JS, MANIFEST, OFFLINE, page, PWA_JS, RECORD_JS, SW_JS, type PageOpts } from "./views/layout";
 import * as pages from "./views/pages";
 
 const id = (v: unknown): number => {
@@ -43,12 +43,17 @@ export function createApp(db: Db): express.Express {
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("Permissions-Policy", "microphone=(self), camera=(), geolocation=()");
     res.setHeader("Cache-Control", "no-store");
-    res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; form-action 'self'");
     next();
   });
   app.get("/healthz", (_req, res) => { res.json({ ok: true }); });
   app.get("/app.css", (_req, res) => { res.type("css").send(CSS); });
   app.get("/app.js", (_req, res) => { res.type("js").send(JS); });
+  app.get("/manifest.webmanifest", (_req, res) => { res.type("application/manifest+json").send(MANIFEST); });
+  app.get("/icon.svg", (_req, res) => { res.type("image/svg+xml").send(ICON); });
+  app.get("/pwa.js", (_req, res) => { res.type("js").send(PWA_JS); });
+  app.get("/sw.js", (_req, res) => { res.type("js").send(SW_JS); });
+  app.get("/offline", (_req, res) => { res.send(OFFLINE); });
   app.get("/record.js", (_req, res) => { res.type("js").send(RECORD_JS); });
   app.use(cookieParser());
   app.use(express.urlencoded({ extended: false, limit: "1mb" }));
@@ -226,7 +231,7 @@ export function createApp(db: Db): express.Express {
       const cols = parseKind("visit", { ...req.body, transcript });
       const clinician = (await q("SELECT 1 FROM users WHERE id = $1 AND role = 'clinician' AND removed_at IS NULL", [cols.clinician_id]))[0];
       if (!clinician) throw new NotValid("Pick a clinician for the visit.");
-      const ins = insertSql("visits", { org_id: u.orgId, ...cols, transcript_source: source, transcribed_by: transcribedBy, created_by: u.id });
+      const ins = insertSql("visits", { org_id: u.orgId, ...cols, transcript_source: source, transcribed_by: transcribedBy, transcript_kind: req.body.transcriptKind === "dictation" ? "dictation" : "conversation", created_by: u.id });
       const marksJson = marks?.length ? JSON.stringify(marks) : null;
       const row = (await q(ins.text, ins.params))[0];
       if (marksJson) await q("UPDATE visits SET transcript_marks = ($1::text)::jsonb WHERE id = $2", [marksJson, row.id]);
@@ -276,7 +281,7 @@ export function createApp(db: Db): express.Express {
     });
     const def = custom ?? FORMATS[format as NoteFormat];
     const model = getModel();
-    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, def, req.user!.style));
+    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, def, { ...req.user!.style!, dictation: visit.transcript_kind === "dictation" }));
     const r = await walled(req, (q, u) => storeDraft(q, u, visit, format as NoteFormat, draft, model.name, custom));
     flashTo(res, `/visits/${vid}`, `Draft ready. ${r.untraced ? `${r.untraced} line${r.untraced === 1 ? "" : "s"} could not be found in the transcript and ${r.untraced === 1 ? "is" : "are"} marked.` : "Every line was found in the transcript."}${r.leftOut ? ` ${r.leftOut} typed fact${r.leftOut === 1 ? "" : "s"} did not fit and ${r.leftOut === 1 ? "was" : "were"} left out.` : ""} Review it before signing.`);
   });
@@ -297,7 +302,7 @@ export function createApp(db: Db): express.Express {
     const { note, visit } = await walled(req, async (q) => { const full = await getNote(q, nid); return { note: full.note, visit: await getVisit(q, full.note.visit_id) }; });
     if (note.status !== "draft") throw new Refused("A signed note cannot be changed. Make a correction as a new version.", 409);
     const model = getModel();
-    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, formatOf(note), req.user!.style));
+    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, formatOf(note), { ...req.user!.style!, dictation: visit.transcript_kind === "dictation" }));
     const r = await walled(req, (q, u) => replaceSection(q, u, nid, req.params.section, draft));
     await backToNote(req, res, nid, `That section was drafted again: ${r.lines} line${r.lines === 1 ? "" : "s"}${r.untraced ? `, ${r.untraced} not found in the transcript` : ""}. The other sections were left as they were.`);
   });

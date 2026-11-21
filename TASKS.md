@@ -57,7 +57,7 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 41. [x] Record in the browser with a visible recording state and a consent reminder the organisation words itself. Proof: browser test at desktop and phone width.
 42. [x] Pause, resume and discard a recording. Proof: browser test.
 43. [ ] Chunked upload so a long recording survives a dropped connection. Proof: test resumes at the last chunk.
-44. [ ] Dictation mode: the clinician speaks the note, not the visit. Proof: a format that treats the speaker as the author; test.
+44. [x] Dictation mode: the clinician speaks the note, not the visit. Proof: a format that treats the speaker as the author; test.
 45. [x] Telehealth: upload the call's audio or its caption file. Proof: tests for .vtt and .srt with speakers.
 46. [ ] Word error rate harness on made-up recordings read by volunteers or synthetic voices. Proof: `npm run eval:audio` prints a table.
 47. [x] Medical vocabulary hints for the transcriber from the organisation's own list. Proof: test: a listed drug name is spelled as listed.

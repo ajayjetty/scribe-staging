@@ -17,7 +17,7 @@ export function page(o: PageOpts, body: Html): Html {
       <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="${esc(o.csrf)}"><button class="link">Sign out</button></form>
     </nav>` : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(o.title)} · Scribe</title><link rel="stylesheet" href="/app.css"></head><body>
+<title>${esc(o.title)} · Scribe</title><link rel="stylesheet" href="/app.css"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b5d6b"><link rel="icon" href="/icon.svg" type="image/svg+xml"><script src="/pwa.js" defer></script></head><body>
 <header><a class="brand" href="/">Scribe</a>${nav}</header>
 <div class="safety">${esc(SAFETY_LINE)}${o.demo ? " Demo data is made up." : ""}</div>
 ${o.modelName ? `<div class="model ${o.modelLeaves || o.transcriberLeaves ? "leaves" : ""}">Drafting with: <b>${esc(o.modelName)}</b>. ${o.modelLeaves ? "Transcripts are sent to this model service, outside this server." : "Transcripts stay on this server."}${o.transcriberName ? ` Transcribing recordings with: <b>${esc(o.transcriberName)}</b>. ${o.transcriberLeaves ? "Recordings are sent to this transcription service, outside this server." : "Recordings stay on this server."}` : ""}${!o.modelLeaves && !o.transcriberLeaves ? " Nothing leaves this server." : ""}</div>` : ""}
@@ -92,6 +92,22 @@ B('stop').onclick=function(){if(rec&&rec.state!=='inactive')rec.stop();};
 B('discard').onclick=function(){if(rec&&rec.state!=='inactive'){discarding=true;rec.stop();}else{chunks=[];clearFile();clock.textContent='0:00';show('idle');}};
 window.addEventListener('beforeunload',function(e){if(box.dataset.recording==='recording'||box.dataset.recording==='paused'){e.preventDefault();e.returnValue='';}});
 show('idle');})();
+`;
+
+/** Lets a phone add Scribe to its home screen. The worker keeps only the look of the app and one offline page: never a page with anyone's data. */
+export const MANIFEST = JSON.stringify({ name: "Scribe", short_name: "Scribe", start_url: "/", display: "standalone", background_color: "#f6f7f9", theme_color: "#0b5d6b",
+  icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }] });
+export const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="20" fill="#0b5d6b"/><path d="M26 30h44M26 46h44M26 62h28" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`;
+export const PWA_JS = `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}`;
+export const OFFLINE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Offline · Scribe</title><link rel="stylesheet" href="/app.css"></head><body><header><span class="brand">Scribe</span></header><main><div class="card"><h1>You are offline</h1><p>Scribe keeps nothing about patients on this device, so there is nothing to show until the connection to your organisation's server is back.</p><p>A recording in progress on the new-visit page stays in that page until you save it.</p></div></main></body></html>`;
+export const SW_JS = `
+var SHELL='scribe-shell-1',KEEP=['/app.css','/offline'];
+self.addEventListener('install',function(e){e.waitUntil(caches.open(SHELL).then(function(c){return c.addAll(KEEP)}).then(function(){return self.skipWaiting()}));});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n!==SHELL}).map(function(n){return caches.delete(n)}))}).then(function(){return self.clients.claim()}));});
+// Pages are always fetched from the server and never stored. Offline, a page load gets the offline page; the style sheet comes from the shell.
+self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
+if(r.mode==='navigate'){e.respondWith(fetch(r).catch(function(){return caches.match('/offline')}));return;}
+if(u.pathname==='/app.css'){e.respondWith(fetch(r).catch(function(){return caches.match('/app.css')}));}});
 `;
 
 export const JS = `
