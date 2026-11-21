@@ -216,6 +216,15 @@ ${signed ? `<p class="sig"><b>Signed by ${esc(full.note.signed_by_name)}${full.n
 <p class="small">Drafted by: ${esc(full.note.drafted_by)}. ${esc(SAFETY_LINE)}</p></body></html>`;
 }
 
+export function modelUsePage(calls: Row[], a: { limit: number | null; used: number }, csrf: string): Html {
+  return `<h1>Model use</h1><p class="muted">One row per call to a model: who, what for, which model, how big, how long. The content of a transcript, a note or an answer is never kept here.</p>
+  <div class="card"><p><b>${a.used}</b> model call${a.used === 1 ? "" : "s"} this month${a.limit != null ? ` of a limit of <b>${a.limit}</b>` : ", with no limit set"}.</p>
+  <form method="post" action="/model-use/limit" class="row">${csrfField(csrf)}<label style="margin:0">Limit on model calls in a month (empty for none)</label><input name="limit" type="number" min="0" step="1" value="${a.limit ?? ""}" style="width:110px"><button class="quiet">Save limit</button></form>
+  <p class="muted">A warning shows from four fifths of the limit. At the limit, drafting stops with a plain message; notes can still be written and signed by hand.</p></div>
+  <div class="card"><table class="stack"><tr><th>When</th><th>Who</th><th>What for</th><th>Model</th><th>Sent</th><th>Returned</th><th>Took</th><th>Result</th></tr>
+  ${calls.map((c) => `<tr><td>${esc(when(c.at))}</td><td>${esc(c.user_name)}</td><td>${esc(c.purpose)}</td><td>${esc(c.model)}${c.left_server ? ` ${tag("untraced", "left this server")}` : ""}</td><td>${c.input_chars} characters</td><td>${c.output_chars ?? ""}${c.output_chars != null ? " characters" : ""}</td><td>${c.ms} ms${c.tries > 1 ? `, ${c.tries} tries` : ""}</td><td>${c.ok ? tag("ok", "worked") : tag("untraced", c.failure === "declined" ? "declined by the model" : c.failure === "unreadable" ? "answer unreadable" : "failed")}</td></tr>`).join("") || `<tr><td colspan="8" class="muted">No model calls yet.</td></tr>`}</table></div>`;
+}
+
 export function accountPage(user: User, csrf: string, minPassword: number): Html {
   return `<h1>Your account</h1><div class="card"><div class="grid"><div><div class="muted">Name</div>${esc(user.name)}${user.credentials ? `, ${esc(user.credentials)}` : ""}</div><div><div class="muted">Email</div>${esc(user.email)}</div><div><div class="muted">Role</div>${esc(user.role)}</div></div></div>
   <div class="card" style="max-width:480px"><h2 style="margin-top:0">Change your password</h2><form method="post" action="/account/password">${csrfField(csrf)}

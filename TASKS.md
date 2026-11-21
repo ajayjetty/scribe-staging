@@ -35,10 +35,10 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 22. [ ] Run the OpenAI-compatible provider against a local model server. Proof: a recorded run naming the model and its untraced rate on the eval set.
 23. [ ] Evaluation set: 40 made-up visits across 8 visit kinds with expected facts. Proof: `eval/visits/` and a loader test.
 24. [ ] Evaluation runner: untraced rate, missed facts, invented facts, per model. Proof: `npm run eval` prints a table; stand-in baseline committed.
-25. [ ] Refusal and cut-off handling with a retry and a plain message. Proof: tests with a fake provider for each stop reason.
+25. [x] Refusal and cut-off handling with a retry and a plain message. Proof: tests with a fake provider for each stop reason.
 26. [ ] Long transcripts: split by turns, draft in parts, merge with sources intact. Proof: test on a 20,000 word made-up transcript.
-27. [ ] Model call log per organisation: when, which model, sizes, never the content. Proof: table, admin page, test that no transcript text is stored in it.
-28. [ ] Spend cap per organisation with a warning before the stop. Proof: test: draft refused at the cap with a plain message.
+27. [x] Model call log per organisation: when, which model, sizes, never the content. Proof: table, admin page, test that no transcript text is stored in it.
+28. [x] Spend cap per organisation with a warning before the stop. Proof: test: draft refused at the cap with a plain message.
 29. [ ] Specialty note templates: primary care, behavioural health, orthopedics, pediatrics, physical therapy. Proof: five formats in `server/kinds.ts`, each with a made-up example.
 30. [ ] Custom note format builder for an admin (sections and their parts). Proof: test: a custom format drafts, signs and fills letters.
 31. [ ] Per-clinician style settings (bullets or prose, length) applied in the prompt only. Proof: test: style never changes the source check.

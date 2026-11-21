@@ -7,7 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { FORMATS, type NoteFormat } from "../kinds";
-import { codesSchema, draftSchema, plainSchema, type CatalogCode, type Model } from "./types";
+import { codesSchema, draftSchema, ModelDeclined, ModelUnreadable, plainSchema, type CatalogCode, type Model } from "./types";
 
 type Ask = <S extends z.ZodTypeAny>(system: string, user: string, schema: S) => Promise<z.infer<S>>;
 
@@ -39,7 +39,23 @@ ${transcript}
   };
 }
 
-export function llmModel(name: string, leavesServer: boolean, ask: Ask): Model {
+/** How many times the last call was sent, for the call log. */
+export const lastTries = { n: 1 };
+
+/** One more try when an answer is unreadable. A declined request is never sent again. */
+function withRetry(ask: Ask): Ask {
+  return async (system, user, schema) => {
+    lastTries.n = 1;
+    try { return await ask(system, user, schema); } catch (e) {
+      if (!(e instanceof ModelUnreadable)) throw e;
+      lastTries.n = 2;
+      return ask(system, user, schema);
+    }
+  };
+}
+
+export function llmModel(name: string, leavesServer: boolean, rawAsk: Ask): Model {
+  const ask = withRetry(rawAsk);
   return {
     name, leavesServer,
     async draft(transcript, format) {
@@ -82,9 +98,11 @@ export function anthropicModel(apiKey: string, modelName: string): Model {
       messages: [{ role: "user", content: user }],
       output_config: { format: zodOutputFormat(schema as any) },
     });
-    if (response.stop_reason === "refusal") throw new Error("The model declined this request. Nothing was drafted.");
-    if (response.stop_reason === "max_tokens" || response.parsed_output == null) throw new Error("The model's answer was cut off or could not be read. Nothing was drafted. Try again.");
-    return schema.parse(response.parsed_output);
+    if (response.stop_reason === "refusal") throw new ModelDeclined();
+    if (response.stop_reason === "max_tokens" || response.parsed_output == null) throw new ModelUnreadable();
+    const fit = schema.safeParse(response.parsed_output);
+    if (!fit.success) throw new ModelUnreadable("The model's answer did not fit the expected shape");
+    return fit.data;
   };
   return llmModel(`anthropic:${model}`, true, ask);
 }
@@ -117,9 +135,10 @@ export function openAiCompatibleModel(baseUrl: string, apiKey: string, modelName
     const body = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     const text = body.choices?.[0]?.message?.content ?? "";
     let json: unknown;
-    try { json = JSON.parse(text); } catch { throw new Error("The model's answer was not readable JSON. Nothing was drafted. Try again."); }
+    if (body.choices?.[0] && (body.choices[0] as { finish_reason?: string }).finish_reason === "content_filter") throw new ModelDeclined();
+    try { json = JSON.parse(text); } catch { throw new ModelUnreadable(); }
     const parsed = schema.safeParse(json);
-    if (!parsed.success) throw new Error("The model's answer did not fit the expected shape. Nothing was drafted. Try again.");
+    if (!parsed.success) throw new ModelUnreadable("The model's answer did not fit the expected shape");
     return parsed.data;
   };
   return llmModel(`openai-compatible:${modelName}`, !isLocalUrl(baseUrl), ask);

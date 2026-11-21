@@ -64,3 +64,8 @@ export interface Model {
   /** Codes from the given list that the signed note may support. Suggestions only. */
   codes(noteLines: string[], catalog: CatalogCode[]): Promise<CodePick[]>;
 }
+
+/** The model declined the request. Never retried: asking again would only ask the same thing. */
+export class ModelDeclined extends Error { status = 502; constructor() { super("The model declined this request. Nothing was drafted. You can write the note by hand, or try a different model."); } }
+/** The answer was cut off, empty, or not in the expected shape. Tried once more, then said plainly. */
+export class ModelUnreadable extends Error { status = 502; constructor(why = "The model's answer was cut off or could not be read") { super(`${why}. Nothing was drafted. Try again.`); } }

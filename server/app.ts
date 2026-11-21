@@ -16,6 +16,8 @@ import { addFact, addItem, amendNote, editFact, editItem, editVisit, exportNote,
 import { addTemplate, approveDocument, createDocument, editField, exportDocument, FIELDS, getDocument, getTemplate, loadContext, mapTemplate, plainSourceLines, type TemplateKind } from "./paperwork";
 import { demoRecording, DEMO_RECORDING_KEYS } from "./demo/recordings";
 import { CannotTranscribe, getTranscriber, isAudio, MAX_AUDIO_MB } from "./transcribe";
+import { allowance, logged } from "./modelCalls";
+import { ModelDeclined, ModelUnreadable } from "./model/types";
 import { inOrg } from "./wall";
 import { CSS, esc, JS, page, type PageOpts } from "./views/layout";
 import * as pages from "./views/pages";
@@ -58,6 +60,7 @@ export function createApp(db: Db): express.Express {
     const model = getModel(), tr = getTranscriber();
     const opts: PageOpts = { transcriberName: req.user ? tr.name : undefined, transcriberLeaves: tr.leavesServer, title, user: req.user, csrf: req.session?.csrf, demo: env.demoMode, modelName: req.user ? model.name : undefined, modelLeaves: model.leavesServer,
       flash: typeof req.query.flash === "string" ? req.query.flash : undefined, error: typeof req.query.error === "string" ? req.query.error : undefined };
+    if (req.user && !opts.error) opts.error = (await allowance(db, req.user.orgId)).warning ?? undefined;
     if (req.user) opts.orgName = (await walled(req, (q) => q("SELECT name FROM orgs WHERE id = current_org_id()")))[0]?.name;
     res.send(page(opts, body));
   };
@@ -215,7 +218,7 @@ export function createApp(db: Db): express.Express {
     // The model is called between two short transactions, never inside one.
     const visit = await walled(req, (q) => getVisit(q, vid));
     const model = getModel();
-    const draft = await model.draft(visit.transcript, format);
+    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, format));
     const r = await walled(req, (q, u) => storeDraft(q, u, visit, format, draft, model.name));
     flashTo(res, `/visits/${vid}`, `Draft ready. ${r.untraced ? `${r.untraced} line${r.untraced === 1 ? "" : "s"} could not be found in the transcript and ${r.untraced === 1 ? "is" : "are"} marked.` : "Every line was found in the transcript."}${r.leftOut ? ` ${r.leftOut} typed fact${r.leftOut === 1 ? "" : "s"} did not fit and ${r.leftOut === 1 ? "was" : "were"} left out.` : ""} Review it before signing.`);
   });
@@ -273,7 +276,7 @@ export function createApp(db: Db): express.Express {
       return { ctx: await loadContext(q, nid), needsPlain: Object.values(t.blank_map as Record<string, string>).includes("summary.plain") };
     });
     if (ctx.full.note.status !== "signed") throw new Refused("A document can only be made from the current signed note.", 409);
-    if (needsPlain) ctx.plain = await getModel().plain(plainSourceLines(ctx.full));
+    if (needsPlain) { const lines = plainSourceLines(ctx.full); ctx.plain = await logged(db, req.user!, getModel(), "plain", lines.join("\n").length, () => getModel().plain(lines)); }
     const did = await walled(req, async (q, u) => createDocument(q, u, { ...(await loadContext(q, nid)), plain: ctx.plain }, tid));
     flashTo(res, `/documents/${did}`, "Document filled. Check each blank and its source.");
   });
@@ -308,7 +311,8 @@ export function createApp(db: Db): express.Express {
     const nid = id(req.params.id);
     const full = await walled(req, (q) => getNote(q, nid));
     if (full.note.status !== "signed") throw new Refused("Codes are suggested from a signed note only.", 409);
-    const picks = await getModel().codes(codeSourceLines(full).map((l) => l.text), catalog());
+    const codeLines = codeSourceLines(full).map((l) => l.text);
+    const picks = await logged(db, req.user!, getModel(), "codes", codeLines.join("\n").length, () => getModel().codes(codeLines, catalog()));
     const r = await walled(req, async (q, u) => storeSuggestions(q, u, await getNote(q, nid), picks));
     await backToNote(req, res, nid, `${r.kept} new suggestion${r.kept === 1 ? "" : "s"}.${r.dropped ? ` ${r.dropped} dropped because the code or its words could not be checked.` : ""} These are suggestions only.`);
   });
@@ -378,6 +382,22 @@ export function createApp(db: Db): express.Express {
     });
     flashTo(res, "/team", "Person removed. They can no longer sign in. What they signed stays on record.");
   });
+  get("/model-use", async (req, res) => {
+    only(req.user!, "admin");
+    const rows = await walled(req, (q) => q("SELECT c.*, c.at::text AS at, u.name AS user_name FROM model_calls c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC LIMIT 300"));
+    await show(req, res, "Model use", pages.modelUsePage(rows, await allowance(db, req.user!.orgId), req.session!.csrf));
+  });
+  post("/model-use/limit", async (req, res) => {
+    only(req.user!, "admin");
+    const raw = String(req.body.limit ?? "").trim();
+    const limit = raw === "" ? null : Number(raw);
+    if (limit !== null && (!Number.isInteger(limit) || limit < 0)) throw new NotValid("The limit is a whole number, or empty for no limit.");
+    await walled(req, async (q, u) => {
+      await q("UPDATE orgs SET monthly_model_call_limit = $1 WHERE id = current_org_id()", [limit]);
+      await audit(q, u, "set_model_limit", undefined, limit === null ? "no limit" : `${limit} calls a month`);
+    });
+    flashTo(res, "/model-use", "Limit saved.");
+  });
   get("/audit", async (req, res) => {
     only(req.user!, "admin");
     const rows = await walled(req, async (q, u) => {
@@ -390,7 +410,7 @@ export function createApp(db: Db): express.Express {
   // ── Errors, said plainly ──
   app.use((req, res) => { res.status(404); show(req, res, "Not found", `<div class="card"><h1>Not found</h1><p><a href="/">Back to visits</a></p></div>`).catch(() => res.end()); });
   app.use((err: Error & { status?: number; code?: string }, req: Request, res: Response, _next: NextFunction) => {
-    const known = err instanceof Refused || err instanceof NotValid || err instanceof NotFound || err instanceof CannotTranscribe;
+    const known = err instanceof Refused || err instanceof NotValid || err instanceof NotFound || err instanceof CannotTranscribe || err instanceof ModelDeclined || err instanceof ModelUnreadable;
     const tooBig = err.code === "LIMIT_FILE_SIZE";
     // A refusal raised by a database guard (signed notes, approved documents) is a plain sentence written in the migration.
     const guard = err.code === "P0001";
