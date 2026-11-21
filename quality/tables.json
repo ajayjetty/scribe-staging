@@ -1,0 +1,26 @@
+{
+  "underContract": "patients, visits, medications, vitals, problems, plan_items: each field is declared with its type in server/kinds.ts, and tests/kinds.test.ts checks every declared field against the column's real type.",
+  "reviewed": {
+    "orgs": "An organisation's own details and settings. Typed columns: text names, a checked choice for the recording rule, whole numbers for days and the monthly ceiling.",
+    "users": "Sign-ins. Typed columns with checked choices for role, drafting style and length. The password is a hash.",
+    "notes": "One row per version of a note. Checked choices for format and status, a whole-number version, timestamps, the signer as a reference.",
+    "note_items": "The lines of a note. Each is text by nature, with a checked choice for its source and whole numbers for its place in the transcript.",
+    "code_suggestions": "A code, its description, the note words it rests on, a checked choice for its state.",
+    "form_templates": "A template file as bytes, a checked choice for its kind and its file type.",
+    "documents": "A filled document's state: checked choice for status, references, timestamps, the approval fingerprint.",
+    "document_fields": "One row per blank of a document. `value` is text because a blank on a letter holds text; it is never parsed back into a figure. Each row carries a checked choice for its source and what it came from.",
+    "audit_events": "Who did what to which record and when.",
+    "recordings": "A kept recording as bytes, with its file name and type.",
+    "model_calls": "One row per model call: whole numbers for sizes and time, a checked choice for purpose and failure. Never content.",
+    "note_formats": "An organisation's own note formats.",
+    "app_secrets": "The session key in demo mode. No grant to the role the app works as.",
+    "schema_migrations": "Which migrations have run."
+  },
+  "jsonColumns": {
+    "notes.format_def": "The sections of a custom format, copied onto the note so a later change to the format cannot change the note. Structure, not figures.",
+    "notes.draft_snapshot": "The lines of the draft as first written, for the what-changed view. Text lines, not figures.",
+    "form_templates.blank_map": "Which field fills each blank of a template: a map of names to names.",
+    "note_formats.sections": "The sections of a custom format.",
+    "visits.transcript_marks": "For each caption or segment, its place in the transcript and its time in seconds. Numbers stored as numbers."
+  }
+}

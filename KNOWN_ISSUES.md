@@ -52,7 +52,6 @@ Scribe has been checked against the project's quality standard (84 checks, three
 - **The audit trail does not keep old and new values (J1).** It records who changed which record and when, not what the value was before and after.
 - **Model cost is not recorded (J2).** Size and time are.
 - **More than one piece of code writes to the same table (A6).**
-- **No test migrates an older database up (K1),** and one migration renames a column.
-- **No check that every table is typed by contract or reviewed (B3), no check on module boundaries (A2).**
+- **A signature's fingerprint depends on the fields a typed fact has today.** If a later version adds a field to medications, vitals, problems or plan items, notes signed before it would stop verifying as intact unless the fingerprint is versioned first. The upgrade test will fail if that happens.
 - **Seven newer screens were not checked at phone width (M4):** settings, formats, model use, account, templates, people, what changed.
 - **Level 2 and 3 gaps,** among them: no real-model run (C6, D2), tests never shown to fail by breaking the code (C4), no written success criteria for the evaluation (D1), no secret scan or name guard in CI (H1, H4), no licence list (I2), no code of conduct, changelog or named maintainer (L6), no accessibility run (M1), no export or erase of a patient's data (H6), no measured cost or latency (J3).

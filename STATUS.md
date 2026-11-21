@@ -53,8 +53,8 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 163 tests pass on the in-process database | `npm test` | 2026-11-21 |
-| The same 137 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
+| 170 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| The same 170 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
 | `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |
@@ -120,7 +120,7 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
 | 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
 
-Quality: Scribe has been checked against the 84 checks of the project's quality standard. It does not yet hold level 1 (9 of 19 pass, 6 fail; A4, K3, B5 and J4 are fixed). `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the plan, worst first.
+Quality: Scribe has been checked against the 84 checks of the project's quality standard. It does not yet hold level 1 (12 of 19 pass, 3 fail: J1, J2, A6). `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the plan, worst first.
 
 ## Not proven
 
@@ -136,7 +136,7 @@ Quality: Scribe has been checked against the 84 checks of the project's quality 
 
 ## Next task
 
-Quality before features. Work down the level 1 failures in `QUALITY-AUDIT.md` in the order given there. A4, K3, B5 and J4 are done. Next: J1 (old and new values in the audit trail), then J2, A6, K1, B3, A2, M4. After each fix: update the check's line in `quality/EVIDENCE.md` with the command and its output, remove the line from `KNOWN_ISSUES.md` in the same commit, run `npm run verify`, commit, push. New feature tasks (58 onward) wait until level 1 holds.
+Quality before features. Work down the level 1 failures in `QUALITY-AUDIT.md` in the order given there. Done: A4, K3, B5, J4, A2, B3, K1. Still failing at level 1: J1 (old and new values and the request in the audit trail), J2 (model cost, and a command that prints the calls), A6 (one write path per table). Partly: M4 (seven screens not checked at phone width), A5 (not a standing check). Do J1, then J2, then A6. After each fix: update the check's line in `quality/EVIDENCE.md` with the command and its output, remove the line from `KNOWN_ISSUES.md` in the same commit, run `npm run verify`, commit, push. New feature tasks (58 onward) wait until level 1 holds.
 
 Skipped, with the reason. Come back when the reason is gone:
 
