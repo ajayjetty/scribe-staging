@@ -1,5 +1,5 @@
 /** Start: open the database, bring the schema up to date, load demo data if asked, listen. */
-import { env } from "./env";
+import { env, startupProblems } from "./env";
 import { migrate, openPglite, openPostgres } from "./db";
 import { loadSecret } from "./auth";
 import { createApp } from "./app";
@@ -8,6 +8,12 @@ import { getModel } from "./model";
 import { purgeRecordings } from "./recordings";
 
 async function main(): Promise<void> {
+  const problems = startupProblems(env);
+  if (problems.length) {
+    for (const p of problems) console.error(`[settings] ${p}`);
+    console.error("[settings] Scribe did not start. Fix the settings above, or use DEMO_MODE=1 to look around with made-up data.");
+    process.exit(1);
+  }
   const db = env.databaseUrl ? await openPostgres(env.databaseUrl) : await openPglite(env.dataDir);
   const ran = await migrate(db);
   if (ran.length) console.log(`[db] applied ${ran.join(", ")}`);

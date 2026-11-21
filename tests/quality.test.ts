@@ -6,6 +6,7 @@ import type { Server } from "node:http";
 import { visitId, world, within, type World } from "./helpers";
 import { createApp, safeErrorLine } from "../server/app";
 import { loadSecret } from "../server/auth";
+import { env, startupProblems } from "../server/env";
 import { DEMO_PASSWORD, lockDemoSignIns } from "../server/demo/seed";
 import { getModel, setModel } from "../server/model";
 import { llmModel } from "../server/model/llm";
@@ -152,6 +153,22 @@ describe("leaving demo mode", () => {
     expect((await signIn("admin@harbor.demo", "their-own-long-password")).ok).toBe(true);
     expect(await lockDemoSignIns(w.db)).toBe(0);
     expect((await w.db.q("SELECT count(*)::int AS n FROM notes WHERE signed_by IS NOT NULL"))[0].n).toBeGreaterThan(0); // what they signed stays
+  });
+});
+
+describe("starting for real use", () => {
+  const real = { ...env, demoMode: false, sessionSecret: "x".repeat(40), model: { ...env.model, provider: "standin" as const }, transcribe: { ...env.transcribe, provider: "standin" as const } };
+  it("is refused without a session secret of your own, and allowed with one; demo mode needs none", () => {
+    expect(startupProblems({ ...real, sessionSecret: "" })[0]).toContain("SESSION_SECRET is not set");
+    expect(startupProblems({ ...real, sessionSecret: "too-short" })[0]).toContain("shorter than 32 characters");
+    expect(startupProblems(real)).toEqual([]);
+    expect(startupProblems({ ...real, demoMode: true, sessionSecret: "" })).toEqual([]);
+  });
+  it("is refused when a provider is named but not fully set, or misspelled, so it never falls back to something else in silence", () => {
+    expect(startupProblems({ ...real, model: { provider: "anthropic", apiKey: "", name: "", baseUrl: "" } })).toEqual(["MODEL_PROVIDER is anthropic but MODEL_API_KEY is empty."]);
+    expect(startupProblems({ ...real, model: { provider: "openai-compatible", apiKey: "", name: "m", baseUrl: "" } })[0]).toContain("MODEL_BASE_URL or MODEL_NAME is empty");
+    expect(startupProblems({ ...real, transcribe: { provider: "openai-compatible", apiKey: "", model: "", baseUrl: "http://x" } })[0]).toContain("TRANSCRIBE_BASE_URL or TRANSCRIBE_MODEL is empty");
+    expect(startupProblems({ ...real, model: { ...real.model, provider: "antropic" as never } })[0]).toContain('"antropic", which is not one of');
   });
 });
 
