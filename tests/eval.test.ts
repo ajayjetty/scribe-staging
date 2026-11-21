@@ -100,7 +100,7 @@ describe("running the evaluation", () => {
     let n = 0;
     const model = llmModel("fake", false, async (_s, user, schema) => {
       if (++n === 3) throw new Error("made-up failure");
-      const said = user.split("<transcript>\n")[1].split("\n")[1];
+      const said = user.split(/<transcript-[0-9a-f]{16}>\n/)[1].split("\n")[1];
       return schema.parse({
         items: [{ section: "subjective", text: said, quote: said.split(": ")[1] }],
         medications: [],
