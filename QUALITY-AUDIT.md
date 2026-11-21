@@ -41,6 +41,32 @@ How to read it: findings are ordered worst first. "Fixed" means changed in this 
 | 24 | **Record numbers in addresses count across organisations.** | Low | Per-organisation numbering or opaque ids. |
 | 25 | **Tasks ticked with a caveat.** 7 (phone: layout checked, not every flow), 41 and 42 (recorder tested with a synthetic tone), 15 (Docker only in CI). | Stated | Listed with their evidence in `STATUS.md`. |
 
+## README claims and their proof
+
+Every factual claim in `README.md`, checked on 2026-11-21. Three were reworded in this pass because the proof did not carry them.
+
+| Claim | Proof |
+|---|---|
+| Every line shows the transcript words it came from; a line whose words are not there blocks signing | `tests/notes.test.ts` "drafting" and "signing"; the database refuses too |
+| Clicking a line lights its words up in the transcript | By hand: `docs/manual-test-runs/2026-11-21.md` step B5. No automated browser test |
+| A signed note cannot be changed; a correction is a new signed version | `tests/notes.test.ts`: eight direct writes refused, as the app's role and as the owner's login |
+| A signed note changed behind the app's back is caught | `tests/quality.test.ts` |
+| Paperwork is filled into Word templates and PDF forms with a source on every blank | `tests/paperwork.test.ts`, `tests/pdf.test.ts`, `docs/examples/` |
+| Only an approved document can be downloaded | `tests/paperwork.test.ts`, `tests/http.test.ts` |
+| Scribe sends nothing anywhere by itself | `tests/quality.test.ts`: only the model and transcription providers can open a connection |
+| Codes are suggestions with the note's words; kept only if the code is in the list and the words are in the note | `tests/paperwork.test.ts` |
+| One organisation cannot read or write another's rows; no off switch | `tests/wall.test.ts` (ten tests) |
+| The audit trail cannot be changed by the role the app works as | `tests/http.test.ts`. **Reworded:** the README used to say rows are "never changed or removed"; the database owner's login can |
+| Signing and approval are enforced again by the database | `tests/notes.test.ts`, `tests/paperwork.test.ts` (direct SQL refused) |
+| The demo needs no model key | Every test runs with none; CI |
+| `docker compose up` works | CI job `compose` on every push. Never run by hand |
+| A fresh clone starts with `npm install` and `npm run demo` | Done once by hand on 2026-11-20; CI does `npm ci` and the tests, not `npm run demo` |
+| The same tests pass on a real PostgreSQL | CI job `test`; `npm run test:postgres` |
+| The page says which model and transcriber are in use and whether anything leaves | `tests/http.test.ts`, `tests/audio.test.ts` |
+| A real model or transcriber works | **No proof.** The README now says so where the providers are described |
+| "A fifteen minute walk through" | **Removed:** nobody timed it |
+| "Small enough to review" | **Reworded** to name the two short files a reviewer should read first |
+
 ## What a reviewer can run
 
 ```bash

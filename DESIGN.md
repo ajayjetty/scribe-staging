@@ -69,7 +69,7 @@ Each kind of record is one contract in `server/kinds.ts`: its table, its fields 
 | `documents` | note, note version, template, kind, status (draft, approved, out of date), approved by, approved at, hash |
 | `document_fields` | document, blank, label, value, source (choice), source reference, source words |
 | `recordings` | visit, file name, type, the bytes, which transcriber. Kept only when the server is set to keep recordings. |
-| `audit_events` | who, what (choice), which record, when, from which address. Rows can be added and read, never changed or removed. |
+| `audit_events` | who, what (choice), which record, when, from which address. The role the app works as can add and read rows, never change or remove them. |
 
 Every table above except `orgs` carries an `org_id` and a row rule on it; `orgs` has a row rule on its own id.
 

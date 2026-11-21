@@ -27,7 +27,7 @@ What the software does to protect the data:
 
 - **Self-hosted.** The app and its database run on your servers.
 - **A wall between organisations.** Every table has a row rule in the database. One organisation cannot read or write another's rows, even if application code makes a mistake. There is no switch to turn it off, and a test checks it.
-- **An audit trail.** Who signed in, viewed, drafted, edited, signed, approved and exported what, and when. Rows can be added and read, never changed or removed.
+- **An audit trail.** Who signed in, viewed, drafted, edited, signed, approved and exported what, and when. The role the app works as can add and read rows and cannot change or remove them (the database owner's login can, so keep that login to yourself).
 - **A yes that is enforced.** Signing and approval are checked in the application and again by the database itself.
 
 ## Try the demo
@@ -59,7 +59,7 @@ Then open http://localhost:3000 and sign in. The sign-in page lists the demo sig
 | `admin@harbor.demo` | Templates, people, the audit trail. |
 | `clinician@northgate.demo` | A second organisation that cannot see the first. |
 
-A fifteen minute walk through is in `MANUAL_TEST.md`.
+A walk through by hand, step by step, is in `MANUAL_TEST.md`.
 
 ![Reviewing a drafted note: each line shows the transcript words it came from. Demo data, made up.](docs/note-review.jpg)
 
@@ -74,6 +74,8 @@ There is one place for the model key: the `.env` file. Copy `.env.example` to `.
 | `MODEL_PROVIDER=openai-compatible` | Any server that speaks the OpenAI chat API. Set `MODEL_BASE_URL` and `MODEL_NAME`. This includes a model running in your own building. |
 
 Recordings work the same way, with `TRANSCRIBE_PROVIDER`: the default stand-in is not speech recognition and only knows the made-up demo recordings; `openai-compatible` sends the recording to any server with the OpenAI audio transcription API, including a Whisper server on your own network. A recording is dropped once its transcript is saved unless you set `KEEP_RECORDINGS=1`. No real transcription server has been run by the builders yet.
+
+Neither real provider has been run by the builders yet: both are tested only against made-up answers, and no draft from a real model has been measured or reviewed.
 
 With a hosted model, each transcript is sent to that vendor. With the stand-in or a model on your own network, nothing leaves the server. The app shows which is in use at the top of every page. Whether you may send patient data to a vendor, and under what agreement, is your decision and your responsibility.
 
@@ -117,7 +119,7 @@ Walk-throughs with real output from the made-up demo data: [a family clinic](doc
 - The wall between organisations is a database rule, tested, with no off switch.
 - The audit trail cannot be rewritten by the application's own database role.
 - The model is your choice, including one inside your network.
-- Read the code. It is small enough to review.
+- Read the code. The wall (`server/wall.ts`) and the approval rules (`server/approvals.ts`) are each one short file.
 - More, including what is not there yet: [docs/for-enterprises.md](docs/for-enterprises.md).
 
 ## How it works

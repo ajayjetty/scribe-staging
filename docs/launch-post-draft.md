@@ -48,7 +48,7 @@ npm install
 npm run demo
 ```
 
-Then follow `MANUAL_TEST.md`. It takes about fifteen minutes and everything you see is made up.
+Then follow `MANUAL_TEST.md`. Everything you see is made up.
 
 If you are a clinician and you try it, tell me what it got wrong. That is the review this project needs most.
 

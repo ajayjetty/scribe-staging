@@ -1,6 +1,6 @@
 # Manual test
 
-A walk through the whole product by hand. About fifteen minutes. Everything you will see is made up.
+A walk through the whole product by hand. Everything you will see is made up.
 
 Tick each box as you go. If a step does not behave as written, that is a bug: note the step number.
 
