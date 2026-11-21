@@ -108,7 +108,7 @@ describe("a Word letter as a plain PDF", () => {
     const vid = await visitId(w, w.orgA, "Diabetes");
     const html = await (await fetch(`${base}/visits/${vid}`, { headers: { cookie } })).text();
     expect(html).toContain("<b>This note calls for:</b> Lab requisition");
-    expect(html).toContain("the clinician said: "I am ordering a kidney function blood test before your next visit."");
+    expect(html).toContain('the clinician said: "I am ordering a kidney function blood test before your next visit."');
     const csrf = html.match(/name="_csrf" value="([^"]+)"/)![1];
     const nid = (await within(w, w.orgA, (q) => q("SELECT id FROM notes WHERE visit_id = $1", [vid])))[0].id;
     const made = await fetch(`${base}/notes/${nid}/documents/all`, { method: "POST", redirect: "manual", headers: { cookie, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ _csrf: csrf }) });
