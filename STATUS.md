@@ -120,7 +120,7 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
 | 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
 
-Quality: `QUALITY-AUDIT.md` lists what a careful reviewer would object to, what was fixed (eight findings, each with a test) and what is still open, worst first.
+Quality: Scribe has been checked against the 84 checks of the project's quality standard. It does not yet hold level 1 (5 of 19 pass, 10 fail). `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the plan, worst first.
 
 ## Not proven
 
@@ -136,7 +136,7 @@ Quality: `QUALITY-AUDIT.md` lists what a careful reviewer would object to, what 
 
 ## Next task
 
-When `QUALITY.md` appears in the plan repository: redo `QUALITY-AUDIT.md` against it and fix worst first, before new features. Until then: the open findings in `QUALITY-AUDIT.md` that need no outside help (12 typed rows and splitting the pages file, 14 files held in memory, 20 a token on the sign-in form), then task 58.
+Quality before features. Work down the level 1 failures in `QUALITY-AUDIT.md` in the order given there (A4 first). After each fix: update the check's line in `quality/EVIDENCE.md` with the command and its output, remove the line from `KNOWN_ISSUES.md` in the same commit, run `npm run verify`, commit, push. New feature tasks (58 onward) wait until level 1 holds.
 
 Skipped, with the reason. Come back when the reason is gone:
 

@@ -11,7 +11,7 @@ It runs on your own servers. MIT licensed.
 > - Scribe is not a medical device.
 > - Scribe makes no claim of HIPAA compliance or of any other compliance or certification. What the software does is stated plainly below. Compliance is the responsibility of the organisation that deploys it.
 > - All demo data is made up. No real patient data is in this repo.
-> - This is early software. Read `KNOWN_ISSUES.md` before you rely on it.
+> - This is early software. It has been checked against the project's quality standard and does not yet hold its first level: see `QUALITY-AUDIT.md` and `quality/EVIDENCE.md`. Read `KNOWN_ISSUES.md` before you rely on it.
 
 ## What it does
 

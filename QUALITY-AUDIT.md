@@ -2,11 +2,32 @@
 
 Date: 2026-11-21. Written by the build session, reading its own code the way a CTO would before adopting it.
 
-The owner's standard (`QUALITY.md` in the plan repository) did not exist yet when this was written. This audit uses three rules given ahead of it: a task is ticked only with evidence; no test that merely mirrors the code; no claim in the README without proof. When the full standard appears, this file is redone against it.
+The standard is `QUALITY.md` in the private plan repository (84 checks, three levels). The verdict and evidence for every check is in `quality/EVIDENCE.md`. This file is the summary: where Scribe stands, what fails worst first, and what has been fixed.
 
-How to read it: findings are ordered worst first. "Fixed" means changed in this repository with a test that fails without the fix. "Open" means still true today.
+## Where Scribe stands
 
-## Fixed in this pass
+**Scribe does not hold level 1 (private build), so it holds no level.** Of the 19 level 1 checks: 5 pass, 2 do not apply (the model is given no tools and Scribe sends no messages), 2 pass partly, and 10 fail. Nothing below is hidden; each failing check is also in `KNOWN_ISSUES.md`.
+
+## Level 1 failures, worst first, and the plan for each
+
+| Order | Check | What fails | The fix |
+|---|---|---|---|
+| 1 | **A4** no word matching decides meaning | The stand-in sorts transcript sentences into sections by cue words, reads spoken headings in dictation, and suggests codes by matching terms. Code decides who the clinician is from the words of a speaker label | Make the stand-in replay recorded answers only and refuse everything else in plain words, as the stand-in transcriber already does. Store which speaker is the clinician as a typed choice a person makes. Write `scripts/check-no-word-decisions.mjs` with a reviewed allowlist of format-only patterns, and run it in CI |
+| 2 | **K3** nothing deletes a user's rows | A redraft deletes the old draft; removing a note line or a typed fact deletes it; redrafting a section deletes its lines; recordings past their keep time are deleted | Removal becomes a mark (`removed_at`, `removed_by`) and a redraft marks the old draft as set aside. Recording removal stays a real delete on a reviewed list: the organisation chose that rule and each run is in the audit trail |
+| 3 | **B5** nothing fails quietly | A model line naming an unknown section is filed in the first section with no notice; a value longer than a PDF field's limit is cut; the home-screen worker's failure is swallowed; 32 `catch` sites have no reviewed list | Surface each to the person; write the reviewed list of every `catch` and check it in CI |
+| 4 | **J1** audit log has old and new values | The audit trail says who did what to which record and when, not what the value was before and after, or which request | Add old value, new value and a request id to every change row |
+| 5 | **J4** limits warn, never cut | PDF field length and the word-list hint are cut without notice; no written list of limits | Remove the cuts or tell the person; write the list of every limit |
+| 6 | **J2** every model call recorded with size, time and cost | No cost, and no command that prints the calls | Record tokens when the provider reports them and cost from operator-set prices (unknown is written as unknown); add `npm run calls` |
+| 7 | **A6** one write path per table | Templates are inserted from four files; users, visits, patients, organisations, documents, recordings and audit rows from two or more | One store module per table and a build check |
+| 8 | **K1** migrations proven on old data | One migration renames a column; no job migrates an older database up and reads it | An upgrade test that builds a database at the first schema with data, migrates it, and reads it with today's code |
+| 9 | **B3** every table typed by contract or on a reviewed list | Six kinds are under contract; fourteen tables are neither under contract nor on a reviewed list | The reviewed list and a test that fails on a new table that is on neither |
+| 10 | **A2** boundaries enforced by a check | Boundaries are habit | A boundary test in CI |
+| 11 | **M4** every screen has its phone side | Seven newer screens were never checked at phone width | Check them and record it |
+| 12 | **A5** old path gone with the new | Done by hand once | Record it in each change that replaces a path |
+
+After level 1: the level 2 checks that fail or were not run are listed in `quality/EVIDENCE.md`. The largest are C6 and D2 (no real-model run), C4 (tests not shown to fail), D1 (no written success criteria), L1 (no claims file with a check), L6 (no code of conduct or changelog), H1 and H4 (secret scan and name guard not in CI).
+
+## Fixed before the standard arrived
 
 | # | Finding | Why it mattered | Fix | Proof |
 |---|---|---|---|---|
@@ -22,7 +43,7 @@ How to read it: findings are ordered worst first. "Fixed" means changed in this 
 | 8c | **No formatter, and nothing stopped unused code piling up.** | Inconsistent style and dead imports are the first thing a reviewer sees. | Prettier, checked in CI; unused names are now a compile error (`noUnusedLocals`). | `npm run verify` runs the format check, the type check and the tests |
 | 8 | **A commit was pushed with a test file that did not compile** (`f82cf0f`), because the test output was filtered and the commit command did not depend on the tests passing. | The main branch was red for one commit. | `npm run verify` (types, then tests); commits now depend on it. CI caught it, which is what CI is for. | CI run 44941800177 (red), 44941876880 (green) |
 
-## Open, worst first
+## Other open findings from the first read
 
 | # | Finding | Severity | What it would take |
 |---|---|---|---|

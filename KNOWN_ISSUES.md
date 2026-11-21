@@ -42,3 +42,19 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 - **Removing a person** stops their sign-in at once, but their name stays on what they signed and in the audit trail.
 - **Record numbers in addresses count up across all organisations.** The wall stops anyone opening another organisation's record, but the gaps in the numbers hint at how many records others have made.
 - **Demo mode** shows the demo sign-ins and their shared password on the sign-in page. Never put real data in a server started with `DEMO_MODE=1`.
+
+## Against the quality standard
+
+Scribe has been checked against the project's quality standard (84 checks, three levels). It does not yet hold the first level. Every verdict is in `quality/EVIDENCE.md`; the plan is in `QUALITY-AUDIT.md`. The checks that fail today:
+
+- **The stand-in decides by matching words (A4).** It sorts sentences into sections by cue words and suggests codes by matching terms. It is labelled "not a model" everywhere, but it is still code reading words to decide meaning, which the standard forbids. What to do: do not treat stand-in output as anything but a demonstration of the screens.
+- **Removing something deletes it (K3).** A redrafted draft, a removed note line and a removed typed fact are deleted, not marked. A signed note is never affected. What to do: nothing; know that a removed draft line cannot be brought back.
+- **Some things fail quietly (B5).** A model line that names a section the format does not have is filed in the first section without saying so. A value longer than a PDF form field allows is cut. What to do: read drafts and filled PDF forms with that in mind.
+- **The audit trail does not keep old and new values (J1).** It records who changed which record and when, not what the value was before and after.
+- **Model cost is not recorded (J2).** Size and time are.
+- **Some limits cut without telling (J4):** the PDF field length above, and the word list given to a transcriber as a hint is cut at 800 characters.
+- **More than one piece of code writes to the same table (A6).**
+- **No test migrates an older database up (K1),** and one migration renames a column.
+- **No check that every table is typed by contract or reviewed (B3), no check on module boundaries (A2).**
+- **Seven newer screens were not checked at phone width (M4):** settings, formats, model use, account, templates, people, what changed.
+- **Level 2 and 3 gaps,** among them: no real-model run (C6, D2), tests never shown to fail by breaking the code (C4), no written success criteria for the evaluation (D1), no secret scan or name guard in CI (H1, H4), no licence list (I2), no code of conduct, changelog or named maintainer (L6), no accessibility run (M1), no export or erase of a patient's data (H6), no measured cost or latency (J3).
