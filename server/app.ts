@@ -15,7 +15,7 @@ import { getModel } from "./model";
 import { addFact, addItem, amendNote, editItem, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
 import { addTemplate, approveDocument, createDocument, editField, exportDocument, FIELDS, getDocument, getTemplate, loadContext, mapTemplate, plainSourceLines, type TemplateKind } from "./paperwork";
 import { inOrg } from "./wall";
-import { CSS, JS, page, type PageOpts } from "./views/layout";
+import { CSS, esc, JS, page, type PageOpts } from "./views/layout";
 import * as pages from "./views/pages";
 
 const id = (v: unknown): number => {
@@ -333,7 +333,7 @@ export function createApp(db: Db): express.Express {
     if (status === 500) console.error("[error]", req.method, req.path, err);
     const message = known || guard ? err.message : tooBig ? `That file is larger than ${MAX_FILE_MB} MB.` : "Something went wrong. Nothing was saved.";
     res.status(status);
-    show(req, res, "Could not do that", `<div class="card"><h1>Could not do that</h1><p class="flash bad">${message.replace(/</g, "&lt;")}</p><p><a href="/">Visits</a></p></div>`).catch(() => res.end());
+    show(req, res, "Could not do that", `<div class="card"><h1>Could not do that</h1><p class="flash bad">${esc(message)}</p><p><a href="/">Visits</a></p></div>`).catch(() => res.end());
   });
   return app;
 }

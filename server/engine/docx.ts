@@ -356,7 +356,7 @@ export function blanksIn(text: string, tokens: string[], parts?: Record<string, 
         const partAt = part ? token.slice(lead.length).indexOf(part) : -1;
         const blank = part && partAt >= 0 ? part : token.slice(lead.length);
         const at = first.at + Math.max(0, partAt);
-        const before = first.line.slice(0, at).trim().replace(/[:\-–—\s]+$/, "").trim();
+        const before = first.line.slice(0, at).trim().replace(/[:\-\u2013\u2014\s]+$/, "").trim();
         const after = first.line.slice(at + blank.length).trim();
         out.push({
             token, label: blank.replace(/^[(*#$]+|[)*:]+$/g, "").trim() || "blank", count,

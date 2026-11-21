@@ -4,7 +4,7 @@ These files were copied from the OpenJetty engine (MIT licensed, same owner) at 
 
 | File here | Engine file | What changed |
 |---|---|---|
-| `docx.ts` | `server/templates/docx.ts` | Comments removed. Code unchanged. |
+| `docx.ts` | `server/templates/docx.ts` | Comments removed. Two dash characters in one pattern are written as escapes. Otherwise unchanged. |
 | `redline.ts` | `server/redline.ts` | Comments removed. Code unchanged. |
 | `loginLimit.ts` | `server/_core/loginLimit.ts` | Comments removed. The address of a request is read from `req.ip` only. |
 | `cookies.ts` | `server/_core/cookies.ts` | Comments removed. Code unchanged. |

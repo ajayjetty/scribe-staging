@@ -131,7 +131,7 @@ export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[
     : full?.note.status === "replaced" ? `<div class="card"><p class="muted">This version was replaced by a correction. Its documents are out of date.</p>
       <table>${a.documents.map((d) => `<tr><td><a href="/documents/${d.id}">${esc(d.title)}</a></td><td>${tag(d.status)}</td></tr>`).join("")}</table></div>` : "";
 
-  return `${head}<div class="two"><div><div class="card"><h2 style="margin-top:0">Transcript</h2><div id="transcript" class="transcript">${esc(visit.transcript)}</div></div></div>
+  return `${head}<div class="two"><div><div class="card sticky"><h2 style="margin-top:0">Transcript</h2><div id="transcript" class="transcript">${esc(visit.transcript)}</div></div></div>
     <div>${noteHtml}${paperwork}${versions}</div></div><script src="/app.js"></script>`;
 }
 

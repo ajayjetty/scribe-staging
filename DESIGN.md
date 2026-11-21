@@ -30,14 +30,23 @@ Scribe is a free, open-source (MIT) AI scribe for healthcare. It drafts the clin
 
 ## Where every value comes from
 
-Four sources and no fifth:
+A line of the note has one of four sources:
 
 | Source | Meaning |
 |---|---|
 | `transcript` | The exact words, with their position in the transcript. |
-| `record` | A typed field already on file (patient, visit, organisation, clinician). |
-| `clinician` | Typed or edited by a signed-in person, with who and when. |
-| `untraced` | The model wrote it and the words could not be found. Always shown first, blocks signing and approval. |
+| `record` | A typed field already on file. |
+| `clinician` | Typed or edited by a signed-in clinician, with who and when. |
+| `untraced` | The model wrote it and the words could not be found. Always marked, and blocks signing. |
+
+A blank of a document has one of four sources:
+
+| Source | Meaning |
+|---|---|
+| `record` | A typed field on file (patient, visit, organisation, clinician), named by table and column. |
+| `note` | Lines or typed facts of the signed note, shown with their words. |
+| `clinician` | Typed by a signed-in person, with who and when. |
+| `untraced` | A rewritten sentence that the signed note does not back. Blocks approval. |
 
 ## Data model (typed fields, not loose text)
 
@@ -48,7 +57,7 @@ Each kind of record is one contract in `server/kinds.ts`: its table, its fields 
 | `orgs` | name, address, phone |
 | `users` | org, email, name, credentials, role (admin, clinician, staff), password hash |
 | `patients` | record number, given name, family name, date of birth (date), sex (choice), phone, insurer name, member id |
-| `visits` | patient, clinician, visit date (date), visit type (choice), reason, transcript, how the transcript arrived (choice) |
+| `visits` | patient, clinician, visit date (date), visit type (choice), reason, transcript, how the transcript arrived (typed, file, audio) |
 | `notes` | visit, format (choice), version (integer), status (draft, signed, replaced), who drafted (model name), signed by, signed at, hash of the signed content |
 | `note_items` | note, section (choice), position, text, source (choice), source start and end (integers), source words, edited by, edited at |
 | `medications` | note, name, dose value (number), dose unit (choice), route (choice), frequency, the words as said, source position |
@@ -61,7 +70,7 @@ Each kind of record is one contract in `server/kinds.ts`: its table, its fields 
 | `document_fields` | document, blank, label, value, source (choice), source reference, source words |
 | `audit_events` | who, what (choice), which record, when, from which address. Rows can be added and read, never changed or removed. |
 
-Every table except `orgs` carries an `org_id` and a row rule on it.
+Every table above except `orgs` carries an `org_id` and a row rule on it; `orgs` has a row rule on its own id.
 
 ## Reused from the existing engine
 

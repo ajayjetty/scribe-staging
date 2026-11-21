@@ -1,0 +1,43 @@
+# Contributing
+
+Thank you for helping. A few rules keep this project safe to use in healthcare.
+
+## Rules that are never broken
+
+1. **No real patient data, ever.** Not in code, tests, issues, pull requests, screenshots or logs. Every example is made up and says so.
+2. **The clinician signs.** No change may make a note final, or let a document leave, without a clinician's yes. The list of actions that need a yes is in `server/approvals.ts` and is closed on purpose: changing it means changing `tests/approvals.test.ts` and saying why.
+3. **The wall stays on.** Every new table that holds an organisation's data needs an `org_id`, a row rule, and an entry in `tests/wall.test.ts`. That test fails if you forget.
+4. **Every value has a source.** A line of a note or a blank of a document must say where it came from. Model output is checked by code, never trusted.
+5. **Typed fields.** A new kind of record is a contract in `server/kinds.ts` with a real typed column per field. No loose JSON for clinical facts.
+6. **Wording.** No medical advice, no diagnosis, no claim that this is a medical device, no claim of any compliance or certification, no invented numbers. `tests/wording.test.ts` checks some of this.
+
+## Working on it
+
+```bash
+npm install
+```
+
+```bash
+npm run demo
+```
+
+```bash
+npm test
+```
+
+```bash
+npm run check
+```
+
+Tests need no key, no network and no database server. Please keep it that way: a new model feature needs a stand-in path and a test that feeds the code a made-up model answer.
+
+## Pull requests
+
+- One change per pull request, with a test.
+- A schema change is a new file in `migrations/`. Never edit a migration that has been released.
+- If you change `server/engine/docx.ts`, say so clearly: it is shared with the OpenJetty engine.
+- Say what you tested by hand. `MANUAL_TEST.md` is the list.
+
+## Licence
+
+By contributing you agree that your work is released under the MIT licence of this repository.

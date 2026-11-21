@@ -17,7 +17,7 @@ async function main(): Promise<void> {
   console.log(`[db] ${env.databaseUrl ? "PostgreSQL" : `in-process database at ${env.dataDir} (set DATABASE_URL for a real PostgreSQL)`}`);
   if (env.demoMode) console.log("[demo] DEMO MODE is on: demo sign-ins are shown on the sign-in page. Do not put real patient data in a demo server.");
   const server = createApp(db).listen(env.port, () => console.log(`Scribe is running at http://localhost:${env.port}`));
-  const stop = (): void => { server.close(() => { db.close().finally(() => process.exit(0)); }); };
+  const stop = (): void => { server.close(() => { db.close().finally(() => process.exit(0)); }); server.closeAllConnections(); };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
 }
