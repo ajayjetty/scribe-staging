@@ -34,13 +34,7 @@ What the software does to protect the data:
 
 The demo loads two made-up organisations with made-up people, patients and visits. It needs no model key: a stand-in replays recorded drafts for the demo visits.
 
-With Docker:
-
-```bash
-docker compose up
-```
-
-Without Docker (Node 22 or newer; uses a small database inside the app process):
+Without Docker (Node 22 or newer; uses a small database inside the app process). This is the path the builders ran, from a fresh clone:
 
 ```bash
 npm install
@@ -48,6 +42,12 @@ npm install
 
 ```bash
 npm run demo
+```
+
+With Docker (app plus PostgreSQL). Said plainly: this compose file has not been run yet, because the machine it was built on cannot run Docker. The app and all its tests have been run against a real PostgreSQL 17 server without Docker.
+
+```bash
+docker compose up
 ```
 
 Then open http://localhost:3000 and sign in. The sign-in page lists the demo sign-ins and their shared demo password.
@@ -137,7 +137,13 @@ Node 22, TypeScript, Express, PostgreSQL with row level security, and server-ren
 npm test
 ```
 
-The tests need no model key, no network and no database server. They cover the wall between organisations, signing and approval (in the app and in the database), the source of every line and blank, and the wording rules.
+The tests need no model key, no network and no database server. To run the same tests on a real PostgreSQL server, each test file in its own throwaway database:
+
+```bash
+TEST_DATABASE_URL=postgres://user@localhost:5432/postgres npm run test:postgres
+```
+
+They cover the wall between organisations, signing and approval (in the app and in the database), the source of every line and blank, and the wording rules.
 
 ## Licence
 

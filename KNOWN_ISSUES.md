@@ -4,8 +4,7 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 
 ## Not verified yet
 
-- **The Docker compose path has not been run.** The machine this was built on has no Docker. The app was run and tested on the in-process database (`npm run demo`, `npm test`). The same SQL runs on PostgreSQL, but `docker compose up` itself is untested until someone runs `MANUAL_TEST.md` part A.
-- **No run against a real PostgreSQL server.** All tests use PGlite, which is PostgreSQL compiled to run inside the app process. Row rules, roles and triggers behave the same there, but the `postgres.js` driver path in `server/db.ts` has no test.
+- **The Docker compose path has not been run.** The machine this was built on cannot run Docker. What was proven instead, on 2026-11-20: a fresh clone started with `npm install` and `npm run demo`; and the whole test suite, the first-admin script and the app itself run against a real PostgreSQL 17 server (`npm run test:postgres`). `docker compose up` itself is untested until someone runs `MANUAL_TEST.md` part A with Docker.
 - **No call to a real model has been made.** The Anthropic and OpenAI-compatible providers are written and type-checked, and the path after a model answers is tested with a made-up answer. Nobody has yet run a draft with a live key.
 - **No clinician has reviewed the output.** The demo transcripts and recorded drafts were written by the builders, not by clinicians.
 - **Scanned PDFs.** A PDF with no text layer is refused. There is no OCR.
