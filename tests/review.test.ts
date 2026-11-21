@@ -5,7 +5,7 @@ import { visitId, world, within, type World } from "./helpers";
 import { createApp } from "../server/app";
 import { loadSecret } from "../server/auth";
 import { DEMO_PASSWORD } from "../server/demo/seed";
-import { getModel, setModel } from "../server/model";
+import { setModel } from "../server/model";
 import { draftPrompt, llmModel } from "../server/model/llm";
 import { standinModel } from "../server/model/standin";
 import {
@@ -120,9 +120,11 @@ describe("drafting one section again", () => {
       .filter((i) => i.section !== "plan")
       .map((i) => [i.id, i.text, i.source]);
 
-    await expect(within(w, w.orgA, async (q) => replaceSection(q, staff, nid, "plan", await getModel().draft("", "soap")))).rejects.toThrow(
-      /Only a clinician/,
-    );
+    await expect(
+      within(w, w.orgA, async (q) =>
+        replaceSection(q, staff, nid, "plan", { items: [], medications: [], vitals: [], problems: [], planItems: [] }),
+      ),
+    ).rejects.toThrow(/Only a clinician/);
     expect((await post(`/notes/${nid}/sections/not_a_section/redraft`)).status).toBe(400);
     const r = await post(`/notes/${nid}/sections/plan/redraft`);
     expect(decodeURIComponent(r.headers.get("location")!)).toContain(

@@ -17,6 +17,7 @@ import { NotFound, type User } from "./notes";
 import { CannotTranscribe, getTranscriber, MAX_AUDIO_MB } from "./transcribe";
 import { allowance } from "./modelCalls";
 import { ModelDeclined, ModelUnreadable } from "./model/types";
+import { StandinCannot } from "./model/standin";
 import { inOrg } from "./wall";
 import { CSS, esc, ICON, JS, MANIFEST, OFFLINE, page, PWA_JS, RECORD_JS, SW_JS, type PageOpts } from "./views/layout";
 import { register as account } from "./routes/account";
@@ -165,7 +166,8 @@ export function createApp(db: Db): express.Express {
       err instanceof NotFound ||
       err instanceof CannotTranscribe ||
       err instanceof ModelDeclined ||
-      err instanceof ModelUnreadable;
+      err instanceof ModelUnreadable ||
+      err instanceof StandinCannot;
     const tooBig = err.code === "LIMIT_FILE_SIZE";
     // A refusal raised by a database guard (signed notes, approved documents) is a plain sentence written in the migration.
     const guard = err.code === "P0001";

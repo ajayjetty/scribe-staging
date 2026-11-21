@@ -41,15 +41,16 @@ describe("examples", () => {
     }
   });
 
-  it("from audio: a recording through the stand-in, and a caption file with speakers named and a time on every line", () => {
+  it("from audio: a recording through the stand-in, and a caption file with speakers named and the time each line was said", () => {
     const md = ex["from-audio.md"];
     expect(md).toContain("**stand-in (not speech recognition)**");
     expect(md).toContain("not speech");
     expect(md).toContain("- Faint wheeze at the end of breathing out on both sides.");
     expect(md).toContain("Patient: My ankle has hurt since Tuesday after a fall.");
-    expect(md).toContain("| Your blood pressure is 118 over 76. | objective | 1:12 |");
-    expect(md).toContain("| Let us follow up in two weeks. | plan | 2:03 |");
-    expect(md).toContain("| My ankle has hurt since Tuesday after a fall. | subjective | 0:05 |");
+    expect(md).toContain("| 1:12 | Clinician: Your blood pressure is 118 over 76. I think this is a sprain. |");
+    expect(md).toContain("| 2:03 | Clinician: Let us follow up in two weeks. |");
+    expect(md).toContain("| 0:05 | Patient: My ankle has hurt since Tuesday after a fall. |");
+    expect(md).toContain("The stand-in has no recording for this made-up call, so it drafts nothing from it");
   });
 
   it("the other kinds of document: each filled from the signed note, with what is left for a person named", () => {

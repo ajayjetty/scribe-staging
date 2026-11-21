@@ -43,24 +43,31 @@ export function locate(quote: string | null | undefined, source: string): Span |
   return { start: s.at[i], end: s.at[i + n.text.length - 1] + 1 };
 }
 
-const CLINICIAN_LINE = /^(clinician|doctor|dr\.?(\s+\w+)?|provider|nurse|physician|therapist)\s*:/i;
-
 /**
  * WHAT THE NOTE LEFT OUT. The clinician's own statements in the transcript that no line or fact of the
  * note points at. Shown to the clinician before signing as a list to glance over, never added to the note.
- * Questions and very short remarks are skipped. Only works when the transcript labels its speakers.
+ *
+ * Who the clinician is comes from `clinicianLabel`: a stored choice a person made. Code only compares a
+ * line's label with it. Without that choice nothing is listed. A sentence is a run of text up to its
+ * closing mark; one that closes with a question mark, or has fewer than four words, is skipped. Those are
+ * rules about punctuation and length, not about what the words say.
  */
-export function unusedClinicianSentences(transcript: string, used: Span[]): Array<Span & { text: string }> {
+export function unusedClinicianSentences(
+  transcript: string,
+  used: Span[],
+  clinicianLabel: string | null | undefined,
+): Array<Span & { text: string }> {
   const out: Array<Span & { text: string }> = [];
+  if (!clinicianLabel) return out;
+  const prefix = `${clinicianLabel}:`;
   let at = 0;
   for (const line of transcript.split("\n")) {
-    const label = line.match(CLINICIAN_LINE);
-    if (label) {
-      const body = line.slice(label[0].length);
+    if (line.startsWith(prefix)) {
+      const body = line.slice(prefix.length);
       for (const m of body.matchAll(/[^.!?]+[.!?]+|[^.!?]+$/g)) {
         const text = m[0].trim();
         if (text.endsWith("?") || text.split(/\s+/).length < 4) continue;
-        const start = at + label[0].length + m.index! + (m[0].length - m[0].trimStart().length);
+        const start = at + prefix.length + m.index! + (m[0].length - m[0].trimStart().length);
         const end = start + text.length;
         if (!used.some((u) => u.start < end && u.end > start)) out.push({ start, end, text });
       }

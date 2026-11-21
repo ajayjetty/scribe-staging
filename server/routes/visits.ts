@@ -1,10 +1,11 @@
 /** Patients and visits: lists, new visits (typed, file, captions or a recording), details, speakers, and the visit page. */
 import { env } from "../env";
 import { audit } from "../audit";
+import { Refused } from "../approvals";
 import { suggestionsOf } from "../codes";
 import { extractText, MAX_FILE_MB } from "../engine/readFile";
 import { insertSql, NotValid, parseKind } from "../kinds";
-import { renameSpeakers } from "../speakers";
+import { renameSpeakers, speakersOf } from "../speakers";
 import { editVisit, getNote, getVisit, NotFound, notesOfVisit } from "../notes";
 import { documentsCalledFor, TEMPLATE_KIND_LABEL } from "../paperwork";
 import { DEMO_RECORDING_KEYS } from "../demo/recordings";
@@ -86,32 +87,59 @@ export function register(c: Routes): void {
   });
   post("/visits/:id/speakers", async (req, res) => {
     const vid = id(req.params.id);
-    const changed = await walled(req, async (q, u) => {
+    const done = await walled(req, async (q, u) => {
+      if (u.role === "admin") throw new Refused("You may not do this.");
       const visit = await getVisit(q, vid);
-      const renamed = renameSpeakers(
-        visit.transcript,
-        Object.fromEntries(
-          Object.entries(req.body as Record<string, string>)
-            .filter(([k]) => k.startsWith("speaker:"))
-            .map(([k, v]) => [k.slice(8), String(v)]),
-        ),
+      if ((await q("SELECT 1 FROM notes WHERE visit_id = $1 AND status <> 'draft'", [vid])).length)
+        throw new Refused("This visit has a signed note. Its speakers can no longer be changed.", 409);
+      const names = Object.fromEntries(
+        Object.entries(req.body as Record<string, string>)
+          .filter(([k]) => k.startsWith("speaker:"))
+          .map(([k, v]) => [k.slice(8), String(v)]),
       );
-      if (renamed.text === visit.transcript) return 0;
-      await editVisit(q, u, vid, {
-        clinicianId: visit.clinician_id,
-        visitDate: visit.visit_date,
-        visitType: visit.visit_type,
-        reason: visit.reason ?? "",
-        transcript: renamed.text,
-      });
-      if (visit.transcript_marks)
-        await q("UPDATE visits SET transcript_marks = ($1::text)::jsonb WHERE id = $2", [
-          JSON.stringify(renamed.moved(visit.transcript_marks)),
-          vid,
-        ]);
-      return renamed.lines;
+      const renamed = renameSpeakers(visit.transcript, names);
+      if (renamed.text !== visit.transcript) {
+        await editVisit(q, u, vid, {
+          clinicianId: visit.clinician_id,
+          visitDate: visit.visit_date,
+          visitType: visit.visit_type,
+          reason: visit.reason ?? "",
+          transcript: renamed.text,
+        });
+        if (visit.transcript_marks)
+          await q("UPDATE visits SET transcript_marks = ($1::text)::jsonb WHERE id = $2", [
+            JSON.stringify(renamed.moved(visit.transcript_marks)),
+            vid,
+          ]);
+      }
+      // Who the clinician is: a person's choice among the labels the transcript really has. Stored, never guessed.
+      const asked = String(req.body.clinician ?? "").trim();
+      const chosen = asked ? names[asked]?.trim() || asked : "";
+      const labels = speakersOf(renamed.text).map((sp) => sp.label);
+      if (chosen && !labels.includes(chosen)) throw new NotValid("Pick the clinician from the speakers in this transcript.");
+      const label = chosen || null;
+      const changedLabel = label !== (visit.clinician_label ?? null);
+      if (changedLabel) {
+        await q("UPDATE visits SET clinician_label = $1 WHERE id = $2", [label, vid]);
+        await audit(
+          q,
+          u,
+          "edit_visit",
+          { kind: "visit", id: vid },
+          label ? `the clinician is the speaker labelled ${label}` : "which speaker is the clinician: not said",
+        );
+      }
+      return { lines: renamed.text === visit.transcript ? 0 : renamed.lines, changedLabel };
     });
-    flashTo(res, `/visits/${vid}`, changed ? `Speakers renamed on ${changed} line${changed === 1 ? "" : "s"}.` : "Nothing was changed.");
+    flashTo(
+      res,
+      `/visits/${vid}`,
+      done.lines
+        ? `Speakers renamed on ${done.lines} line${done.lines === 1 ? "" : "s"}.`
+        : done.changedLabel
+          ? "Saved."
+          : "Nothing was changed.",
+    );
   });
   post("/visits/:id/details", async (req, res) => {
     const vid = id(req.params.id);

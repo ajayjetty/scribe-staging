@@ -44,8 +44,12 @@ export function scoreDraft(v: EvalVisit, d: Draft): Score {
   for (const x of d.vitals)
     if (!has(t, x.value) || (x.value2 != null && !has(t, x.value2))) inventedList.push(`vital ${x.kind} ${x.value}`);
   for (const x of d.medications) {
-    if (!low.includes(x.name.toLowerCase().split(/\s+/)[0])) inventedList.push(`medication ${x.name}`);
-    else if (x.doseValue != null && !has(t, x.doseValue) && !/\b(one|two|three|four)\b/.test(low))
+    const name = x.name.toLowerCase();
+    const expected = v.expected.medications.find((e) => name.includes(e.name));
+    // A medicine counts as made up when its name is nowhere in the transcript, and a dose when the visit states a
+    // different one. Both compare typed values; neither reads the meaning of a sentence.
+    if (!low.includes(name.split(" ")[0])) inventedList.push(`medication ${x.name}`);
+    else if (x.doseValue != null && expected?.doseValue !== undefined && x.doseValue !== expected.doseValue)
       inventedList.push(`dose ${x.name} ${x.doseValue}`);
   }
   return {

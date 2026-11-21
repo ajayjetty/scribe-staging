@@ -72,9 +72,7 @@ Sign in as the clinician again. Open the knee visit.
 - [ ] E3. Under "Versions", open version 1. It shows "replaced", and its documents show "out of date".
 - [ ] E4. Open the prior-authorization letter you approved earlier. It says it is out of date and has no download button.
 
-## F. A line the transcript does not support
-
-This needs a new visit, so the stand-in sorts sentences by its simple rules.
+## F. Your own text needs a model
 
 - [ ] F1. Press "New visit". Pick any patient. Paste this as the transcript and save:
 
@@ -84,8 +82,9 @@ Patient: I have had a headache every afternoon for two weeks.
 Clinician: Your blood pressure is 118 over 76. I think this is a tension headache. Let us follow up in two weeks.
 ```
 
-- [ ] F2. Open the new visit and draft it as SOAP. Every line is a sentence of the transcript, word for word. This is the stand-in, not a model, and the page says so.
-- [ ] F3. (With a real model only.) If any line is marked "not found in the transcript", the Sign button is disabled until you edit or remove that line.
+- [ ] F2. Open the new visit and press "Draft the note". With the stand-in you get "The stand-in is not a model. It can only replay what was recorded for the made-up demo visits..." and no note is made. That is correct: the stand-in never reads your words to guess a note.
+- [ ] F3. (With a real model only.) The note is drafted. If any line is marked "not found in the transcript", the Sign button is disabled until you edit or remove that line.
+- [ ] F3b. Open "Which speaker is the clinician" under the transcript, choose "Clinician" and save. (With a real model and a draft, a list "Said by the clinician and not used in the note" then appears.)
 
 ## F2. A recording
 

@@ -55,13 +55,13 @@ Clinician: Your blood pressure is 118 over 76. I think this is a sprain.
 Clinician: Let us follow up in two weeks.
 ```
 
-Drafted as SOAP (by the stand-in's simple rules, since this is not a demo visit). Each line shows when it was said:
+The stand-in has no recording for this made-up call, so it drafts nothing from it: that needs a model. What the caption file already gives, before any model, is the time each line was said:
 
-| Line of the note | Section | Said at |
-|---|---|---|
-| My ankle has hurt since Tuesday after a fall. | subjective | 0:05 |
-| Your blood pressure is 118 over 76. | objective | 1:12 |
-| I think this is a sprain. | assessment | 1:12 |
-| Let us follow up in two weeks. | plan | 2:03 |
+| Said at | Line of the transcript |
+|---|---|
+| 0:01 | Clinician: What brings you in today? |
+| 0:05 | Patient: My ankle has hurt since Tuesday after a fall. |
+| 1:12 | Clinician: Your blood pressure is 118 over 76. I think this is a sprain. |
+| 2:03 | Clinician: Let us follow up in two weeks. |
 
-When the recording itself is kept, clicking a line plays it from that time.
+A note line drafted from this transcript carries the time of the words it points at. When the recording itself is kept, clicking a line plays it from that time.

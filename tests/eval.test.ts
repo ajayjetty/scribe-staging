@@ -1,9 +1,9 @@
 /** The evaluation set is what it says it is, the scorer catches what it should, and the committed baseline is current. */
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { scoreDraft } from "../eval/score";
 import { EVAL_KINDS, EVAL_VISITS } from "../eval/visits";
 import { runEval } from "../scripts/eval";
+import { llmModel } from "../server/model/llm";
 import { standinModel } from "../server/model/standin";
 import { locate } from "../server/provenance";
 import type { Draft } from "../server/model/types";
@@ -87,13 +87,31 @@ describe("the scorer", () => {
   });
 });
 
-describe("the stand-in's baseline", () => {
-  it("never returns words that are not in the transcript, makes nothing up, and the committed table is current", async () => {
+describe("running the evaluation", () => {
+  it("with the stand-in drafts none of the 40 visits and says so: it has no recording for them and does not pretend", async () => {
     const r = await runEval(standinModel());
-    expect(r.failed).toBe(0);
+    expect(r.failed).toBe(40);
+    expect(r.total.lines).toBe(0);
+  });
+
+  it("with a model, totals every visit and counts a visit that fails separately from the table", async () => {
+    let n = 0;
+    const model = llmModel("fake", false, async (_s, user, schema) => {
+      if (++n === 3) throw new Error("made-up failure");
+      const said = user.split("<transcript>\n")[1].split("\n")[1];
+      return schema.parse({
+        items: [{ section: "subjective", text: said, quote: said.split(": ")[1] }],
+        medications: [],
+        vitals: [],
+        problems: [],
+        planItems: [],
+      });
+    });
+    const r = await runEval(model);
+    expect(r.failed).toBe(1);
+    expect(r.total.lines).toBe(39);
     expect(r.total.untraced).toBe(0);
-    expect(r.total.invented).toBe(0);
-    expect(r.total.missed).toBeGreaterThan(0); // simple rules miss stated facts; a model has to beat this
-    expect(readFileSync("eval/results/stand-in-not-a-model.md", "utf8")).toContain(r.table);
+    expect(r.total.missed).toBe(r.total.expected); // one history line carries none of the expected facts
+    expect(r.table).toContain("| **all 40 visits** | 39 | 0.0% |");
   });
 });

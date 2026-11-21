@@ -4,7 +4,7 @@ import { visitId, within, world, type World } from "./helpers";
 import { DEMO_VISITS } from "../server/demo/visits";
 import { NOTE_FORMATS } from "../server/kinds";
 import { getModel } from "../server/model";
-import { sortByRules } from "../server/model/standin";
+import { StandinCannot, standinModel } from "../server/model/standin";
 import { addItem, amendNote, editItem, getNote, getVisit, removeItem, signNote, storeDraft, type User } from "../server/notes";
 import type { Draft } from "../server/model/types";
 
@@ -77,18 +77,19 @@ describe("drafting", () => {
     expect(r.leftOut).toBe(1);
   });
 
-  it("the stand-in's rules only ever return sentences of the transcript, word for word", () => {
-    const t =
-      "Doctor: How are you?\nPatient: My ankle has hurt since Tuesday after a fall.\nDoctor: Your blood pressure is 118 over 76. I think this is a sprain. I will refer you to physical therapy. Let us follow up in two weeks.";
-    const d = sortByRules(t, "soap");
-    expect(d.items.length).toBeGreaterThan(3);
-    for (const i of d.items) {
-      expect(t).toContain(i.text);
-      expect(i.quote).toBe(i.text);
-    }
-    expect(d.vitals).toEqual([{ kind: "blood_pressure", value: 118, value2: 76, unit: "mmHg", quote: "blood pressure is 118 over 76" }]);
-    expect(d.planItems.map((p) => p.kind)).toEqual(["referral", "follow_up"]);
-    expect(d.items.some((i) => i.text.endsWith("?"))).toBe(false);
+  it("the stand-in drafts only what was recorded for a demo visit: any other transcript is refused in plain words, and so is a note it has no codes recorded for", async () => {
+    const other =
+      "Doctor: How are you?\nPatient: My ankle has hurt since Tuesday after a fall.\nDoctor: I think this is a sprain. Let us follow up in two weeks.";
+    await expect(standinModel().draft(other, "soap")).rejects.toThrow(StandinCannot);
+    await expect(standinModel().draft(other, "soap")).rejects.toThrow(
+      /is not a model\. It can only replay what was recorded for the made-up demo visits/,
+    );
+    await expect(standinModel().codes(["Ankle sprain."], [])).rejects.toThrow(/nothing recorded for this note's assessment/);
+    // One changed word in a demo transcript is a different transcript: there is no "close enough".
+    const knee = (await import("../server/demo/visits")).DEMO_VISITS.kneePain.transcript;
+    await expect(standinModel().draft(knee.replace("six weeks", "seven weeks"), "soap")).rejects.toThrow(StandinCannot);
+    // The same words laid out with different line breaks and spacing are the same transcript.
+    expect((await standinModel().draft(knee.split("\n").join("  \n\n"), "soap")).items).toHaveLength(13);
   });
 });
 

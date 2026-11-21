@@ -1,6 +1,7 @@
 /**
  * Measure the configured model on the evaluation set:  npm run eval
- * Uses the model in .env (the stand-in when none is set). Sends only the made-up evaluation visits.
+ * Uses the model in .env. The stand-in cannot be measured: it has no recordings for these visits and refuses them.
+ * Sends only the made-up evaluation visits.
  * Prints a table and writes it to eval/results/<model>.md.
  */
 import { writeFileSync } from "node:fs";
@@ -40,6 +41,10 @@ export async function runEval(model: Model): Promise<{ table: string; total: Sco
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const model = getModel();
   const { table, failed } = await runEval(model);
+  if (failed === EVAL_VISITS.length) {
+    console.log(`${model.name} drafted none of the ${failed} evaluation visits. Set a model in .env (MODEL_PROVIDER) to measure one.`);
+    process.exit(1);
+  }
   const text = `# Evaluation: ${model.name}\n\nSet: 40 made-up visits, 5 of each of 8 kinds (\`eval/visits.ts\`), drafted as SOAP. Scoring: \`eval/score.ts\`.\n\n- **Not found in the transcript:** lines and facts whose source words are not in the transcript. In the app these are marked and block signing.\n- **Missed:** stated vitals, medicines, plan items and the assessment that the draft does not carry.\n- **Made up:** drafted vitals or medicines whose number or name is nowhere in the transcript.\n\n${table}\n\n${failed ? `${failed} visit${failed === 1 ? "" : "s"} could not be drafted and ${failed === 1 ? "is" : "are"} left out of the table.\n\n` : ""}These visits are scripted and simple. A good score here is a floor, not proof of quality on real conversations. No clinician has reviewed this output.\n`;
   writeFileSync(
     `eval/results/${model.name

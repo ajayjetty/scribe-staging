@@ -63,7 +63,7 @@ export const codesSchema = z.object({
 });
 export type CodePick = z.infer<typeof codesSchema>["picks"][number];
 
-export type CatalogCode = { code: string; description: string; terms: string[] };
+export type CatalogCode = { code: string; description: string };
 
 export type Style = {
   style: "bullets" | "prose";

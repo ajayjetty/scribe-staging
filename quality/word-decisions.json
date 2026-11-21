@@ -1,0 +1,137 @@
+{
+  "eval/score.ts": {
+    "count": 5,
+    "formatOnly": "An evaluation grader, not product behaviour. It compares typed values (a drafted medicine's name and dose, a vital's number) with the visit's expected facts, and checks that a number or a name is present in the transcript as written. It does not interpret sentences.",
+    "reviewed": "2026-11-21"
+  },
+  "server/app.ts": {
+    "count": 6,
+    "formatOnly": "Membership of a role in a list of roles; whether an address already has a question mark; picking this project's own lines out of a stack trace by their folder.",
+    "reviewed": "2026-11-21"
+  },
+  "server/approvals.ts": {
+    "count": 1,
+    "formatOnly": "Membership of a role in the list of roles allowed to give a yes.",
+    "reviewed": "2026-11-21"
+  },
+  "server/codes.ts": {
+    "count": 1,
+    "formatOnly": "Membership of a section key in a list of section keys.",
+    "reviewed": "2026-11-21"
+  },
+  "server/db.ts": {
+    "count": 1,
+    "formatOnly": "File names that end in .sql.",
+    "reviewed": "2026-11-21"
+  },
+  "server/engine/docx.ts": {
+    "count": 173,
+    "formatOnly": "The structure of a Word file's markup and the marks a template writes a blank with (brackets, underscores, runs, paragraphs, entities). Copied from the OpenJetty engine, where each pattern is commented as parse-only. It never reads what a document says.",
+    "reviewed": "2026-11-21"
+  },
+  "server/engine/readFile.ts": {
+    "count": 6,
+    "formatOnly": "File type by extension, type name and the PDF signature bytes; removing NUL characters; collapsing blank lines.",
+    "reviewed": "2026-11-21"
+  },
+  "server/engine/redline.ts": {
+    "count": 19,
+    "formatOnly": "The markup of tracked changes in a Word file. Copied from the OpenJetty engine. Structure only.",
+    "reviewed": "2026-11-21"
+  },
+  "server/env.ts": {
+    "count": 5,
+    "formatOnly": "The NAME=value shape of a settings line; membership of a provider name in the list of providers.",
+    "reviewed": "2026-11-21"
+  },
+  "server/kinds.ts": {
+    "count": 5,
+    "formatOnly": "The shape of a date (YYYY-MM-DD); membership of a part in the list of parts; turning a section's name into a key made of letters, digits and underscores.",
+    "reviewed": "2026-11-21"
+  },
+  "server/model/llm.ts": {
+    "count": 12,
+    "formatOnly": "The shape of a network address (which ranges and endings are local); trimming a trailing slash from a base address.",
+    "reviewed": "2026-11-21"
+  },
+  "server/model/standin.ts": {
+    "count": 1,
+    "formatOnly": "Splitting text on white space so that the same text with different line breaks has the same fingerprint. The fingerprint is an exact match, not a reading.",
+    "reviewed": "2026-11-21"
+  },
+  "server/notes.ts": {
+    "count": 4,
+    "formatOnly": "Replacing underscores in a stored choice with spaces for display; making a safe file name.",
+    "reviewed": "2026-11-21"
+  },
+  "server/paperwork.ts": {
+    "count": 9,
+    "formatOnly": "Membership of keys in lists; the square-bracket shape of a blank in a template; making a safe file name; and comparing a blank's own name (a placeholder such as [Patient Name], made of letters only) with the list of standard placeholder names. That last one proposes which field fills a blank; an admin confirms the map. It reads placeholder names, never prose.",
+    "reviewed": "2026-11-21"
+  },
+  "server/pdfForms.ts": {
+    "count": 2,
+    "formatOnly": "The PDF signature bytes; whether a value has a line break.",
+    "reviewed": "2026-11-21"
+  },
+  "server/pdfText.ts": {
+    "count": 1,
+    "formatOnly": "Replacing tab characters with spaces.",
+    "reviewed": "2026-11-21"
+  },
+  "server/provenance.ts": {
+    "count": 9,
+    "formatOnly": "Finding an exact quote in the transcript and its position (never a fuzzy match); telling white space from other characters; where a sentence ends by its closing mark; a line's label compared with the stored clinician label. The rule that skips a sentence of fewer than four words or one closing with a question mark is about length and punctuation. None of it decides what the words mean.",
+    "reviewed": "2026-11-21"
+  },
+  "server/routes/account.ts": {
+    "count": 3,
+    "formatOnly": "Membership of a submitted choice in the list of allowed choices; membership of a demo recording's key in the list of keys.",
+    "reviewed": "2026-11-21"
+  },
+  "server/routes/admin.ts": {
+    "count": 7,
+    "formatOnly": "The name of a form field (token followed by a number); the shape of an email address; membership of a submitted choice in the allowed list; removing carriage returns.",
+    "reviewed": "2026-11-21"
+  },
+  "server/routes/notes.ts": {
+    "count": 4,
+    "formatOnly": "Membership of a submitted choice in the allowed list; the shape of a custom format's key (custom: and a number).",
+    "reviewed": "2026-11-21"
+  },
+  "server/routes/paperwork.ts": {
+    "count": 2,
+    "formatOnly": "Whether a template's map uses one named field; changing a file name's ending.",
+    "reviewed": "2026-11-21"
+  },
+  "server/routes/visits.ts": {
+    "count": 4,
+    "formatOnly": "The shape of an audio type name; the name of a form field (speaker: and a label); membership of a chosen label among the labels the transcript has.",
+    "reviewed": "2026-11-21"
+  },
+  "server/speakers.ts": {
+    "count": 4,
+    "formatOnly": "The shape of a transcript line (a label, a colon, then the words); removing colons and line breaks from a new label.",
+    "reviewed": "2026-11-21"
+  },
+  "server/transcribe/captions.ts": {
+    "count": 15,
+    "formatOnly": "The layout of a caption file: time codes, blocks, voice tags and markup; and writing a listed word exactly as listed wherever those same letters appear in another letter case (a spelling rule the organisation supplies, applied to whole words; it changes no meaning and decides nothing).",
+    "reviewed": "2026-11-21"
+  },
+  "server/transcribe/index.ts": {
+    "count": 3,
+    "formatOnly": "File type by extension and type name; trimming a trailing slash.",
+    "reviewed": "2026-11-21"
+  },
+  "server/views/layout.ts": {
+    "count": 6,
+    "formatOnly": "Escaping the five characters that matter in HTML; replacing underscores with spaces for display. (The browser scripts in this file are text, not parsed here: they test a recording's type name and nothing else.)",
+    "reviewed": "2026-11-21"
+  },
+  "server/views/pages.ts": {
+    "count": 1,
+    "formatOnly": "Membership of a field name in a list of fields to leave out of a form.",
+    "reviewed": "2026-11-21"
+  }
+}

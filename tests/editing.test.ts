@@ -117,7 +117,14 @@ describe("editing a visit", () => {
       /Pick a clinician/,
     );
 
-    const draft = await getModel().draft(v.transcript, "soap");
+    // The transcript was edited above, so the stand-in has no recording for it. A draft that a model could have returned:
+    const draft = {
+      items: [{ section: "subjective", text: "One more line.", quote: "One more made-up line." }],
+      medications: [],
+      vitals: [],
+      problems: [],
+      planItems: [],
+    };
     const { noteId } = await within(w, w.orgA, (q) => storeDraft(q, doc, v, "soap", draft, "test"));
     await expect(
       within(w, w.orgA, (q) => editVisit(q, staff, vid, { ...details, transcript: "Patient: something else entirely." })),

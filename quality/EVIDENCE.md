@@ -9,8 +9,8 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 | A1 | 2 | FAIL | No `ARCHITECTURE.md`. `DESIGN.md` and the README path table cover part of it; no check that the paths exist |
 | A2 | 1 | FAIL | No boundary check. Intended boundaries (engine imports nothing of the app; views never touch the database; only routes import express) are habit, not a test |
 | A3 | 2 | NOT RUN | `npx knip` not run. Unused locals are a compile error (`noUnusedLocals`), unused exports are not checked |
-| A4 | 1 | FAIL | The stand-in sorts transcript sentences by cue words (`server/model/standin.ts`: speaker, exam, assessment, plan and heading patterns) and suggests codes by term match; `server/provenance.ts` decides who the clinician is from the words of a speaker label. No `scripts/check-no-word-decisions.mjs` and no allowlist |
-| A5 | 1 | PARTLY | Checked for the one replacement made under this rule: `git grep -c lastTries` prints nothing (0) at `dddee5e`. Not a standing check |
+| A4 | 1 | PASS | 2026-11-21, fixed in the commit that follows `b8cb819`. `node scripts/check-no-word-decisions.mjs` prints `check-no-word-decisions: 27 files with patterns, 309 patterns, all on the reviewed list as format only`, exit 0; runs in `npm run verify` and CI. The stand-in's word rules are gone: `git grep -c -E 'sortByRules\|sortDictation'` prints nothing. Limit of this check: the list is reviewed per file with an exact count, not per pattern, and browser scripts kept as text are not parsed |
+| A5 | 1 | PARTLY | Checked for the replacements made under this rule: `git grep -c lastTries` and `git grep -c -E 'sortByRules\|sortDictation'` both print nothing. Not a standing check |
 | A6 | 1 | FAIL | Several write paths per table. `INSERT INTO form_templates` is in 4 files (`server/paperwork.ts`, `server/demo/seed.ts`, `server/demo/seedLarge.ts`, `scripts/create-admin.ts`); users, visits, patients, orgs, documents, recordings and audit_events are each written from 2 or more files. The model is called from one helper (`logged` in `server/modelCalls.ts`) in the app, and directly in two scripts. No build check |
 | A7 | 2 | PASS (part) | `grep -rn 'process.env' server | cut -d: -f1 | sort | uniq -c` prints `2 server/env.ts`: one settings file. Logs go to standard output. State on disk: only the in-process demo database (`./data`), not used with `DATABASE_URL`. The "starts with only that list set" half is covered by CI job `compose` |
 | A8 | 3 | PASS | `git ls-files '*.ts' | xargs wc -l | sort -rn | head -6`: 929 `server/engine/docx.ts`, 671 `server/paperwork.ts`, 518 `server/notes.ts`, 493 `server/views/pages.ts`, 473 `server/demo/visits.ts`. None over 1,500 |
@@ -93,4 +93,4 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 
 ## Where that leaves Scribe
 
-Level 1 (private build) needs 19 checks. Today: 5 pass, 2 do not apply (with reasons), 2 partly, 10 fail. **Scribe does not hold level 1.** It holds no level, and must not be described as holding one.
+Level 1 (private build) needs 19 checks. Today: 6 pass, 2 do not apply (with reasons), 2 partly, 9 fail. **Scribe does not hold level 1.** It holds no level, and must not be described as holding one.

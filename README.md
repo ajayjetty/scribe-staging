@@ -69,7 +69,7 @@ There is one place for the model key: the `.env` file. Copy `.env.example` to `.
 
 | Setting | Meaning |
 |---|---|
-| `MODEL_PROVIDER=standin` | The default. No key, no network. Not a model: it replays recorded drafts for the demo visits and sorts sentences by simple rules for anything else. |
+| `MODEL_PROVIDER=standin` | The default. No key, no network. Not a model: it replays answers recorded for the made-up demo visits and refuses any other text in plain words. It never reads your words to guess a note. |
 | `MODEL_PROVIDER=anthropic` | Your own Anthropic key in `MODEL_API_KEY`. |
 | `MODEL_PROVIDER=openai-compatible` | Any server that speaks the OpenAI chat API. Set `MODEL_BASE_URL` and `MODEL_NAME`. This includes a model running in your own building. |
 
@@ -160,7 +160,7 @@ They cover the wall between organisations, signing and approval (in the app and 
 npm run eval
 ```
 
-Drafts 40 made-up visits with the model in `.env` and prints how many lines could not be found in the transcript, how many stated facts were missed, and how many were made up. The stand-in's result is in [eval/results](eval/results/). No real model has been measured yet.
+Drafts 40 made-up visits with the model in `.env` and prints how many lines could not be found in the transcript, how many stated facts were missed, and how many were made up. It needs a real model: the stand-in has no recordings for these visits and refuses them. No model has been measured yet.
 
 ## Where it is going
 

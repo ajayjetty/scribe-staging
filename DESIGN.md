@@ -99,7 +99,7 @@ Node 22, TypeScript, Express, PostgreSQL with row level security, server-rendere
 
 One place for the key: the `.env` file (`MODEL_PROVIDER`, `MODEL_API_KEY`, `MODEL_NAME`, `MODEL_BASE_URL`).
 
-- `standin` (default): no key, no network. It replays recorded drafts for the demo visits and sorts sentences by simple rules for anything else. It is not a model and says so on screen.
+- `standin` (default): no key, no network. It replays recorded answers for the demo visits and refuses anything else in plain words: code never reads the words of a transcript to decide what they mean. It is not a model and says so on screen.
 - `anthropic`: the builder's own key.
 - `openai-compatible`: any server that speaks that API, including a model running inside the organisation's own building.
 

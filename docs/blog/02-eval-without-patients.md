@@ -26,13 +26,11 @@ For whatever model is configured, this drafts all 40 visits and reports:
 
 The scoring is forty-odd lines of code with tests of its own. One test hands it a draft with an invented temperature and an invented medicine and checks that both are counted.
 
-## The baseline is deliberately bad
+## What the stand-in will not do
 
-Scribe has a stand-in that lets the demo run with no model at all. It is not a model: for a visit it does not recognise, it sorts the transcript's own sentences into sections by a few simple rules.
+Scribe has a stand-in that lets the demo run with no model at all. It replays answers that were recorded for a handful of made-up demo visits, and that is all it does. Give it one of the 40 evaluation visits and it refuses: it has nothing recorded for it, and code in Scribe never reads the words of a transcript to decide what they mean. That job belongs to a model.
 
-On the 40 visits the stand-in scores zero lines not found in the transcript and zero made-up facts, because it can only repeat what was said. It also misses about four in ten of the stated facts, because simple rules cannot read a dose out of a sentence.
-
-That is a useful floor. A real model has to keep the first two numbers at zero and bring the third down. If it brings "missed" down by inventing things, the other two numbers show it.
+So the evaluation has no number yet. We would rather print none than print one that came from keyword rules dressed up as a baseline.
 
 ## What this does not tell you
 
@@ -42,6 +40,6 @@ What it does give you is a number you can reproduce, compare across models, and 
 
 ## What comes next
 
-Runs with real models, hosted and local, published with the model's name beside each number. A review round by clinicians on the same 40 visits, using a written protocol (`docs/clinician-review.md`). And an audio version of the set, read aloud by volunteers or synthetic voices, to measure transcription the same way.
+The first runs with real models, hosted and local, published with the model's name beside each number. A review round by clinicians on the same 40 visits, using a written protocol (`docs/clinician-review.md`). And an audio version of the set, read aloud by volunteers or synthetic voices, to measure transcription the same way.
 
 Scribe gives no medical advice, makes no diagnosis and is not a medical device. The clinician reviews and signs every note.

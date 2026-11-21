@@ -117,8 +117,8 @@ export async function seedDemo(db: Db): Promise<boolean> {
         )[0].id;
         const v = DEMO_VISITS[p.visit];
         await q(
-          `INSERT INTO visits (org_id, patient_id, clinician_id, visit_date, visit_type, reason, transcript, transcript_source, created_by)
-          VALUES ($1,$2,$3,current_date,$4,$5,$6,'typed',$7)`,
+          `INSERT INTO visits (org_id, patient_id, clinician_id, visit_date, visit_type, reason, transcript, transcript_source, clinician_label, created_by)
+          VALUES ($1,$2,$3,current_date,$4,$5,$6,'typed','Clinician',$7)`,
           [org, pid, ids.clinician, v.visitType, v.reason, v.transcript, ids.clinician],
         );
       }

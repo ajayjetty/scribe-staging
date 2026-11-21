@@ -29,15 +29,26 @@ describe("what the note left out", () => {
     "Clinician: How are you?\nPatient: My ankle hurts a lot today.\nClinician: Your ankle is swollen on the outside. I will order an x-ray of the ankle. Okay.\nClinician: Please keep it raised tonight.";
   it("lists the clinician's statements that no line of the note points at, with their place", () => {
     const xray = locate("I will order an x-ray of the ankle.", t)!;
-    const left = unusedClinicianSentences(t, [xray]);
+    const left = unusedClinicianSentences(t, [xray], "Clinician");
     expect(left.map((l) => l.text)).toEqual(["Your ankle is swollen on the outside.", "Please keep it raised tonight."]);
     for (const l of left) expect(t.slice(l.start, l.end)).toBe(l.text);
   });
   it("skips questions, short remarks and everything the patient said", () => {
-    const all = unusedClinicianSentences(t, []).map((l) => l.text);
+    const all = unusedClinicianSentences(t, [], "Clinician").map((l) => l.text);
     expect(all).not.toContain("How are you?");
     expect(all).not.toContain("Okay.");
     expect(all.some((x) => x.includes("My ankle hurts"))).toBe(false);
+  });
+  it("who the clinician is is a stored choice, never a guess: with no choice nothing is listed, and the choice decides whose statements are", () => {
+    expect(unusedClinicianSentences(t, [], null)).toEqual([]);
+    expect(unusedClinicianSentences(t, [], undefined)).toEqual([]);
+    // Told the patient's label is the clinician, it lists that speaker's line and none of the other's.
+    expect(unusedClinicianSentences(t, [], "Patient").map((l) => l.text)).toEqual(["My ankle hurts a lot today."]);
+    // A label that happens to contain the word is not the label.
+    expect(unusedClinicianSentences("Lead clinician: Your ankle is swollen on the outside.", [], "clinician")).toEqual([]);
+    expect(unusedClinicianSentences("Dr. Vale: Your ankle is swollen on the outside.", [], "Dr. Vale").map((l) => l.text)).toEqual([
+      "Your ankle is swollen on the outside.",
+    ]);
   });
   it("on the made-up knee visit, every clinician statement of substance is used by the recorded draft except the greeting and the examination lead-in", () => {
     const v = DEMO_VISITS.kneePain;
@@ -48,6 +59,9 @@ describe("what the note left out", () => {
       ...v.recorded.problems,
       ...v.recorded.planItems,
     ].map((i) => locate(i.quote, v.transcript)!);
-    expect(unusedClinicianSentences(v.transcript, used).map((l) => l.text)).toEqual(["Hi, good to see you again.", "Let me examine it."]);
+    expect(unusedClinicianSentences(v.transcript, used, "Clinician").map((l) => l.text)).toEqual([
+      "Hi, good to see you again.",
+      "Let me examine it.",
+    ]);
   });
 });

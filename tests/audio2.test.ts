@@ -6,8 +6,10 @@ import { createApp } from "../server/app";
 import { loadSecret } from "../server/auth";
 import { DEMO_PASSWORD } from "../server/demo/seed";
 import { demoRecording } from "../server/demo/recordings";
-import { sortByRules, sortDictation, standinModel } from "../server/model/standin";
-import { draftPrompt } from "../server/model/llm";
+import { setModel } from "../server/model";
+import { draftPrompt, llmModel } from "../server/model/llm";
+import { StandinCannot, standinModel } from "../server/model/standin";
+import { unusedClinicianSentences } from "../server/provenance";
 import { purgeRecordings } from "../server/recordings";
 import { renameSpeakers, speakersOf } from "../server/speakers";
 import { inTurn, openAiCompatibleTranscriber, setTranscriber, standinTranscriber, transcriptionsWaiting } from "../server/transcribe";
@@ -91,36 +93,26 @@ describe("who is speaking", () => {
     for (const m of moved) expect(/^(Clinician|Patient): /.test(r.text.slice(m.at))).toBe(true);
     expect(renameSpeakers(t.text, { "Speaker 1": "Speaker 1", "Speaker 2": "  " }).lines).toBe(0);
   });
-  it("once the speakers are named, the draft's sections change: the clinician's lines are no longer filed as history", () => {
-    const before = sortByRules(t.text, "soap");
-    expect(new Set(before.items.map((i) => i.section))).toEqual(new Set(["subjective"]));
-    const after = sortByRules(renameSpeakers(t.text, { "Speaker 1": "Clinician", "Speaker 2": "Patient" }).text, "soap");
-    expect(after.items.map((i) => i.section)).toEqual(["subjective", "objective", "assessment", "plan"]);
+  it("naming speakers never decides who the clinician is: that is a separate stored choice", () => {
+    const named = renameSpeakers(t.text, { "Speaker 1": "Clinician", "Speaker 2": "Patient" }).text;
+    expect(unusedClinicianSentences(named, [], null)).toEqual([]); // a label that reads "Clinician" is still only a label
+    expect(unusedClinicianSentences(named, [], "Clinician").map((l) => l.text)).toEqual([
+      "Your blood pressure is 118 over 76.",
+      "I think this is a sprain.",
+      "Let us follow up in two weeks.",
+    ]);
+    expect(unusedClinicianSentences(t.text, [], "Speaker 1")).toHaveLength(3); // works just as well before renaming
   });
 });
 
 describe("dictation: the clinician speaks the note", () => {
   const said =
     "Subjective. Patient reports three days of ankle pain after a fall. No numbness. Objective. Swelling over the outer ankle. Blood pressure 118 over 76. Assessment. Ankle sprain. Plan. Rest and ice. Follow up in two weeks.";
-  it("is sorted by the headings the clinician speaks, every sentence kept word for word as theirs", async () => {
-    const d = sortDictation(said, "soap");
-    expect(d.items.map((i) => [i.section, i.text])).toEqual([
-      ["subjective", "Patient reports three days of ankle pain after a fall."],
-      ["subjective", "No numbness."],
-      ["objective", "Swelling over the outer ankle."],
-      ["objective", "Blood pressure 118 over 76."],
-      ["assessment", "Ankle sprain."],
-      ["plan", "Rest and ice."],
-      ["plan", "Follow up in two weeks."],
-    ]);
-    for (const i of d.items) {
-      expect(said).toContain(i.text);
-      expect(i.quote).toBe(i.text);
-    }
-    expect(d.problems).toEqual([{ description: "Ankle sprain.", quote: "Ankle sprain." }]);
-    // The same words drafted as a conversation are all filed as history: the mode is what makes the speaker the author.
-    expect(new Set((await standinModel().draft(said, "soap")).items.map((i) => i.section))).toEqual(new Set(["subjective"]));
-    expect((await standinModel().draft(said, "soap", { style: "bullets", length: "standard", dictation: true })).items).toHaveLength(7);
+  it("needs a model: the stand-in has nothing recorded for a dictation and refuses, in either mode", async () => {
+    await expect(standinModel().draft(said, "soap")).rejects.toThrow(StandinCannot);
+    await expect(standinModel().draft(said, "soap", { style: "bullets", length: "standard", dictation: true })).rejects.toThrow(
+      StandinCannot,
+    );
   });
   it("tells a real model the speaker is the author and that spoken headings are not lines", () => {
     const p = draftPrompt(said, "soap", { style: "bullets", length: "standard", dictation: true });
@@ -276,13 +268,42 @@ describe("in the app", () => {
     );
     expect(audit).toEqual([{ name: "Dr. Robin Vale", detail: "details and transcript", timed: true }]);
 
+    // The stand-in has no recording for this made-up call, and says so. Nothing is drafted.
+    const refused = await post(`/visits/${vid}/draft`, { format: "soap" });
+    expect(refused.status).toBe(400);
+    expect(await refused.text()).toContain("The stand-in is not a model.");
+    expect(await within(w, w.orgA, (q) => q("SELECT 1 FROM notes WHERE visit_id = $1", [vid]))).toHaveLength(0);
+    // The clinician is a choice among the labels the transcript has; a label it does not have is refused.
+    expect((await post(`/visits/${vid}/speakers`, { clinician: "Nurse" })).status).toBe(400);
+    expect((await post(`/visits/${vid}/speakers`, { clinician: "Clinician" })).status).toBe(302);
+    expect((await within(w, w.orgA, (q) => q("SELECT clinician_label FROM visits WHERE id = $1", [vid])))[0].clinician_label).toBe(
+      "Clinician",
+    );
+    // With a model (a scripted one here), each drafted line shows when it was said.
+    setModel(
+      llmModel("scripted", false, async (_s, _u, schema) =>
+        schema.parse({
+          items: [
+            { section: "objective", text: "Blood pressure 118/76.", quote: "Your blood pressure is 118 over 76." },
+            { section: "plan", text: "Follow up in two weeks.", quote: "Let us follow up in two weeks." },
+          ],
+          medications: [],
+          vitals: [],
+          problems: [],
+          planItems: [],
+        }),
+      ),
+    );
     expect((await post(`/visits/${vid}/draft`, { format: "soap" })).status).toBe(302);
+    setModel(standinModel());
     html = await (await fetch(`${base}/visits/${vid}`, { headers: { cookie } })).text();
+    expect(html).toContain("Said by the clinician and not used in the note");
+    expect(html).toContain("I think this is a sprain.");
     expect(html).toContain('data-seconds="72"');
     expect(html).toContain('<span class="tag">at 1:12</span>');
     expect(html).toContain('<span class="tag">at 2:03</span>');
     expect(html).not.toContain("Who is speaking"); // not once a note is drafted
-    expect((await post(`/visits/${vid}/speakers`, { "speaker:Clinician": "Doctor" })).status).toBe(409);
+    expect((await post(`/visits/${vid}/speakers`, { "speaker:Clinician": "Doctor" })).status).toBe(409); // the transcript is fixed once a note is drafted
   });
 
   it("the word list is sent to the transcriber as a hint and applied to what comes back", async () => {
@@ -310,32 +331,45 @@ describe("in the app", () => {
     setTranscriber(standinTranscriber());
   });
 
-  it("a visit saved as dictation is drafted as dictation, and the page says so", async () => {
+  it("a visit saved as dictation is drafted as dictation: the model is told the speaker is the author, and the page says so", async () => {
     setTranscriber(standinTranscriber());
     const p = (
       await within(w, w.orgA, (q) => q("SELECT p.id AS pid, u.id AS uid FROM patients p, users u WHERE u.role = 'clinician' LIMIT 1"))
     )[0];
+    const said =
+      "History. Cough for a week, worse at night. Exam. Lungs clear on both sides. Assessment. Likely viral cough. Plan. Fluids and rest.";
     const r = await post("/visits", {
       patientId: String(p.pid),
       clinicianId: String(p.uid),
       visitDate: "2026-12-01",
       visitType: "office",
       transcriptKind: "dictation",
-      transcript:
-        "History. Cough for a week, worse at night. Exam. Lungs clear on both sides. Assessment. Likely viral cough. Plan. Fluids and rest. Return if fever develops.",
+      transcript: said,
     });
     const vid = Number(r.headers.get("location")!.match(/visits\/(\d+)/)![1]);
     expect((await within(w, w.orgA, (q) => q("SELECT transcript_kind FROM visits WHERE id = $1", [vid])))[0].transcript_kind).toBe(
       "dictation",
     );
-    expect((await post(`/visits/${vid}/draft`, { format: "soap" })).status).toBe(302);
-    const items = await within(w, w.orgA, (q) =>
-      q("SELECT i.section, i.text, i.source FROM note_items i JOIN notes n ON n.id = i.note_id WHERE n.visit_id = $1 ORDER BY i.position", [
-        vid,
-      ]),
+    let asked = "";
+    setModel(
+      llmModel("scripted", false, async (_s, user, schema) => {
+        asked = user;
+        return schema.parse({
+          items: [{ section: "assessment", text: "Likely viral cough.", quote: "Likely viral cough." }],
+          medications: [],
+          vitals: [],
+          problems: [],
+          planItems: [],
+        });
+      }),
     );
-    expect(items.map((i) => i.section)).toEqual(["subjective", "objective", "assessment", "plan", "plan"]);
-    expect(items.every((i) => i.source === "transcript")).toBe(true);
+    expect((await post(`/visits/${vid}/draft`, { format: "soap" })).status).toBe(302);
+    setModel(standinModel());
+    expect(asked).toContain("is the clinician dictating their own SOAP note");
+    const items = await within(w, w.orgA, (q) =>
+      q("SELECT i.section, i.source FROM note_items i JOIN notes n ON n.id = i.note_id WHERE n.visit_id = $1", [vid]),
+    );
+    expect(items).toEqual([{ section: "assessment", source: "transcript" }]);
     expect(await (await fetch(`${base}/visits/${vid}`, { headers: { cookie } })).text()).toContain(
       "This is the clinician's own dictation, not a conversation.",
     );

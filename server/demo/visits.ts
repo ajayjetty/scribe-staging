@@ -8,7 +8,15 @@
  */
 import type { Draft } from "../model/types";
 
-export type DemoVisit = { key: string; visitType: string; reason: string; transcript: string; recorded: RecordedDraft };
+export type DemoVisit = {
+  key: string;
+  visitType: string;
+  reason: string;
+  transcript: string;
+  recorded: RecordedDraft;
+  /** Recorded code picks for the recorded draft's assessment lines: a code from the starter list and the note's words it rests on. */
+  recordedCodes: Array<{ code: string; quote: string }>;
+};
 /** Recorded in the four parts every format has; the stand-in places each line in the chosen format's section. */
 export type RecordedDraft = Omit<Draft, "items"> & {
   items: Array<{ part: "history" | "exam" | "assessment" | "plan"; text: string; quote: string }>;
@@ -90,6 +98,7 @@ export const DEMO_VISITS: Record<string, DemoVisit> = {
     visitType: "office",
     reason: "Sore throat",
     transcript: soreThroat,
+    recordedCodes: [{ code: "J02.9", quote: "sore throat" }],
     recorded: {
       items: [
         {
@@ -165,6 +174,7 @@ export const DEMO_VISITS: Record<string, DemoVisit> = {
     visitType: "follow_up",
     reason: "Right knee pain",
     transcript: kneePain,
+    recordedCodes: [{ code: "M25.561", quote: "Right knee pain" }],
     recorded: {
       items: [
         {
@@ -269,6 +279,10 @@ export const DEMO_VISITS: Record<string, DemoVisit> = {
     visitType: "follow_up",
     reason: "Diabetes and blood pressure follow up",
     transcript: chronicFollowUp,
+    recordedCodes: [
+      { code: "E11.9", quote: "Type 2 diabetes" },
+      { code: "I10", quote: "High blood pressure" },
+    ],
     recorded: {
       items: [
         {
@@ -395,6 +409,7 @@ export const DEMO_VISITS: Record<string, DemoVisit> = {
     visitType: "follow_up",
     reason: "Asthma check",
     transcript: asthmaCheck,
+    recordedCodes: [{ code: "J45.909", quote: "Asthma" }],
     recorded: {
       items: [
         {

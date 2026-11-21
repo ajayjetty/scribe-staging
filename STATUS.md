@@ -53,7 +53,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 153 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| 155 tests pass on the in-process database | `npm test` | 2026-11-21 |
 | The same 137 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
@@ -88,7 +88,7 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 19 | `tests/output.test.ts`: "exports as a Word file that carries the signature" |
 | 20 | `docs/blog/01-show-the-source.md` |
 | 23 | `eval/visits.ts`; `tests/eval.test.ts`: "is 40 made-up visits", "every expected fact is really said" |
-| 24 | `npm run eval` prints the table; `eval/results/stand-in-not-a-model.md`; `tests/eval.test.ts` scorer tests |
+| 24 | `npm run eval` and `eval/score.ts`; `tests/eval.test.ts` scorer tests and "running the evaluation". No model has been measured: the stand-in refuses these visits |
 | 25 | `tests/modelcalls.test.ts`: unreadable once, unreadable twice, declined, other |
 | 26 | `tests/model.test.ts`: "a long visit" (two tests, about 20,000 made-up words) |
 | 27 | `tests/modelcalls.test.ts`: "is logged without any content" |
@@ -120,7 +120,7 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
 | 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
 
-Quality: Scribe has been checked against the 84 checks of the project's quality standard. It does not yet hold level 1 (5 of 19 pass, 10 fail). `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the plan, worst first.
+Quality: Scribe has been checked against the 84 checks of the project's quality standard. It does not yet hold level 1 (6 of 19 pass, 9 fail; A4 was fixed first). `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the plan, worst first.
 
 ## Not proven
 
@@ -136,7 +136,7 @@ Quality: Scribe has been checked against the 84 checks of the project's quality 
 
 ## Next task
 
-Quality before features. Work down the level 1 failures in `QUALITY-AUDIT.md` in the order given there (A4 first). After each fix: update the check's line in `quality/EVIDENCE.md` with the command and its output, remove the line from `KNOWN_ISSUES.md` in the same commit, run `npm run verify`, commit, push. New feature tasks (58 onward) wait until level 1 holds.
+Quality before features. Work down the level 1 failures in `QUALITY-AUDIT.md` in the order given there. A4 is done; K3 (removal becomes a mark, not a delete) is next. After each fix: update the check's line in `quality/EVIDENCE.md` with the command and its output, remove the line from `KNOWN_ISSUES.md` in the same commit, run `npm run verify`, commit, push. New feature tasks (58 onward) wait until level 1 holds.
 
 Skipped, with the reason. Come back when the reason is gone:
 

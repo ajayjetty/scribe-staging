@@ -200,7 +200,7 @@ export function visitPage(a: {
     const usedSpans = [...full.items, ...FACT_KINDS.flatMap((k) => full.facts[k])]
       .filter((r) => r.source === "transcript")
       .map((r) => ({ start: r.source_start as number, end: r.source_end as number }));
-    const unused = draft ? unusedClinicianSentences(visit.transcript, usedSpans) : [];
+    const unused = draft ? unusedClinicianSentences(visit.transcript, usedSpans, visit.clinician_label) : [];
     const unusedBox = unused.length
       ? `<div class="card"><h2 style="margin-top:0">Said by the clinician and not used in the note</h2><p class="muted">For you to glance over before signing. Nothing here was added to the note. Click one to see it in the transcript.</p>
       ${unused.map((u) => `<div class="item" data-start="${u.start}" data-end="${u.end}" style="cursor:pointer">${esc(u.text)}</div>`).join("")}</div>`
@@ -272,13 +272,21 @@ export function visitPage(a: {
     <p><button class="quiet">Save details</button></p></form></details>`
       : "";
   const speakers = speakersOf(visit.transcript);
+  const signedOnceYet = a.versions.some((v) => v.status !== "draft");
+  const whoIsClinician = `<label>Which of them is the clinician</label><select name="clinician">${option("", "not said yet", !visit.clinician_label)}${speakers
+    .map((sp) => option(sp.label, sp.label, sp.label === visit.clinician_label))
+    .join("")}</select>`;
   const speakerForm =
-    user.role !== "admin" && !a.versions.length && speakers.length
-      ? `<details style="margin-top:10px"><summary>Who is speaking</summary><form method="post" action="/visits/${visit.id}/speakers">${csrfField(csrf)}
-    <p class="muted">Rename a speaker on every line it has. Only the labels change, never the words. This can be done until a note is drafted.</p>
+    user.role === "admin" || signedOnceYet || !speakers.length
+      ? ""
+      : !a.versions.length
+        ? `<details style="margin-top:10px"><summary>Who is speaking</summary><form method="post" action="/visits/${visit.id}/speakers">${csrfField(csrf)}
+    <p class="muted">Rename a speaker on every line it has. Only the labels change, never the words. Renaming can be done until a note is drafted.</p>
     ${speakers.map((sp) => `<div class="row"><label style="margin:0;min-width:150px">${esc(sp.label)} <span class="muted">(${sp.lines} line${sp.lines === 1 ? "" : "s"})</span></label><input name="speaker:${esc(sp.label)}" value="${esc(sp.label)}" maxlength="40"></div>`).join("")}
-    <p><button class="quiet">Rename speakers</button></p></form></details>`
-      : "";
+    ${whoIsClinician}<p class="muted">Scribe does not guess who the clinician is. Saying so here lets it list what the clinician said that the note did not use.</p>
+    <p><button class="quiet">Save speakers</button></p></form></details>`
+        : `<details style="margin-top:10px"><summary>Which speaker is the clinician</summary><form method="post" action="/visits/${visit.id}/speakers">${csrfField(csrf)}${whoIsClinician}
+    <p><button class="quiet">Save</button></p></form></details>`;
   const player = a.hasRecording
     ? `<audio id="recording" controls preload="none" src="/visits/${visit.id}/recording" style="width:100%;margin:6px 0"></audio>`
     : "";

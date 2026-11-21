@@ -19,7 +19,6 @@ import { demoRecording } from "../server/demo/recordings";
 import { standinTranscriber } from "../server/transcribe";
 import { readCaptions, secondsAt, clock } from "../server/transcribe/captions";
 import { renameSpeakers } from "../server/speakers";
-import { locate } from "../server/provenance";
 
 const FIXED_DAY = "2026-11-20";
 const MADE_UP =
@@ -180,9 +179,13 @@ export async function buildExamples(): Promise<Record<string, string>> {
   const timed = readCaptions(captions);
   const named = renameSpeakers(timed.text, { "Speaker 1": "Clinician", "Speaker 2": "Patient" });
   const marks = named.moved(timed.marks);
-  const capDraft = await model.draft(named.text, "soap");
   out["from-audio.md"] =
-    `# Example: from a recording to a note\n\n${MADE_UP}\n\n## 1. A recording, through a transcriber\n\nThe made-up demo recording \`asthmaCheck.wav\` is one second of a plain tone, not speech. It was given to: **${tr.name}**, which knows the demo recordings and hands back that demo visit's made-up transcript. A real transcriber (any server with the OpenAI audio API, including one on your own network) takes its place by a setting. No real transcriber has been run by the builders.\n\nThe transcript that came back (${heard.text.split("\n").length} lines), first three lines:\n\n\`\`\`text\n${heard.text.split("\n").slice(0, 3).join("\n")}\n\`\`\`\n\nFrom here it is an ordinary visit. Drafted as a Progress note, ${audioDraft.items.length} lines, each found in the transcript:\n\n${audioDraft.items.map((i) => `- ${i.text}`).join("\n")}\n\n## 2. A telehealth caption file, with times and speakers\n\nA made-up caption file (.vtt) as a video call would save it:\n\n\`\`\`text\n${captions.trim()}\n\`\`\`\n\nRead into a transcript with one line per caption. The file calls the speakers "Speaker 1" and "Speaker 2"; a person names them before drafting, and only the labels change:\n\n\`\`\`text\n${named.text}\n\`\`\`\n\nDrafted as SOAP (by the stand-in's simple rules, since this is not a demo visit). Each line shows when it was said:\n\n| Line of the note | Section | Said at |\n|---|---|---|\n${capDraft.items.map((i) => `| ${cell(i.text)} | ${i.section} | ${clock(secondsAt(marks, locate(i.quote, named.text)!.start)!)} |`).join("\n")}\n\nWhen the recording itself is kept, clicking a line plays it from that time.\n`;
+    `# Example: from a recording to a note\n\n${MADE_UP}\n\n## 1. A recording, through a transcriber\n\nThe made-up demo recording \`asthmaCheck.wav\` is one second of a plain tone, not speech. It was given to: **${tr.name}**, which knows the demo recordings and hands back that demo visit's made-up transcript. A real transcriber (any server with the OpenAI audio API, including one on your own network) takes its place by a setting. No real transcriber has been run by the builders.\n\nThe transcript that came back (${heard.text.split("\n").length} lines), first three lines:\n\n\`\`\`text\n${heard.text.split("\n").slice(0, 3).join("\n")}\n\`\`\`\n\nFrom here it is an ordinary visit. Drafted as a Progress note, ${audioDraft.items.length} lines, each found in the transcript:\n\n${audioDraft.items.map((i) => `- ${i.text}`).join("\n")}\n\n## 2. A telehealth caption file, with times and speakers\n\nA made-up caption file (.vtt) as a video call would save it:\n\n\`\`\`text\n${captions.trim()}\n\`\`\`\n\nRead into a transcript with one line per caption. The file calls the speakers "Speaker 1" and "Speaker 2"; a person names them before drafting, and only the labels change:\n\n\`\`\`text\n${named.text}\n\`\`\`\n\nThe stand-in has no recording for this made-up call, so it drafts nothing from it: that needs a model. What the caption file already gives, before any model, is the time each line was said:\n\n| Said at | Line of the transcript |\n|---|---|\n${named.text
+      .split("\n")
+      .map((line) => `| ${clock(secondsAt(marks, named.text.indexOf(line))!)} | ${cell(line)} |`)
+      .join(
+        "\n",
+      )}\n\nA note line drafted from this transcript carries the time of the words it points at. When the recording itself is kept, clicking a line plays it from that time.\n`;
   await db.close();
   return out;
 }

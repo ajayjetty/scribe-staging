@@ -32,7 +32,7 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 
 ## Limits to know about
 
-- **The stand-in is not a model.** For anything other than the demo visits it only sorts the transcript's own sentences by simple rules. It shows the flow and nothing more.
+- **The stand-in is not a model and drafts nothing of your own.** It replays what was recorded for the made-up demo visits, found by an exact fingerprint. A transcript it has no recording for, even a demo one with a word changed, is refused in plain words. To draft from your own text you need a model.
 - **The source check finds exact words.** It proves a line points at words that were said. It does not prove the line's wording is a fair reading of those words. That judgement is the clinician's, which is why the clinician signs.
 - **A line edited by the clinician is marked "clinician"** and is no longer tied to the transcript. That is by design: it is the clinician's own statement.
 - **The plain-language summary** in stand-in mode is the note's own lines, not a rewrite. With a real model each rewritten sentence must point at words of the signed note, or the blank is marked and blocks approval.
@@ -47,7 +47,6 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 
 Scribe has been checked against the project's quality standard (84 checks, three levels). It does not yet hold the first level. Every verdict is in `quality/EVIDENCE.md`; the plan is in `QUALITY-AUDIT.md`. The checks that fail today:
 
-- **The stand-in decides by matching words (A4).** It sorts sentences into sections by cue words and suggests codes by matching terms. It is labelled "not a model" everywhere, but it is still code reading words to decide meaning, which the standard forbids. What to do: do not treat stand-in output as anything but a demonstration of the screens.
 - **Removing something deletes it (K3).** A redrafted draft, a removed note line and a removed typed fact are deleted, not marked. A signed note is never affected. What to do: nothing; know that a removed draft line cannot be brought back.
 - **Some things fail quietly (B5).** A model line that names a section the format does not have is filed in the first section without saying so. A value longer than a PDF form field allows is cut. What to do: read drafts and filled PDF forms with that in mind.
 - **The audit trail does not keep old and new values (J1).** It records who changed which record and when, not what the value was before and after.
