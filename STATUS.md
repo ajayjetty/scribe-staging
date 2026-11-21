@@ -1,0 +1,66 @@
+# Status
+
+Updated after every finished task, so another person, account or AI can continue from this repository alone.
+
+Last update: 2026-11-21.
+
+## What this is
+
+Scribe: a free, open-source (MIT) AI scribe for healthcare that also fills the paperwork after the visit. The clinician reviews and signs every note. Read `README.md`, then `DESIGN.md`.
+
+This repository is a PRIVATE staging copy. Nothing is published. Publishing is the owner's decision.
+
+## How to run it
+
+```bash
+npm install
+```
+
+```bash
+npm run demo
+```
+
+Open http://localhost:3000. The sign-in page lists the made-up demo sign-ins.
+
+```bash
+npm test
+```
+
+Tests need no key, no network and no database server. To run them on a real PostgreSQL server: `TEST_DATABASE_URL=postgres://user@localhost:5432/postgres npm run test:postgres`.
+
+## Done
+
+- Design (`DESIGN.md`), schema with a wall between organisations, sign-in, three roles, audit trail.
+- Note drafting in four formats with the source of every line, clinician edit and signature, corrections as new versions.
+- Paperwork from the signed note: referral letter, prior-authorization letter, patient visit summary, suggested billing codes. One made-up example of each in `docs/examples/`, produced by the real flow and pinned by tests.
+- A stand-in model so everything runs with no key. Providers for Anthropic and for any OpenAI-compatible server.
+- `README.md`, `MANUAL_TEST.md`, `KNOWN_ISSUES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.
+
+## Proven (and how)
+
+| Claim | Proof | When |
+|---|---|---|
+| 66 tests pass on the in-process database | `npm test` | 2026-11-20 |
+| The same suite passes on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; it found and fixed two bugs in that path | 2026-11-20 |
+| A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
+| The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
+| Draft, edit, sign, fill, approve, download, correct | By hand in a browser and over HTTP on demo data | 2026-11-20 |
+
+## Not proven
+
+- `docker compose up` has never been run (the build machine cannot run Docker).
+- No draft has been made with a live model key. No key is on file for this project.
+- No clinician has reviewed any output.
+- `MANUAL_TEST.md` has not been walked at phone width.
+
+## In progress
+
+- `docs/STATE-OF-THE-ART.md`, `ROADMAP.md` (Dec 2026 to Nov 2027) and `TASKS.md` (200 tasks).
+
+## Next task
+
+After those three files: task 1 of `TASKS.md`. Before them, the owner's earlier list still has open items: audio upload with a pluggable transcriber and a stand-in, a full browser walk of `MANUAL_TEST.md` at web and phone width, use-case walk-throughs in the docs, and a draft launch post in `docs/`. These are carried into `TASKS.md`.
+
+## Rules that hold everywhere
+
+Private only until the owner says otherwise. Made-up data only. The clinician reviews and signs every note. No medical advice, no diagnosis, not a medical device. No claim of any compliance or certification. No em dashes. One job at a time on the build laptop.

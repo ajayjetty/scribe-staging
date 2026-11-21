@@ -15,7 +15,7 @@
     "test:postgres": "vitest run --poolOptions.forks.maxForks=1",
     "check": "tsc --noEmit",
     "create-admin": "tsx scripts/create-admin.ts",
-    "build-templates": "tsx scripts/build-templates.ts"
+    "build-examples": "tsx scripts/build-examples.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
