@@ -1,6 +1,6 @@
 /** What a model is asked for, and the shape it must answer in. Every answer is checked by code before it is kept. */
 import { z } from "zod";
-import { DOSE_UNITS, PLAN_KINDS, ROUTES, VITAL_KINDS, VITAL_UNITS, type NoteFormat } from "../kinds";
+import { DOSE_UNITS, PLAN_KINDS, ROUTES, VITAL_KINDS, VITAL_UNITS, type FormatRef } from "../kinds";
 
 const quote = z.string().describe("The exact words copied from the transcript that this came from. Copy them character for character.");
 
@@ -61,7 +61,7 @@ export interface Model {
   /** True when the transcript is sent to a service outside this server. */
   leavesServer: boolean;
   /** `style` changes only how lines are worded. It never loosens the rule that every line carries its source words. */
-  draft(transcript: string, format: NoteFormat, style?: Style): Promise<Draft>;
+  draft(transcript: string, format: FormatRef, style?: Style): Promise<Draft>;
   /** A plain-language restating of signed note lines, for the patient's visit summary. */
   plain(noteLines: string[]): Promise<PlainLine[]>;
   /** Codes from the given list that the signed note may support. Suggestions only. */

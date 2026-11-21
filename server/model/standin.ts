@@ -10,7 +10,7 @@
  */
 import { createHash } from "node:crypto";
 import { DEMO_VISITS } from "../demo/visits";
-import { sectionForPart, type NoteFormat, type Part } from "../kinds";
+import { sectionForPart, type FormatRef, type Part } from "../kinds";
 import type { Draft, Model } from "./types";
 
 const fingerprint = (text: string): string => createHash("sha256").update(text.replace(/\s+/g, " ").trim()).digest("hex");
@@ -26,7 +26,7 @@ function sentences(line: string): string[] {
   return (line.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? []).map((s) => s.trim()).filter((s) => s.length > 2);
 }
 
-export function sortByRules(transcript: string, format: NoteFormat): Draft {
+export function sortByRules(transcript: string, format: FormatRef): Draft {
   const draft: Draft = { items: [], medications: [], vitals: [], problems: [], planItems: [] };
   let speaker: "clinician" | "patient" | "unknown" = "unknown";
   for (const raw of transcript.split("\n")) {

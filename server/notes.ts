@@ -5,7 +5,7 @@
 import type { Q, Row } from "./db";
 import { audit, type Actor } from "./audit";
 import { fingerprint, Refused, requireApproval, type Role } from "./approvals";
-import { FORMATS, insertSql, KINDS, NotValid, parseKind, sectionOf, type KindName, type NoteFormat, type Source } from "./kinds";
+import { FORMATS, formatOf, insertSql, KINDS, NotValid, parseKind, sectionOf, type FormatDef, type KindName, type NoteFormat, type Source } from "./kinds";
 import { locate } from "./provenance";
 import { makeDocx, type Para } from "./docxBuild";
 import type { Draft } from "./model/types";
@@ -37,13 +37,15 @@ function sourceOf(quote: string | null | undefined, transcript: string): { sourc
  * Keep a model's draft as the visit's draft note. Any earlier unsigned draft of the visit is thrown away.
  * Returns the note id and how many typed facts were left out because they did not fit their contract.
  */
-export async function storeDraft(q: Q, actor: Actor, visit: Row, format: NoteFormat, draft: Draft, modelName: string): Promise<{ noteId: number; leftOut: number; untraced: number }> {
+export async function storeDraft(q: Q, actor: Actor, visit: Row, format: NoteFormat | `custom:${number}`, draft: Draft, modelName: string, custom?: FormatDef): Promise<{ noteId: number; leftOut: number; untraced: number }> {
   await q("DELETE FROM notes WHERE visit_id = $1 AND status = 'draft'", [visit.id]);
   const last = await one(q, "SELECT coalesce(max(version), 0) AS v FROM notes WHERE visit_id = $1", [visit.id]);
-  const note = (await q("INSERT INTO notes (org_id, visit_id, format, version, drafted_by) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-    [actor.orgId, visit.id, format, Number(last!.v) + 1, modelName]))[0];
+  const def = custom ?? FORMATS[format as NoteFormat];
+  if (!def) throw new NotValid("Pick a note format.");
+  const note = (await q("INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1, $2, $3, ($4::text)::jsonb, $5, $6) RETURNING id",
+    [actor.orgId, visit.id, format, custom ? JSON.stringify(custom) : null, Number(last!.v) + 1, modelName]))[0];
   const transcript: string = visit.transcript;
-  const fallback = FORMATS[format].sections[0].key;
+  const fallback = def.sections[0].key;
   let untraced = 0, leftOut = 0, position = 0;
   const snapshot: Array<{ section: string; text: string }> = [];
   for (const item of draft.items) {
@@ -51,7 +53,7 @@ export async function storeDraft(q: Q, actor: Actor, visit: Row, format: NoteFor
     if (!text) continue;
     const s = sourceOf(item.quote, transcript);
     if (s.source === "untraced") untraced++;
-    const section = sectionOf(format, item.section) ? item.section : fallback;
+    const section = sectionOf(def, item.section) ? item.section : fallback;
     await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, drafted_text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$5)`,
       [actor.orgId, note.id, section, position++, text, s.source, s.source_start, s.source_end, s.words]);
     snapshot.push({ section, text });
@@ -122,7 +124,7 @@ export async function editItem(q: Q, user: User, itemId: number, text: string): 
 export async function addItem(q: Q, user: User, noteId: number, section: string, text: string): Promise<void> {
   mayEdit(user);
   const note = await draftNote(q, noteId);
-  if (!sectionOf(note.format, section)) throw new NotValid("That section is not part of this note format.");
+  if (!sectionOf(formatOf(note), section)) throw new NotValid("That section is not part of this note format.");
   const t = text.trim();
   if (!t) throw new NotValid("Type the line to add.");
   const pos = await one(q, "SELECT coalesce(max(position), -1) + 1 AS p FROM note_items WHERE note_id = $1", [noteId]);
@@ -199,7 +201,7 @@ export async function removeFact(q: Q, user: User, kind: FactKind, id: number): 
 export async function replaceSection(q: Q, user: User, noteId: number, section: string, draft: Draft): Promise<{ lines: number; untraced: number }> {
   mayEdit(user);
   const note = await draftNote(q, noteId);
-  if (!sectionOf(note.format, section)) throw new NotValid("That section is not part of this note format.");
+  if (!sectionOf(formatOf(note), section)) throw new NotValid("That section is not part of this note format.");
   const visit = await getVisit(q, note.visit_id);
   await q("DELETE FROM note_items WHERE note_id = $1 AND section = $2", [noteId, section]);
   let position = Number((await one(q, "SELECT coalesce(max(position), -1) + 1 AS p FROM note_items WHERE note_id = $1", [noteId]))!.p), lines = 0, untraced = 0;
@@ -272,8 +274,8 @@ export async function amendNote(q: Q, user: User, noteId: number): Promise<numbe
   const full = await getNote(q, noteId);
   if (full.note.status !== "signed") throw new Refused("Only the current signed note can be corrected.", 409);
   if ((await q("SELECT 1 FROM notes WHERE visit_id = $1 AND status = 'draft'", [full.note.visit_id])).length) throw new Refused("A correction is already in draft for this visit.", 409);
-  const next = (await q("INSERT INTO notes (org_id, visit_id, format, version, drafted_by) VALUES ($1,$2,$3,$4,$5) RETURNING id",
-    [user.orgId, full.note.visit_id, full.note.format, full.note.version + 1, full.note.drafted_by]))[0];
+  const next = (await q("INSERT INTO notes (org_id, visit_id, format, format_def, version, drafted_by) VALUES ($1,$2,$3,($4::text)::jsonb,$5,$6) RETURNING id",
+    [user.orgId, full.note.visit_id, full.note.format, full.note.format_def ? JSON.stringify(full.note.format_def) : null, full.note.version + 1, full.note.drafted_by]))[0];
   // The correction starts from the signed lines, so "what changed" for it means: changed since the signed version.
   await q(`INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, drafted_text)
     SELECT org_id, $1, section, position, text, source, source_start, source_end, source_words, edited_by, edited_at, text FROM note_items WHERE note_id = $2 ORDER BY position, id`, [next.id, noteId]);
@@ -304,7 +306,7 @@ export async function exportNote(q: Q, user: User, noteId: number): Promise<{ fi
   if (full.note.status !== "signed") throw new Refused(full.note.status === "draft" ? "A note that is not signed cannot be exported." : "This version was replaced by a correction. Export the current signed version.", 409);
   const visit = await getVisit(q, full.note.visit_id);
   const org = (await q("SELECT name FROM orgs WHERE id = current_org_id()"))[0];
-  const f = FORMATS[full.note.format as NoteFormat];
+  const f = formatOf(full.note);
   const paras: Para[] = [
     { text: org.name, bold: true, size: 14, spaceAfter: 60 },
     { text: `${f.label} note, version ${full.note.version}`, bold: true, size: 13 },

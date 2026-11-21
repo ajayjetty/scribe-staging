@@ -7,7 +7,7 @@ import type { Q, Row } from "./db";
 import { audit } from "./audit";
 import { Refused } from "./approvals";
 import { ICD10_STARTER } from "./codes/icd10Starter";
-import { FORMATS } from "./kinds";
+import { formatOf } from "./kinds";
 import { NotFound, type FullNote, type User } from "./notes";
 import { locate } from "./provenance";
 import type { CatalogCode, CodePick } from "./model/types";
@@ -16,7 +16,7 @@ export const catalog = (): CatalogCode[] => ICD10_STARTER;
 
 /** The lines codes may be suggested from: what the clinician recorded as the assessment. */
 export function codeSourceLines(full: FullNote): Row[] {
-  const sections = FORMATS[full.note.format as keyof typeof FORMATS].sections.filter((s) => s.part === "assessment").map((s) => s.key);
+  const sections = formatOf(full.note).sections.filter((s) => s.part === "assessment").map((s) => s.key);
   return full.items.filter((i) => sections.includes(i.section));
 }
 

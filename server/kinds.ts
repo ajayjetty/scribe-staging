@@ -147,7 +147,12 @@ export type NoteFormat = (typeof NOTE_FORMATS)[number];
 /** The part a section plays, whatever the format calls it. Documents are filled by part. */
 export type Part = "history" | "exam" | "assessment" | "plan";
 
-export const FORMATS: Record<NoteFormat, { label: string; sections: Array<{ key: string; label: string; part: Part }> }> = {
+export const PARTS = ["history", "exam", "assessment", "plan"] as const;
+export type FormatDef = { label: string; sections: Array<{ key: string; label: string; part: Part }> };
+/** A built-in format by its key, or a definition (an organisation's own format). */
+export type FormatRef = NoteFormat | FormatDef;
+
+export const FORMATS: Record<NoteFormat, FormatDef> = {
   soap: { label: "SOAP", sections: [
     { key: "subjective", label: "Subjective", part: "history" },
     { key: "objective", label: "Objective", part: "exam" },
@@ -205,9 +210,35 @@ export const FORMATS: Record<NoteFormat, { label: string; sections: Array<{ key:
   ] },
 };
 
-export const sectionOf = (format: NoteFormat, key: string) => FORMATS[format].sections.find((s) => s.key === key);
+export const defOf = (f: FormatRef | string): FormatDef => (typeof f === "string" ? FORMATS[f as NoteFormat] : f);
+/** The format of a stored note: its own copy of a custom definition, or the built-in one its key names. */
+export const formatOf = (note: Record<string, any>): FormatDef => (note.format_def as FormatDef | null) ?? FORMATS[note.format as NoteFormat];
+
+export const sectionOf = (format: FormatRef | string, key: string) => defOf(format)?.sections.find((s) => s.key === key);
 /** The first section of a format that plays a part; a format with no exam section keeps exam lines with the history. */
-export function sectionForPart(format: NoteFormat, part: Part): string {
-  const s = FORMATS[format].sections;
+export function sectionForPart(format: FormatRef | string, part: Part): string {
+  const s = defOf(format).sections;
   return (s.find((x) => x.part === part) ?? s.find((x) => x.part === "history") ?? s[0]).key;
+}
+
+/**
+ * Check a format an admin typed: one section per line, written "Section name | part". A format needs a name,
+ * two to twelve sections, and at least one history, one assessment and one plan section, because the
+ * paperwork and the code suggestions are filled by part.
+ */
+export function parseFormat(label: string, lines: string): FormatDef {
+  const name = label.trim();
+  if (!name || name.length > 80) throw new NotValid("Give the format a name of up to 80 characters.");
+  const sections: FormatDef["sections"] = [];
+  for (const raw of lines.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const [sectionLabel, partRaw] = raw.split("|").map((x) => x.trim());
+    const part = (partRaw ?? "").toLowerCase() as Part;
+    if (!sectionLabel || !PARTS.includes(part)) throw new NotValid(`"${raw}" is not written as "Section name | part". The part is one of: ${PARTS.join(", ")}.`);
+    let key = sectionLabel.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "section";
+    while (sections.some((x) => x.key === key)) key += "_2";
+    sections.push({ key, label: sectionLabel.slice(0, 80), part });
+  }
+  if (sections.length < 2 || sections.length > 12) throw new NotValid("A format has between two and twelve sections.");
+  for (const need of ["history", "assessment", "plan"] as const) if (!sections.some((x) => x.part === need)) throw new NotValid(`A format needs at least one ${need} section.`);
+  return { label: name, sections };
 }

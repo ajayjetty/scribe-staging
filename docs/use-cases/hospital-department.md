@@ -16,7 +16,7 @@ Each organisation's rows are fenced by a rule in the database itself, not only b
 
 | Need | What Scribe does today |
 |---|---|
-| Notes in the department's format | Four formats today (SOAP, History and Physical, DAP, Progress note). Specialty formats: not yet |
+| Notes in the department's format | Nine formats come with Scribe, five of them for specialties, and an admin can build the department's own under Formats |
 | Every statement traceable | Each line carries the transcript words it came from, checked by code |
 | Clear responsibility | Only a clinician signs a note or approves a document; enforced in the database |
 | Paperwork without retyping | Referral letters, prior-authorization letters and patient summaries filled into the hospital's own Word templates |

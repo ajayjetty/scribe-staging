@@ -7,7 +7,7 @@ let w: World;
 beforeAll(async () => { w = await world(); });
 afterAll(async () => { await w.db.close(); });
 
-const WALLED = ["users", "patients", "visits", "notes", "note_items", "medications", "vitals", "problems", "plan_items", "code_suggestions", "form_templates", "documents", "document_fields", "audit_events", "recordings", "model_calls"];
+const WALLED = ["users", "patients", "visits", "notes", "note_items", "medications", "vitals", "problems", "plan_items", "code_suggestions", "form_templates", "documents", "document_fields", "audit_events", "recordings", "model_calls", "note_formats"];
 
 describe("the wall", () => {
   it("shows each organisation only its own patients, visits and people", async () => {

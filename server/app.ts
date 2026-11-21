@@ -10,7 +10,7 @@ import { changePassword, hashPassword, MIN_PASSWORD, requireCsrf, requireUser, s
 import { catalog, codeSourceLines, decideCode, storeSuggestions, suggestionsOf } from "./codes";
 import { DEMO_ORGS, DEMO_PASSWORD } from "./demo/seed";
 import { extractText, MAX_FILE_MB } from "./engine/readFile";
-import { insertSql, NOTE_FORMATS, NotValid, parseKind, type NoteFormat } from "./kinds";
+import { formatOf, FORMATS, insertSql, NOTE_FORMATS, NotValid, parseFormat, parseKind, type FormatDef, type NoteFormat } from "./kinds";
 import { getModel } from "./model";
 import { addFact, addItem, amendNote, changesOf, replaceSection, editFact, editItem, editVisit, exportNote, FACT_KINDS, getNote, getVisit, NotFound, notesOfVisit, removeFact, removeItem, signNote, storeDraft, type FactKind, type User } from "./notes";
 import { addTemplate, approveDocument, createDocument, editField, exportDocument, FIELDS, getDocument, getTemplate, loadContext, mapTemplate, plainSourceLines, type TemplateKind } from "./paperwork";
@@ -210,6 +210,7 @@ export function createApp(db: Db): express.Express {
         templates: await q("SELECT id, name FROM form_templates ORDER BY id"),
         codes: full ? await suggestionsOf(q, full.note.id) : [],
         clinicians: await q("SELECT id, name FROM users WHERE role = 'clinician' AND removed_at IS NULL ORDER BY name"),
+        customFormats: await q("SELECT id, label FROM note_formats WHERE removed_at IS NULL ORDER BY label"),
       };
     });
     await show(req, res, "Visit", pages.visitPage({ ...data, user: req.user!, csrf: req.session!.csrf }));
@@ -219,13 +220,19 @@ export function createApp(db: Db): express.Express {
   post("/visits/:id/draft", async (req, res) => {
     only(req.user!, "clinician");
     const vid = id(req.params.id);
-    const format = req.body.format as NoteFormat;
-    if (!NOTE_FORMATS.includes(format)) throw new NotValid("Pick a note format.");
+    const format = String(req.body.format ?? "");
+    const customId = format.match(/^custom:(\d+)$/)?.[1];
+    if (!customId && !NOTE_FORMATS.includes(format as NoteFormat)) throw new NotValid("Pick a note format.");
     // The model is called between two short transactions, never inside one.
-    const visit = await walled(req, (q) => getVisit(q, vid));
+    const { visit, custom } = await walled(req, async (q) => {
+      const row = customId ? (await q("SELECT label, sections FROM note_formats WHERE id = $1 AND removed_at IS NULL", [Number(customId)]))[0] : undefined;
+      if (customId && !row) throw new NotValid("That format is no longer available. Pick another.");
+      return { visit: await getVisit(q, vid), custom: row ? ({ label: row.label, sections: row.sections } as FormatDef) : undefined };
+    });
+    const def = custom ?? FORMATS[format as NoteFormat];
     const model = getModel();
-    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, format, req.user!.style));
-    const r = await walled(req, (q, u) => storeDraft(q, u, visit, format, draft, model.name));
+    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, def, req.user!.style));
+    const r = await walled(req, (q, u) => storeDraft(q, u, visit, format as NoteFormat, draft, model.name, custom));
     flashTo(res, `/visits/${vid}`, `Draft ready. ${r.untraced ? `${r.untraced} line${r.untraced === 1 ? "" : "s"} could not be found in the transcript and ${r.untraced === 1 ? "is" : "are"} marked.` : "Every line was found in the transcript."}${r.leftOut ? ` ${r.leftOut} typed fact${r.leftOut === 1 ? "" : "s"} did not fit and ${r.leftOut === 1 ? "was" : "were"} left out.` : ""} Review it before signing.`);
   });
   const backToNote = async (req: Request, res: Response, noteId: number, message?: string): Promise<void> => {
@@ -245,7 +252,7 @@ export function createApp(db: Db): express.Express {
     const { note, visit } = await walled(req, async (q) => { const full = await getNote(q, nid); return { note: full.note, visit: await getVisit(q, full.note.visit_id) }; });
     if (note.status !== "draft") throw new Refused("A signed note cannot be changed. Make a correction as a new version.", 409);
     const model = getModel();
-    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, note.format, req.user!.style));
+    const draft = await logged(db, req.user!, model, "draft", visit.transcript.length, () => model.draft(visit.transcript, formatOf(note), req.user!.style));
     const r = await walled(req, (q, u) => replaceSection(q, u, nid, req.params.section, draft));
     await backToNote(req, res, nid, `That section was drafted again: ${r.lines} line${r.lines === 1 ? "" : "s"}${r.untraced ? `, ${r.untraced} not found in the transcript` : ""}. The other sections were left as they were.`);
   });
@@ -401,6 +408,29 @@ export function createApp(db: Db): express.Express {
       await audit(q, u, "remove_user", { kind: "user", id: uid });
     });
     flashTo(res, "/team", "Person removed. They can no longer sign in. What they signed stays on record.");
+  });
+  get("/formats", async (req, res) => {
+    only(req.user!, "admin");
+    const rows = await walled(req, (q) => q("SELECT id, label, sections FROM note_formats WHERE removed_at IS NULL ORDER BY label"));
+    await show(req, res, "Note formats", pages.formatsPage(rows, req.session!.csrf));
+  });
+  post("/formats", async (req, res) => {
+    only(req.user!, "admin");
+    const def = parseFormat(String(req.body.label ?? ""), String(req.body.sections ?? ""));
+    await walled(req, async (q, u) => {
+      const row = (await q("INSERT INTO note_formats (org_id, label, sections, created_by) VALUES ($1, $2, ($3::text)::jsonb, $4) RETURNING id", [u.orgId, def.label, JSON.stringify(def.sections), u.id]))[0];
+      await audit(q, u, "add_format", undefined, `${def.label} (${row.id})`);
+    });
+    flashTo(res, "/formats", "Format added. Clinicians can pick it when they draft a note.");
+  });
+  post("/formats/:id/remove", async (req, res) => {
+    only(req.user!, "admin");
+    await walled(req, async (q, u) => {
+      const done = await q("UPDATE note_formats SET removed_at = now() WHERE id = $1 AND removed_at IS NULL RETURNING label", [id(req.params.id)]);
+      if (!done.length) throw new NotFound("That format was not found.");
+      await audit(q, u, "remove_format", undefined, done[0].label);
+    });
+    flashTo(res, "/formats", "Format removed. Notes already drafted in it keep it.");
   });
   get("/model-use", async (req, res) => {
     only(req.user!, "admin");

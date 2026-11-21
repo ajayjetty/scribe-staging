@@ -1,7 +1,7 @@
 /** The pages. Each takes plain data and returns HTML; nothing here touches the database. */
 import type { Row } from "../db";
 import { APPROVALS } from "../approvals";
-import { FORMATS, KINDS, NOTE_FORMATS, SEXES, VISIT_TYPES, type Field, type NoteFormat } from "../kinds";
+import { formatOf, FORMATS, KINDS, NOTE_FORMATS, PARTS, SEXES, VISIT_TYPES, type Field } from "../kinds";
 import { FACT_KINDS, type Change, type FactKind, type FullNote, type User } from "../notes";
 import { unusedClinicianSentences } from "../provenance";
 import { FIELDS, sayMedication, sayVital, TEMPLATE_KIND_LABEL, TEMPLATE_KINDS, type FullDocument } from "../paperwork";
@@ -81,7 +81,7 @@ const sayFact: Record<FactKind, (r: Row) => string> = {
   planItem: (r) => `${words(r.kind)}: ${r.description}${r.target ? ` (${r.target})` : ""}`,
 };
 
-export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[]; documents: Row[]; templates: Row[]; codes: Row[]; clinicians: Row[]; user: User; csrf: string }): Html {
+export function visitPage(a: { customFormats: Row[]; visit: Row; full: FullNote | null; versions: Row[]; documents: Row[]; templates: Row[]; codes: Row[]; clinicians: Row[]; user: User; csrf: string }): Html {
   const { visit, full, user, csrf } = a;
   const isClinician = user.role === "clinician";
   const draft = full?.note.status === "draft";
@@ -89,12 +89,12 @@ export function visitPage(a: { visit: Row; full: FullNote | null; versions: Row[
   const head = `<h1>${esc(visit.given_name)} ${esc(visit.family_name)} <span class="muted">· ${esc(day(visit.visit_date))} · ${esc(visit.reason || words(visit.visit_type))}</span></h1>`;
 
   const draftForm = isClinician && (!full || draft) ? `<form method="post" action="/visits/${visit.id}/draft" class="row">${csrfField(csrf)}
-    <label style="margin:0">Format</label><select name="format">${NOTE_FORMATS.map((f) => option(f, FORMATS[f].label, f === full?.note.format)).join("")}</select>
+    <label style="margin:0">Format</label><select name="format">${NOTE_FORMATS.map((f) => option(f, FORMATS[f].label, f === full?.note.format)).join("")}${a.customFormats.map((c) => option(`custom:${c.id}`, `${c.label} (yours)`, `custom:${c.id}` === full?.note.format)).join("")}</select>
     <button class="${full ? "quiet" : ""}">${full ? "Draft again (replaces this draft)" : "Draft the note"}</button></form>` : "";
 
   let noteHtml = `<div class="card"><h2>Note</h2><p class="muted">No note has been drafted for this visit yet.${isClinician ? "" : " A clinician drafts and signs the note."}</p>${draftForm}</div>`;
   if (full) {
-    const f = FORMATS[full.note.format as NoteFormat];
+    const f = formatOf(full.note);
     const span = (i: Row): string => (i.source === "transcript" ? ` data-start="${i.source_start}" data-end="${i.source_end}" title="Show these words in the transcript" style="cursor:pointer"` : "");
     const sections = f.sections.map((s) => {
       const items = full.items.filter((i) => i.section === s.key);
@@ -208,7 +208,7 @@ export function teamPage(people: Row[], me: User, csrf: string, minPassword: num
 
 /** A note laid out for paper: no navigation and no controls. A draft says so in large letters. */
 export function printNotePage(full: FullNote, visit: Row, orgName: string): Html {
-  const f = FORMATS[full.note.format as NoteFormat];
+  const f = formatOf(full.note);
   const signed = full.note.status !== "draft";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(f.label)} note · ${esc(visit.given_name)} ${esc(visit.family_name)}</title>
 <style>body{font:12pt/1.45 Georgia,serif;color:#000;max-width:7in;margin:0.6in auto;padding:0 12px}h1{font-size:15pt;margin:0}h2{font-size:12pt;margin:14pt 0 4pt;border-bottom:1px solid #999}p{margin:3pt 0}.meta{color:#333;font-size:10.5pt}
@@ -223,7 +223,7 @@ ${signed ? `<p class="sig"><b>Signed by ${esc(full.note.signed_by_name)}${full.n
 }
 
 export function changesPage(full: FullNote, visit: Row, changes: Change[]): Html {
-  const f = FORMATS[full.note.format as NoteFormat];
+  const f = formatOf(full.note);
   const count = (k: Change["kind"]): number => changes.filter((c) => c.kind === k).length;
   const start = full.note.version > 1 ? `signed version ${full.note.version - 1}` : `the draft as ${esc(full.note.drafted_by)} first wrote it`;
   return `<p><a href="/visits/${visit.id}?note=${full.note.id}">Back to the visit</a></p><h1>What changed <span class="muted">· ${esc(f.label)} note version ${full.note.version} ${tag(full.note.status)}</span></h1>
@@ -232,6 +232,20 @@ export function changesPage(full: FullNote, visit: Row, changes: Change[]): Html
     ${changes.filter((c) => c.section === s.key).map((c) => `<tr><td>${c.before == null ? "" : c.kind === "kept" ? esc(c.before) : `<span style="${c.kind === "removed" ? "text-decoration:line-through;" : ""}color:var(--bad)">${esc(c.before)}</span>`}</td>
       <td>${c.after == null ? "" : c.kind === "kept" ? esc(c.after) : `<span style="color:var(--ok)">${esc(c.after)}</span>`}</td>
       <td>${c.kind === "kept" ? "" : tag(c.kind === "removed" ? "untraced" : c.kind === "added" ? "clinician" : "draft", c.kind)}${c.by ? `<div class="muted">${esc(c.by)}</div>` : ""}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">Nothing in this section.</td></tr>`}</table>`).join("")}</div>`;
+}
+
+export function formatsPage(custom: Row[], csrf: string): Html {
+  const list = (sections: Array<{ label: string; part: string }>): Html => sections.map((x) => `${esc(x.label)} <span class="muted">(${esc(x.part)})</span>`).join(" · ");
+  return `<h1>Note formats</h1><p class="muted">Nine formats come with Scribe. You can add your own. A note keeps the format it was drafted in, even if you remove the format later.</p>
+  <div class="card"><h2 style="margin-top:0">Your formats</h2><table class="stack">${custom.map((c) => `<tr><td><b>${esc(c.label)}</b></td><td>${list(c.sections)}</td>
+    <td><form class="inline" method="post" action="/formats/${c.id}/remove">${csrfField(csrf)}<button class="small quiet">Remove</button></form></td></tr>`).join("") || `<tr><td class="muted">None yet.</td></tr>`}</table></div>
+  <div class="card"><h2 style="margin-top:0">Add a format</h2><form method="post" action="/formats">${csrfField(csrf)}
+  <label>Name</label><input name="label" required maxlength="80" style="width:100%;max-width:420px">
+  <label>Sections, one per line, written as: Section name | part</label>
+  <textarea name="sections" rows="7" required placeholder="What the client reported | history&#10;Range of motion and strength | exam&#10;Assessment | assessment&#10;Goals and plan of care | plan"></textarea>
+  <p class="muted">The part is one of: ${PARTS.join(", ")}. It tells Scribe which lines fill which blanks in letters, and where code suggestions come from. A format needs at least one history, one assessment and one plan section.</p>
+  <p><button>Add format</button></p></form></div>
+  <div class="card"><h2 style="margin-top:0">Formats that come with Scribe</h2><table class="stack">${NOTE_FORMATS.map((f) => `<tr><td><b>${esc(FORMATS[f].label)}</b></td><td>${list(FORMATS[f].sections)}</td></tr>`).join("")}</table></div>`;
 }
 
 export function modelUsePage(calls: Row[], a: { limit: number | null; used: number }, csrf: string): Html {

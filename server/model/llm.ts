@@ -6,7 +6,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { FORMATS, type NoteFormat } from "../kinds";
+import { defOf, type FormatRef } from "../kinds";
 import { codesSchema, draftSchema, ModelDeclined, ModelUnreadable, plainSchema, type CatalogCode, type Model, type Style } from "./types";
 
 type Ask = <S extends z.ZodTypeAny>(system: string, user: string, schema: S) => Promise<z.infer<S>>;
@@ -26,8 +26,8 @@ const STYLE_SAYS = {
   detailed: "Be thorough: keep relevant detail, negatives and the patient's own descriptions.",
 } as const;
 
-export function draftPrompt(transcript: string, format: NoteFormat, style?: Style): { system: string; user: string } {
-  const f = FORMATS[format];
+export function draftPrompt(transcript: string, format: FormatRef, style?: Style): { system: string; user: string } {
+  const f = defOf(format);
   const how = style ? [STYLE_SAYS[style.style], STYLE_SAYS[style.length]].filter(Boolean).join(" ") : "";
   return {
     system: RULES,

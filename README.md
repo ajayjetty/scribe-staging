@@ -16,7 +16,7 @@ It runs on your own servers. MIT licensed.
 ## What it does
 
 1. **Takes a visit.** Type or paste the transcript, upload a text, Word or PDF file, or upload a recording of the visit, which a transcriber you choose turns into a transcript.
-2. **Drafts the note** in the format you pick: SOAP, History and Physical, DAP or Progress note. Every line shows the exact words of the transcript it came from. Click a line and the words light up in the transcript.
+2. **Drafts the note** in the format you pick: SOAP, History and Physical, DAP, Progress note, five specialty formats, or a format your organisation builds for itself. Every line shows the exact words of the transcript it came from. Click a line and the words light up in the transcript.
 3. **Checks its own draft.** Code looks for each line's source words in the transcript. A line whose words are not there is marked "not found in the transcript" and the note cannot be signed until a clinician edits or removes it.
 4. **Waits for the clinician.** The clinician edits, adds, removes, and signs. A signed note cannot be changed. A correction is a new version that is signed again.
 5. **Fills the paperwork** from the signed note into your own Word templates. Every blank shows where its value came from: a field on file, the signed note, or a person who typed it.

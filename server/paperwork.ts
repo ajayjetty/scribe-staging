@@ -13,7 +13,7 @@ import { fingerprint, Refused, requireApproval } from "./approvals";
 import { makeDocx, type Para } from "./docxBuild";
 import { fillDocx, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
-import { FORMATS, NotValid, type Part } from "./kinds";
+import { formatOf, NotValid, type Part } from "./kinds";
 import { FACT_KINDS, getNote, NotFound, type FullNote, type User } from "./notes";
 import { locate } from "./provenance";
 import type { PlainLine } from "./model/types";
@@ -32,7 +32,7 @@ export type Filled = { value: string | null; source: "record" | "note" | "untrac
 const record = (ref: string, value: unknown): Filled => ({ value: value == null || String(value).trim() === "" ? null : String(value), source: "record", ref });
 
 function linesOfPart(ctx: Context, parts: Part[]): Row[] {
-  const sections = FORMATS[ctx.full.note.format as keyof typeof FORMATS].sections.filter((s) => parts.includes(s.part)).map((s) => s.key);
+  const sections = formatOf(ctx.full.note).sections.filter((s) => parts.includes(s.part)).map((s) => s.key);
   return ctx.full.items.filter((i) => sections.includes(i.section));
 }
 function fromLines(ctx: Context, parts: Part[], ref: string): Filled {
@@ -96,7 +96,7 @@ export const FIELDS: Record<string, { label: string; fill: (ctx: Context) => Fil
 
 /** The note lines a plain-language summary is written from. */
 export const plainSourceLines = (full: FullNote): string[] => {
-  const sections = FORMATS[full.note.format as keyof typeof FORMATS].sections.filter((s) => s.part === "assessment" || s.part === "plan").map((s) => s.key);
+  const sections = formatOf(full.note).sections.filter((s) => s.part === "assessment" || s.part === "plan").map((s) => s.key);
   return full.items.filter((i) => sections.includes(i.section)).map((i) => i.text);
 };
 
