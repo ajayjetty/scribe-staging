@@ -120,7 +120,7 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
 | 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
 
-Quality: Scribe has been checked against the 84 checks of the project's quality standard. It does not yet hold level 1 (14 of 19 pass, 1 fails: A6). `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the plan, worst first.
+Quality: Scribe has been checked against the 84 checks of the project's quality standard. It does not yet hold level 1 (15 of 19 pass, 2 do not apply, 1 partly: A5, 1 fails: A6). `quality/EVIDENCE.md` has every verdict with its evidence; `QUALITY-AUDIT.md` has the plan, worst first.
 
 ## Not proven
 
@@ -136,7 +136,20 @@ Quality: Scribe has been checked against the 84 checks of the project's quality 
 
 ## Next task
 
-Quality before features. Work down the level 1 failures in `QUALITY-AUDIT.md` in the order given there. Done: A4, K3, B5, J4, A2, B3, K1, J1, J2. Still failing at level 1: A6 (one write path per table: templates are inserted from four files; users, visits, patients, organisations, documents, recordings and audit rows from two or more). Partly: M4 (seven screens not checked at phone width), A5 (not a standing check). Do A6 (one store module per table and a build check), then M4, then A5. After level 1 holds, the level 2 list in `quality/EVIDENCE.md`. After each fix: update the check's line in `quality/EVIDENCE.md` with the command and its output, remove the line from `KNOWN_ISSUES.md` in the same commit, run `npm run verify`, commit, push. New feature tasks (58 onward) wait until level 1 holds.
+Quality before features. Work down the level 1 failures in `QUALITY-AUDIT.md` in the order given there. Done: A4, K3, B5, J4, A2, B3, K1, J1, J2, M4. One level 1 check still fails, and one is partly done:
+
+**A6, one write path per table.** Today several files write the same table. The plan, in order:
+1. `form_templates`: one `insertTemplate` in `server/paperwork.ts`, used by `addTemplate`, both seed files and `scripts/create-admin.ts`.
+2. `orgs` and `users`: new `server/people.ts` owning every insert and update (create organisation, create person, remove person, drafting style, password, the demo lock, the four organisation settings). `server/auth.ts`, `server/routes/admin.ts`, `server/routes/account.ts`, the seeds and `create-admin` call it.
+3. `patients` and `visits`: new `server/visits.ts` owning create and update (move `getVisit` and `editVisit` there from `server/notes.ts`; the routes and seeds call it).
+4. `documents`: `signNote` in `server/notes.ts` marks old documents out of date. Move that one statement behind a function in `server/paperwork.ts`.
+5. `recordings` and `audit_events`: the purge writes both directly. Give `server/recordings.ts` the insert as well, and have the purge call `audit`.
+6. Write `scripts/check-one-write-path.mjs`: for each table, the files that contain an INSERT or UPDATE of it must be exactly the one owner listed in `quality/write-paths.json`. Add it to `verify` and CI.
+No behaviour changes; the tests already cover every path.
+
+**A5, the old path goes with the new.** Done by hand for each replacement so far. Make it standing: a line in `CONTRIBUTING.md` and a place in each commit message.
+
+When level 1 holds, work the level 2 list in `quality/EVIDENCE.md`, largest first: C6 and D2 (a real-model run, blocked on a key), C4 (show three tests fail when the code is broken), D1 (written success criteria for the evaluation), L1 (`quality/CLAIMS.md` with a check), L6 (code of conduct, changelog, maintainer), H1 and H4 (secret scan and name guard in CI), I2 (licence list), L4 (settings check), M1 (accessibility run).
 
 Skipped, with the reason. Come back when the reason is gone:
 

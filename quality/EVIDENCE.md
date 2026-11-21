@@ -85,7 +85,7 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 | M1 | 2 | NOT RUN | No automated accessibility run |
 | M2 | 3 | NOT DONE | No keyboard walk |
 | M3 | 3 | NOT DONE | Contrast not measured |
-| M4 | 1 | PARTLY | One responsive web app, no separate phone app. Sign-in, visits, visit, document, audit and new-visit pages were checked at 375 px (`docs/manual-test-runs/2026-11-21.md`). Settings, formats, model use, account, templates, people and the what-changed page were not |
+| M4 | 1 | PASS | 2026-11-21. One responsive web app, no separate phone app. Fifteen screens measured in a browser tab set to 375 by 812: each page's full width was 375, so none needs sideways scrolling. Recorded with the method and its limit in `docs/manual-test-runs/2026-11-21.md`. There is no automated check yet that a new screen is measured |
 | N1 | 2 | PASS after this pass | Every failing check here has a line in `KNOWN_ISSUES.md`, section "Against the quality standard" |
 | N2 | 2 | PARTLY | Lines say what happens and what to do. "How often" is unknown and written as unknown |
 | N3 | 2 | OWNER | Needs the owner's read before a release |
@@ -93,4 +93,4 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 
 ## Where that leaves Scribe
 
-Level 1 (private build) needs 19 checks. Today: 14 pass, 2 do not apply (with reasons), 2 partly, 1 fails (A6). **Scribe does not hold level 1.** It holds no level, and must not be described as holding one.
+Level 1 (private build) needs 19 checks. Today: 15 pass, 2 do not apply (with reasons), 1 partly (A5), 1 fails (A6). **Scribe does not hold level 1.** It holds no level, and must not be described as holding one.
