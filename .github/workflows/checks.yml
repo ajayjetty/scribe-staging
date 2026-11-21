@@ -1,0 +1,60 @@
+# Checks on every push: types, tests on the in-process database, the same tests on a real PostgreSQL,
+# and the one-command Docker start (docker compose up) with a sign-in on the made-up demo data.
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: scribe
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: scribe
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U scribe" --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:postgres
+        env:
+          TEST_DATABASE_URL: postgres://scribe:ci-only@localhost:5432/scribe
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: One command start
+        run: docker compose up -d --build
+      - name: Wait for the app
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/healthz; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Sign in on the made-up demo data and open the visits page
+        run: |
+          curl -fsS -c jar -o /dev/null -d "email=clinician@harbor.demo" --data-urlencode "password=demo-scribe-only" http://127.0.0.1:3000/login
+          curl -fsS -b jar http://127.0.0.1:3000/ | grep -q "Casey Brook (demo)"
+          docker compose logs app | grep -q "PostgreSQL"
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail 60
+      - run: docker compose down -v
+        if: always()
