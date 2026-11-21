@@ -27,7 +27,7 @@ A verdict is PASS only with evidence on the line. Everything else is written as 
 | C5 | 2 | PARTLY | All seed and test data is invented and marked "(demo)". No name-guard check in CI |
 | C6 | 2 | FAIL | The stand-in is the only proof of every AI flow. No real-model run exists |
 | C7 | 2 | PASS | `tests/wall.test.ts` (ten tests) and the cross-organisation cases in `tests/http.test.ts`, in CI |
-| D1 | 2 | FAIL | No `evals/README.md` with success criteria per task. `eval/` has a set and a scorer |
+| D1 | 2 | PASS | 2026-11-21. `eval/README.md` (the folder is `eval`, not `evals`) lists the four model tasks with their criteria. Drafting has four measurable bars, held in `eval/criteria.ts`; `npm run eval` judges a run against them, writes the verdicts to the result file and exits 1 on a miss. `npx vitest run tests/eval.test.ts` passes 11 tests, four of them on the bars, including that the README and the code state the same numbers. The bars were written before any model was measured and are the project's own choice. Tasks 2 to 4 have criteria written and say plainly that they are not measured: that gap is D2 |
 | D2 | 2 | PARTLY | `npm run eval` grades stored-shape outcomes (facts present, lines traced), not wording, on 40 made-up visits. Only the stand-in has been run; cost not recorded |
 | D3 | 2 | NOT APPLICABLE YET | No user has reported a bug. No regression set |
 | D4 | 2 | PARTLY | The scorer counts made-up vitals and medicines and untraced lines. No named negative cases for an action not asked for or a wrong "absent" claim |

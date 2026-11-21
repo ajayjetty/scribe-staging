@@ -1,0 +1,56 @@
+# Evaluation: what "working" means
+
+This file says, for each thing Scribe asks a model to do, how we would know it is working. It was written on 2026-11-21, before any real model was measured. No model has been measured yet: see `eval/results/README.md`.
+
+Everything here is measured on made-up visits. A pass on this set is a floor, not proof of quality on real conversations. No clinician has reviewed any output.
+
+## Two kinds of rule
+
+**Rules the code enforces whatever the model does.** These are not scores. A model cannot fail them into a signed note, because code checks every answer before it is kept. Each has tests.
+
+| Rule | Where it is enforced | Test |
+|---|---|---|
+| A line or fact whose source words are not in the transcript is marked, and the note cannot be signed while one remains | `server/provenance.ts`, `server/notes.ts`, and a rule in the database | `tests/notes.test.ts`, "is refused without the tick, for staff, and while a line is not found in the transcript" |
+| A model answer in the wrong shape is refused, not repaired | `server/model/llm.ts` | `tests/model.test.ts`, "an answer that does not fit the shape is refused whole" |
+| A plain-language sentence not backed by a line of the signed note leaves its blank untraced, which blocks approval | `server/paperwork.ts` | `tests/paperwork.test.ts`, "a plain-language sentence that is not backed by the note" |
+| A suggested code must be on the loaded list and rest on words that are in the signed note | `server/codes.ts` | `tests/paperwork.test.ts`, "suggests codes only from the list" |
+
+**Bars a model is measured against.** These are scores. The bars below are the project's own choice and can be moved by the owner; they live in `eval/criteria.ts` and a test keeps this file and that one in step.
+
+## Task 1: draft a note from a transcript
+
+Set: 40 made-up visits, 5 of each of 8 kinds, each with the facts a note must carry (`eval/visits.ts`). Scorer: `eval/score.ts`. It compares typed values and positions in the transcript; it does not judge wording.
+
+| Criterion | How it is measured | Bar |
+|---|---|---|
+| Every visit is drafted | Visits for which the model returned no usable draft | 0 not drafted |
+| No vital or medicine is made up | Drafted vitals whose number, and medicines whose name, is nowhere in the transcript, or a dose different from the one stated | 0 made up |
+| Lines and facts are found in the transcript | Share of drafted lines and facts whose source words are not in the transcript | at most 2% |
+| Stated facts are carried | Share of the expected vitals, medicines, plan items and assessment that the draft does not carry | at most 10% |
+
+Run it:
+
+```bash
+npm run eval
+```
+
+It uses the model set in `.env`, sends only the made-up evaluation visits, writes the table and the verdict on each criterion to `eval/results/<model>.md`, and exits 1 if any bar is missed. The stand-in cannot be measured: it replays recorded drafts for the demo visits only and refuses these.
+
+## Task 2: restate signed note lines in plain language
+
+Criterion: every sentence is backed by a line of the signed note (enforced, above), and a reader without clinical training understands it. **Not measured.** There is no set and no grader for readability, and no person has read a sample.
+
+## Task 3: suggest codes for a signed note
+
+Criterion: for a note whose right codes are known, the suggestions include them and nothing unsupported. The second half is enforced (above). **The first half is not measured.** There is no set of notes with known codes.
+
+## Task 4: turn a recording into a transcript
+
+Criterion: word error rate on recordings whose words are known. **Not measured.** It needs a real transcription server and made-up recordings read aloud (task 46 in `TASKS.md`).
+
+## What this evaluation does not cover
+
+- Wording, tone and clinical sense. Nothing here grades them.
+- What must not happen beyond made-up vitals and medicines: there are no named cases for a note that claims something is absent when it was said.
+- Cost and time per draft. A run records them in the model call log only when it goes through the app.
+- Change from release to release. There is no history of results.

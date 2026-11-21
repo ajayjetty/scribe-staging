@@ -1,8 +1,10 @@
 /** The evaluation set is what it says it is, the scorer catches what it should, and the committed baseline is current. */
 import { describe, expect, it } from "vitest";
-import { scoreDraft } from "../eval/score";
+import { readFileSync } from "node:fs";
+import { CRITERIA, judge } from "../eval/criteria";
+import { scoreDraft, type Score } from "../eval/score";
 import { EVAL_KINDS, EVAL_VISITS } from "../eval/visits";
-import { runEval } from "../scripts/eval";
+import { runEval, verdictText } from "../scripts/eval";
 import { llmModel } from "../server/model/llm";
 import { standinModel } from "../server/model/standin";
 import { locate } from "../server/provenance";
@@ -113,5 +115,48 @@ describe("running the evaluation", () => {
     expect(r.total.untraced).toBe(0);
     expect(r.total.missed).toBe(r.total.expected); // one history line carries none of the expected facts
     expect(r.table).toContain("| **all 40 visits** | 39 | 0.0% |");
+  });
+});
+
+describe("the bars a run is judged against", () => {
+  const score = (over: Partial<Score>): Score => ({
+    lines: 200,
+    untraced: 0,
+    expected: 100,
+    missed: 0,
+    facts: 80,
+    invented: 0,
+    missedList: [],
+    inventedList: [],
+    ...over,
+  });
+  const met = (s: Score, notDrafted = 0): boolean[] => judge(s, notDrafted).map((v) => v.met);
+
+  it("a clean run meets all four; one made-up vital, one visit not drafted, 5 lines in 200 not found, or 11 facts in 100 missed each fail their own bar and no other", () => {
+    expect(met(score({}))).toEqual([true, true, true, true]);
+    expect(met(score({}), 1)).toEqual([false, true, true, true]);
+    expect(met(score({ invented: 1 }))).toEqual([true, false, true, true]);
+    expect(met(score({ untraced: 5 }))).toEqual([true, true, false, true]); // 2.5%
+    expect(met(score({ untraced: 4 }))).toEqual([true, true, true, true]); // exactly 2%
+    expect(met(score({ missed: 11 }))).toEqual([true, true, true, false]);
+    expect(met(score({ missed: 10 }))).toEqual([true, true, true, true]); // exactly 10%
+  });
+
+  it("a run that drafted nothing meets no bar: an empty draft is not a clean one", () => {
+    expect(met(score({ lines: 0, expected: 0, facts: 0 }), 40)).toEqual([false, false, false, false]);
+  });
+
+  it("the result file says NO beside a missed bar", () => {
+    const text = verdictText(judge(score({ invented: 2 }), 0));
+    expect(text).toContain("| No vital or medicine is made up | 2 made up | 0 | NO |");
+    expect(text).toContain("| Every visit is drafted | 0 not drafted | 0 | yes |");
+  });
+
+  it("eval/README.md states the same bars as the code", () => {
+    const readme = readFileSync("eval/README.md", "utf8");
+    expect(readme).toContain(`| ${CRITERIA.visitsNotDrafted} not drafted |`);
+    expect(readme).toContain(`| ${CRITERIA.madeUp} made up |`);
+    expect(readme).toContain(`source words are not in the transcript | at most ${CRITERIA.notFoundPercentAtMost}% |`);
+    expect(readme).toContain(`that the draft does not carry | at most ${CRITERIA.missedPercentAtMost}% |`);
   });
 });
