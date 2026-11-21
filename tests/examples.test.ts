@@ -17,7 +17,7 @@ const documentText = (md: string): string => md.split("```text\n")[1].split("\n`
 
 describe("examples", () => {
   it("the files in docs/examples are exactly what the code produces today", () => {
-    expect(Object.keys(ex).sort()).toEqual(["billing-code-suggestions.md", "note-formats.md", "patient-visit-summary.md", "prior-authorization-letter.md", "referral-letter.md", "signed-note.md"]);
+    expect(Object.keys(ex).sort()).toEqual(["billing-code-suggestions.md", "from-audio.md", "note-formats.md", "patient-visit-summary.md", "prior-authorization-letter.md", "referral-letter.md", "signed-note.md"]);
     for (const [name, text] of Object.entries(ex)) expect(readFileSync(`docs/examples/${name}`, "utf8"), name).toBe(text);
   });
 
@@ -26,6 +26,17 @@ describe("examples", () => {
       expect(text, name).toContain("Everything on this page is made up");
       expect(text, name).toContain("The clinician reviews and signs every note");
     }
+  });
+
+  it("from audio: a recording through the stand-in, and a caption file with speakers named and a time on every line", () => {
+    const md = ex["from-audio.md"];
+    expect(md).toContain("**stand-in (not speech recognition)**");
+    expect(md).toContain("not speech");
+    expect(md).toContain("- Faint wheeze at the end of breathing out on both sides.");
+    expect(md).toContain("Patient: My ankle has hurt since Tuesday after a fall.");
+    expect(md).toContain("| Your blood pressure is 118 over 76. | objective | 1:12 |");
+    expect(md).toContain("| Let us follow up in two weeks. | plan | 2:03 |");
+    expect(md).toContain("| My ankle has hurt since Tuesday after a fall. | subjective | 0:05 |");
   });
 
   it("the specialty formats: five of them, each with all four of its own sections filled", () => {

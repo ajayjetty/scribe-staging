@@ -65,8 +65,8 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 49. [x] Delete-the-audio policy per organisation (never keep, keep for N days, keep). Proof: scheduled job test.
 50. [x] Transcription queue so one job runs at a time on a modest server. Proof: test: second job waits; status shown.
 51. [ ] Phone-first recording page that works as an installed web app. Proof: manifest, offline shell, screenshot.
-52. [ ] Blog draft 3: an ambient scribe that never leaves the building. Proof: `docs/blog/03-local-audio.md`.
-53. [ ] Example: full flow from a made-up recording to a signed note. Proof: `docs/examples/from-audio.md` produced by the real flow.
+52. [x] Blog draft 3: an ambient scribe that never leaves the building. Proof: `docs/blog/03-local-audio.md`.
+53. [x] Example: full flow from a made-up recording to a signed note. Proof: `docs/examples/from-audio.md` produced by the real flow.
 
 ## March 2027: Paperwork in depth
 

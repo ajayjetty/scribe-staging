@@ -43,6 +43,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 - Note formats an organisation builds for itself (task 30). January is complete except tasks 21 and 22, which are blocked.
 - Audio, second pass: caption files, times on note lines, naming speakers before drafting, an organisation word list, rules for keeping recordings with hourly removal, one transcription at a time, transcript correction before drafting (tasks 38, 40, 45, 47, 48, 49, 50).
 - Recording in the browser with pause, resume and discard, and the organisation's own reminder beside the button (tasks 41, 42).
+- Dictation mode (task 44), blog draft 3 (task 52), an example from recording to note (task 53).
 - A stand-in model so everything runs with no key. Providers for Anthropic and for any OpenAI-compatible server.
 - `README.md`, `MANUAL_TEST.md`, `KNOWN_ISSUES.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.
 
@@ -50,7 +51,7 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 125 tests pass on the in-process database | `npm test` | 2026-11-21 |
+| 130 tests pass on the in-process database | `npm test` | 2026-11-21 |
 | The same 108 tests pass on a real PostgreSQL 17 server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
@@ -72,11 +73,20 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 ## Next task
 
-Task 39 (finish: check playback by ear in a browser), 43 (chunked upload), 44 (dictation mode), then 51 to 53. Task 37 (a local Whisper service) and task 46 (word error rate on recordings) need a transcription server and are skipped until one can be run: this laptop must stay light and has no Docker.
+Task 54 of `TASKS.md` (March: fill PDF forms), then on in order.
 
-Waiting on a person: the first clinician review (`docs/clinician-review.md`).
+Skipped, with the reason. Come back when the reason is gone:
 
-Blocked until the owner acts: task 21 needs a model key put on file for this project (in `.env`, never committed); task 22 needs a model server to point at. No other project's key may be used.
+| Task | Why it waits |
+|---|---|
+| 21 | Needs a model key put on file for this project by the owner (in `.env`, never committed). No other project's key may be used |
+| 22 | Needs a model server to point at |
+| 36 (first review) | The protocol is written; needs a clinician |
+| 37 | A local Whisper service: this laptop must stay light and has no Docker |
+| 39 | Playing a recording from a note line is wired; hearing it needs a transcriber that returns times with a kept recording |
+| 43 | Chunked, resumable upload: not started |
+| 46 | Word error rate on recordings: needs a real transcriber and made-up recordings read aloud |
+| 51 | Home-screen install: files are served and tested, but the offline worker did not register in the builders' browser |
 
 Tick a task only when its proof is in the repository, then update this file, commit and push.
 

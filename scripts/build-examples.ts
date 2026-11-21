@@ -15,6 +15,11 @@ import { standinModel } from "../server/model/standin";
 import { getNote, getVisit, signNote, storeDraft, type FullNote, type User } from "../server/notes";
 import { approveDocument, createDocument, getDocument, loadContext, plainSourceLines } from "../server/paperwork";
 import { inOrg } from "../server/wall";
+import { demoRecording } from "../server/demo/recordings";
+import { standinTranscriber } from "../server/transcribe";
+import { readCaptions, secondsAt, clock } from "../server/transcribe/captions";
+import { renameSpeakers } from "../server/speakers";
+import { locate } from "../server/provenance";
 
 const FIXED_DAY = "2026-11-20";
 const MADE_UP = "> Everything on this page is made up for the demo: the organisation, the people, the patient and the visit. It was produced by the stand-in, which is not a model. The clinician reviews and signs every note and approves every document.";
@@ -86,6 +91,17 @@ export async function buildExamples(): Promise<Record<string, string>> {
     formats += `\n## ${FORMATS[format].label}\n\nFrom the made-up visit: ${visit.reason}.\n\n${FORMATS[format].sections.map((s) => `**${s.label}**\n\n${draft.items.filter((i) => sectionOf(format, i.section)?.key === s.key).map((i) => `- ${i.text}`).join("\n")}`).join("\n\n")}\n`;
   }
   out["note-formats.md"] = formats;
+
+  // From audio: a made-up demo recording through the stand-in transcriber, and a made-up caption file with times.
+  const tr = standinTranscriber();
+  const heard = await tr.transcribe(demoRecording("asthmaCheck"), "asthmaCheck.wav");
+  const audioDraft = await model.draft(heard.text, "progress");
+  const captions = "WEBVTT\n\n00:00:01.000 --> 00:00:04.000\n<v Speaker 1>What brings you in today?\n\n00:00:05.500 --> 00:00:09.000\n<v Speaker 2>My ankle has hurt since Tuesday after a fall.\n\n00:01:12.000 --> 00:01:20.000\n<v Speaker 1>Your blood pressure is 118 over 76. I think this is a sprain.\n\n00:02:03.250 --> 00:02:08.000\n<v Speaker 1>Let us follow up in two weeks.\n";
+  const timed = readCaptions(captions);
+  const named = renameSpeakers(timed.text, { "Speaker 1": "Clinician", "Speaker 2": "Patient" });
+  const marks = named.moved(timed.marks);
+  const capDraft = await model.draft(named.text, "soap");
+  out["from-audio.md"] = `# Example: from a recording to a note\n\n${MADE_UP}\n\n## 1. A recording, through a transcriber\n\nThe made-up demo recording \`asthmaCheck.wav\` is one second of a plain tone, not speech. It was given to: **${tr.name}**, which knows the demo recordings and hands back that demo visit's made-up transcript. A real transcriber (any server with the OpenAI audio API, including one on your own network) takes its place by a setting. No real transcriber has been run by the builders.\n\nThe transcript that came back (${heard.text.split("\n").length} lines), first three lines:\n\n\`\`\`text\n${heard.text.split("\n").slice(0, 3).join("\n")}\n\`\`\`\n\nFrom here it is an ordinary visit. Drafted as a Progress note, ${audioDraft.items.length} lines, each found in the transcript:\n\n${audioDraft.items.map((i) => `- ${i.text}`).join("\n")}\n\n## 2. A telehealth caption file, with times and speakers\n\nA made-up caption file (.vtt) as a video call would save it:\n\n\`\`\`text\n${captions.trim()}\n\`\`\`\n\nRead into a transcript with one line per caption. The file calls the speakers "Speaker 1" and "Speaker 2"; a person names them before drafting, and only the labels change:\n\n\`\`\`text\n${named.text}\n\`\`\`\n\nDrafted as SOAP (by the stand-in's simple rules, since this is not a demo visit). Each line shows when it was said:\n\n| Line of the note | Section | Said at |\n|---|---|---|\n${capDraft.items.map((i) => `| ${cell(i.text)} | ${i.section} | ${clock(secondsAt(marks, locate(i.quote, named.text)!.start)!)} |`).join("\n")}\n\nWhen the recording itself is kept, clicking a line plays it from that time.\n`;
   await db.close();
   return out;
 }
