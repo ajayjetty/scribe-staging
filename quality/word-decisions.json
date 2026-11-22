@@ -125,8 +125,8 @@
     "reviewed": "2026-11-21"
   },
   "server/views/layout.ts": {
-    "count": 6,
-    "formatOnly": "Escaping the five characters that matter in HTML; replacing underscores with spaces for display. (The browser scripts in this file are text, not parsed here: they test a recording's type name and nothing else.)",
+    "count": 9,
+    "formatOnly": "Escaping the five characters that matter in HTML; replacing underscores with spaces for display. (The browser scripts in this file are text, not parsed here: they test a recording's type name and nothing else.) Also pairing a label tag with the field tag right after it, which reads page markup only.",
     "reviewed": "2026-11-21"
   },
   "server/views/pages.ts": {

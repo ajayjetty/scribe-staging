@@ -28,6 +28,19 @@ export type PageOpts = {
   orgName?: string;
 };
 
+/** Ties each visible label to the field right after it, so clicking the label moves there and a screen reader says it. */
+export function bindLabels(html: Html): Html {
+  let n = 0;
+  return html.replace(
+    /<label(?![^>]*\bfor=)([^>]*)>([^<]*)<\/label>(\s*)<(input|select|textarea)\b([^>]*)/g,
+    (_m, attrs, text, gap, tag, rest) => {
+      const has = (rest as string).match(/\bid="([^"]+)"/)?.[1];
+      const fieldId = has ?? `field-${++n}`;
+      return `<label for="${fieldId}"${attrs}>${text}</label>${gap}<${tag}${has ? "" : ` id="${fieldId}"`}${rest}`;
+    },
+  );
+}
+
 export function page(o: PageOpts, body: Html): Html {
   const nav = o.user
     ? `<nav>
@@ -64,7 +77,7 @@ main{max-width:1200px;margin:0 auto;padding:20px 16px}h1{font-size:22px;margin:0
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
 a{color:var(--brand)}input,select,textarea{font:inherit;padding:7px 9px;border:1px solid #b8c0c9;border-radius:6px;background:#fff;max-width:100%}textarea{width:100%}
-label{display:block;font-size:13px;color:var(--soft);margin:8px 0 2px}button,.btn{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}label{display:block;font-size:13px;color:var(--soft);margin:8px 0 2px}button,.btn{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
 button.quiet,.btn.quiet{background:#fff;color:var(--brand)}button.link{background:none;border:none;color:inherit;text-decoration:underline;padding:0;cursor:pointer}button.small{padding:2px 8px;font-size:12px}
 form.inline{display:inline}.flash{background:var(--okbg);color:var(--ok);padding:10px 14px;border-radius:6px;margin-bottom:14px}.flash.bad{background:var(--badbg);color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}@media(max-width:900px){.two{grid-template-columns:1fr}}

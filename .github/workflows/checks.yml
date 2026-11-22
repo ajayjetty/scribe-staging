@@ -53,6 +53,16 @@ jobs:
       - run: npm run test:postgres
         env:
           TEST_DATABASE_URL: postgres://scribe:ci-only@localhost:5432/scribe
+  real-use:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Real-use setup, https proxy, backup and restore, on made-up data
+        run: sh scripts/ci-real-use.sh
+      - name: Logs
+        if: failure()
+        run: docker compose logs --tail 60
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10

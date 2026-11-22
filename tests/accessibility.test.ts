@@ -65,14 +65,25 @@ async function failures(email: string | null, path: string): Promise<string[]> {
   const res = await fetch(base + path, { headers: email ? { cookie: cookies[email].cookie } : {}, redirect: "manual" });
   expect(res.status, path).toBe(200);
   const dom = new JSDOM(await res.text(), { runScripts: "outside-only", pretendToBeVisual: true });
+  const doc = dom.window.document;
+  const loose = [...doc.querySelectorAll("label")]
+    .filter((l) => !l.control)
+    .map((l) => `${path}: a label tied to no field: ${l.textContent}`);
+  const jumps = [...doc.querySelectorAll("[tabindex]")]
+    .filter((e) => Number(e.getAttribute("tabindex")) > 0)
+    .map((e) => `${path}: tab order forced: ${e.outerHTML.slice(0, 80)}`);
   dom.window.eval(axe.source);
   const results = await (dom.window as unknown as { axe: typeof axe }).axe.run(dom.window.document, {
     rules: { "color-contrast": { enabled: false } }, // needs a real browser to measure
   });
   dom.window.close();
-  return results.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .flatMap((v) => v.nodes.map((n) => `${path}: ${v.id} (${v.impact}) ${n.html.slice(0, 120)}`));
+  return [
+    ...loose,
+    ...jumps,
+    ...results.violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .flatMap((v) => v.nodes.map((n) => `${path}: ${v.id} (${v.impact}) ${n.html.slice(0, 120)}`)),
+  ];
 }
 
 describe("the main screens, checked with the axe rules", () => {

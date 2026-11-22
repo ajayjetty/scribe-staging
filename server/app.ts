@@ -21,7 +21,7 @@ import { allowance } from "./modelCalls";
 import { ModelDeclined, ModelTimedOut, ModelUnreadable } from "./model/types";
 import { StandinCannot } from "./model/standin";
 import { inOrg } from "./wall";
-import { CSS, esc, ICON, JS, MANIFEST, OFFLINE, page, PWA_JS, RECORD_JS, SW_JS, type PageOpts } from "./views/layout";
+import { CSS, esc, ICON, JS, MANIFEST, OFFLINE, bindLabels, page, PWA_JS, RECORD_JS, SW_JS, type PageOpts } from "./views/layout";
 import { register as account } from "./routes/account";
 import { register as visits } from "./routes/visits";
 import { register as notes } from "./routes/notes";
@@ -148,7 +148,7 @@ export function createApp(db: Db): express.Express {
     };
     if (req.user && !opts.error) opts.error = (await allowance(db, req.user.orgId)).warning ?? undefined;
     if (req.user) opts.orgName = (await walled(req, (q) => q("SELECT name FROM orgs WHERE id = current_org_id()")))[0]?.name;
-    res.send(page(opts, body));
+    res.send(page(opts, bindLabels(body)));
   };
   const get = (path: string, fn: (req: Request, res: Response) => Promise<void>) => app.get(path, requireUser, handle(fn));
   const post = (path: string, fn: (req: Request, res: Response) => Promise<void>, ...before: RequestHandler[]) =>

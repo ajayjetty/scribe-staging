@@ -9,7 +9,7 @@ Scribe keeps its schema in the numbered files in `migrations/`. When the app sta
 1. **Back up the database first.** With the compose file:
 
 ```bash
-docker compose exec db pg_dump -U scribe scribe > scribe-backup.sql
+docker compose exec -T db pg_dump -U scribe scribe > scribe-backup.sql
 ```
 
 2. Get the new version of the code.
@@ -29,7 +29,25 @@ docker compose logs app
 
 ## Going back
 
-There are no "down" migrations. To go back, stop the app, restore the backup you took in step 1 into an empty database, and start the older version. Nothing else is supported.
+There are no "down" migrations. To go back, restore the backup from step 1 into an empty database and start the older version. Nothing else is supported. This removes the current database:
+
+```bash
+docker compose down -v
+```
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U scribe scribe -c "CREATE ROLE scribe_app NOLOGIN"
+```
+
+```bash
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -q -U scribe scribe < scribe-backup.sql
+```
+
+The role is made first because a backup of one database does not carry it. Then start the app.
 
 ## What is promised about migrations
 
@@ -43,8 +61,9 @@ There are no "down" migrations. To go back, stop the app, restore the backup you
 - `tests/upgrade.test.ts`: a migration that fails is undone, the error names the file, the migrations before it stay, none after it runs, and once the file is fixed the next start carries on from it and runs nothing twice. (On the in-process database only.)
 - `npm run check:settings`: every setting the code reads is in `.env.example` and is passed to the app by the compose file.
 
+- `scripts/ci-real-use.sh`, on every push: the backup, throwing the database away, and the restore above, then signing in to what was restored.
+
 ## What has not been proven
 
 - An upgrade of a database that real people have used. There is none.
-- The backup and restore commands above have not been run as part of any test.
 - An upgrade from one release to the next: there are no releases yet. When there are, this page will name the versions and the automatic check will start from the last release, not from the first migration.
