@@ -15,7 +15,7 @@ Scribe moves one version at a time. Each version solves the user's problem furth
 
 | Version | Tasks | Counted as done | Gate | Tag |
 |---|---|---|---|---|
-| **V1** (current) | 1 to 20 | 20 of 20 | **Not passed.** Level 2 is not held: 15 of its checks are open | none |
+| **V1** (current) | 1 to 20 | 20 of 20 | **Not passed.** Level 2 is not held: 12 of its checks are open, all waiting for the owner | none |
 | V2 | 21 to 68 | 0 of 48 (32 were done early and wait to be re-verified) | Not started | none |
 | V3 | 69 to 151 | 0 of 83 | Not started | none |
 | V4 | 152 to 200 | 0 of 49 | Not started | none |
@@ -42,23 +42,19 @@ Scribe moves one version at a time. Each version solves the user's problem furth
 | Part | Status |
 |---|---|
 | 1. Tasks 1 to 20 | Pass: 20 of 20, evidence in `STATUS.md` |
-| 2. Level 2 held | **Fail.** Level 1 is held (17 pass, 2 do not apply). Of level 2's 47 checks, 27 pass, 5 do not apply, 15 are open |
+| 2. Level 2 held | **Fail.** Level 1 is held (17 pass, 2 do not apply). Of level 2's 47 checks, 30 pass, 5 do not apply, 12 are open |
 | 3. Checks green | Pass on the latest commit checked; must be read again on the commit to be tagged |
 | 4. Owner's yes | Not asked yet |
 
-**Gate items: the 15 open level 2 checks, by who they wait for.**
+**Gate items: the 12 open level 2 checks, all waiting for the owner.**
 
 | Waits for | Checks | What is needed |
 |---|---|---|
-| **The owner: a model key on file for this project** | C6, D2, D4, E2, E3, F1, F7, J3 | A real-model run of the evaluation, with its cost and time recorded. The stand-in cannot stand as the only proof of an AI flow. No other project's key may be used |
+| **The owner: a model key on file for this project** | C6, D2, D4, E2, E3, E4, F1, F7, J3 | A real-model run of the evaluation and its 8 negative cases, with cost and time recorded. The stand-in cannot stand as the only proof of an AI flow. No other project's key may be used |
 | **The owner** | H4, C5 | The list of names that must never appear, added as the repository secret `NAME_GUARD_WORDS`. Until then the name guard prints NOT RUN |
 | **The owner** | N3 | His read of the known issues before a release |
-| **The build session, in a real browser** | M1 | Colour contrast and phone width measured on the main screens. Structure already passes |
-| **The build session** | B6 | A list tying each refusal sentence (about 67) to a test of its words. 28 are covered today |
-| **The build session** | E4 | The check proves a line's words are in the transcript, not that the line reads them correctly. Needs a stated limit with a test, or a second check |
-| **The build session** | N2 | Each known issue says how often it happens, or says "unknown" |
 
-**A decision for the owner.** Eight of these checks need a real model, and a real model is what V2 is about. As the standard is written, V1 cannot pass without a key. The owner can either put a key on file so V1 passes in full, or rule that those eight checks belong to V2's gate, in which case V1 would be tagged as "level 2 except for the eight model checks" and described that way everywhere. The build session will not make that choice. Until the owner does, the strict reading stands.
+**A decision for the owner.** Nine of these checks need a real model, and a real model is what V2 is about. As the standard is written, V1 cannot pass without a key. The owner can either put a key on file so V1 passes in full, or rule that those nine checks belong to V2's gate, in which case V1 would be tagged as "level 2 except for the nine model checks" and described that way everywhere. The build session will not make that choice. Until the owner does, the strict reading stands.
 
 Also for the owner before V1 is tagged: confirm the maintainer line in `CONTRIBUTING.md`, and the bars in `eval/README.md`.
 

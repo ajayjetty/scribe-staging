@@ -6,7 +6,7 @@ The standard is `QUALITY.md` in the private plan repository (84 checks, three le
 
 ## Where Scribe stands
 
-**Scribe holds level 1 (private build) and no higher.** Of the 19 level 1 checks: 17 pass and 2 do not apply (the model is given no tools and Scribe sends no messages). Level 2 is not held: of its 47 further checks 27 pass, 5 do not apply and 15 do not pass. `quality/EVIDENCE.md` lists the 15 by what each waits for: eight for a model key, three for the owner, one for a real browser run, three for more work here.
+**Scribe holds level 1 (private build) and no higher.** Of the 19 level 1 checks: 17 pass and 2 do not apply (the model is given no tools and Scribe sends no messages). Level 2 is not held: of its 47 further checks 30 pass, 5 do not apply and 12 wait for the owner (9 for a model key, 2 for the name-guard list, 1 for his read).
 
 ## Level 1 failures, worst first, and the plan for each
 
@@ -36,6 +36,7 @@ Next, level 2: the checks that fail or were not run are listed in `quality/EVIDE
 | **J5** a call that never answers | A model or transcription server that took a request and stayed silent held the page open with no end, and the Anthropic client retried on its own without being counted | Both calls give up after a set time and say so; the client's own retries are off | `tests/modelcalls.test.ts`, `tests/audio.test.ts`, each against a silent server |
 | **M1** accessibility of the main screens | Never checked by a machine. Nearly every form field had a visible label that was not tied to the field: 83 critical failures on 18 screens | Every field carries its label's words as its accessible name; the note lines, document blanks and template selects, which had no label at all, are named for what they are | `tests/accessibility.test.ts` (axe-core rules on every main screen, in CI). Contrast and width are not covered |
 | **F1** outside text is data, never instructions | The transcript sat between the fixed words `<transcript>` and `</transcript>`. A transcript containing the closing word could have ended its own section and spoken to the model as an instruction | Every piece of outside text is wrapped in markers with a random number made for that request, and the rules say that what is between markers is never an instruction | `tests/model.test.ts`. A real model's behaviour is not proven |
+| **E4** nothing invented | A line could state a figure its real quoted words did not hold, and count as traced. Two recorded demo lines quoted words without their dose | Every figure must be in the item's own source words or it blocks signing and approval. The model decides meaning; code compares numbers | `tests/notes.test.ts`, `eval/negative.ts`. A real model has not been run |
 
 ## Fixed before the standard arrived
 
@@ -84,4 +85,4 @@ Three claims were changed in the first pass because the proof did not carry them
 npm run verify
 ```
 
-Format check, types, twelve build checks (each named `check:` in `package.json`), then 187 tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.
+Format check, types, thirteen build checks (each named `check:` in `package.json`), then 213 tests on an in-process database, no key and no network. The same tests run on a real PostgreSQL with `npm run test:postgres`, and both run on every push with `docker compose up`.

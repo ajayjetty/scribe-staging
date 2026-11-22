@@ -2,7 +2,7 @@
 
 Updated after every finished task, so another person, account or AI can continue from this repository alone.
 
-Last update: 2026-11-21.
+Last update: 2026-11-22.
 
 ## Progress by version
 
@@ -10,12 +10,12 @@ Scribe moves one version at a time (`VERSIONS.md`). No task of a later version i
 
 | Version | Tasks | Counted as done | Exit gate |
 |---|---|---|---|
-| **V1** (current): works from one command, honest, safe, ready to be made public | 1 to 20 | **20 of 20** | **Not passed.** Needs level 2 of the quality standard. Level 1 is held; 27 of level 2's 47 checks pass, 5 do not apply, 15 are open |
+| **V1** (current): works from one command, honest, safe, ready to be made public | 1 to 20 | **20 of 20** | **Not passed.** Needs level 2 of the quality standard. Level 1 is held; 30 of level 2's 47 checks pass, 5 do not apply, 12 are open, all waiting for the owner |
 | V2: real model, real audio, paperwork on realistic inputs | 21 to 68 | 0 of 48 | Not started. 32 tasks were done early; they wait to be re-verified and do not count |
 | V3: depth and connections | 69 to 151 | 0 of 83 | Not started |
 | V4: enterprise ready, 1.0 | 152 to 200 | 0 of 49 | Not started |
 
-**What V1's gate waits for:** from the owner, a model key on file for this project (8 checks), the name-guard list as the secret `NAME_GUARD_WORDS` (2 checks) and his read of the known issues (1 check); from the build session, B6, E4, N2 and a real-browser run for M1. `VERSIONS.md` has the table and one decision that is the owner's: whether the 8 model checks stay in V1's gate or move to V2's.
+**What V1's gate waits for, all from the owner:** a model key on file for this project (9 checks; their cases and graders are ready), the name-guard list as the secret `NAME_GUARD_WORDS` (2 checks) and his read of the known issues (1 check). `VERSIONS.md` has the table and one decision that is his: whether the 9 model checks stay in V1's gate or move to V2's. No V1 check is left that the build session can close alone.
 
 **Out-of-order work is stopped.** The build session works only on V1's gate items until V1 is tagged.
 
@@ -68,8 +68,8 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 199 tests pass on the in-process database | `npm test` | 2026-11-21 |
-| The same 198 tests pass on a real PostgreSQL server | `npm run test:postgres` against a scratch server; the first run of this found and fixed two bugs in that path | 2026-11-21 |
+| 213 tests pass on the in-process database | `npm test` | 2026-11-22 |
+| The same 213 tests pass on a real PostgreSQL server | `npm run test:postgres` against a scratch server | 2026-11-22 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
 | `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |
@@ -135,7 +135,7 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
 | 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
 
-Quality: Scribe has been checked against the 84 checks of the project's quality standard. It holds level 1, private build (17 of 19 pass, 2 do not apply) and no higher. Of the 47 checks level 2 adds, 27 pass, 5 do not apply and 15 do not pass; `quality/EVIDENCE.md` says what each of the 15 waits for (most wait for a model key or for the owner). `QUALITY-AUDIT.md` has the summary and what was fixed.
+Quality: Scribe has been checked against the 84 checks of the project's quality standard. It holds level 1, private build (17 of 19 pass, 2 do not apply) and no higher. Of the 47 checks level 2 adds, 30 pass, 5 do not apply and 12 wait for the owner. `quality/EVIDENCE.md` has each verdict.
 
 ## Not proven
 
@@ -151,13 +151,13 @@ Quality: Scribe has been checked against the 84 checks of the project's quality 
 
 ## Next task
 
-**Only V1's gate items.** No V2, V3 or V4 task is to be started until V1 is tagged. In order: B6 (a list tying each refusal sentence to a test of its words), E4, N2, then a real-browser run for M1 (colour contrast and phone width). Then read the automatic checks on that commit and ask the owner for the three things only he can give: a model key on file for this project, the `NAME_GUARD_WORDS` secret, and his read of the known issues. When every level 2 check passes and the owner says yes, tag `v1` and record it in `VERSIONS.md`.
+**Nothing the build session can do alone remains in V1.** No V2 task starts until V1 is tagged. Waiting on the owner: a model key on file for this project (or his ruling to move the 9 model checks to V2), the `NAME_GUARD_WORDS` secret, and his read of the known issues. When every level 2 check passes and he says yes, tag `v1` and record it in `VERSIONS.md`.
 
 Level 1 holds: A4, K3, B5, J4, A2, B3, K1, J1, J2, M4, A6 and A5 were fixed in that order, each with its proof in `quality/EVIDENCE.md`.
 
 How the code is laid out since A6, for whoever continues: each table is written from one file, named in `quality/write-paths.json` (`server/people.ts` for organisations and sign-ins, `server/visits.ts` for patients and visits, `server/notes.ts` for notes and their facts, `server/paperwork.ts` for templates and documents, `server/recordings.ts`, `server/formats.ts`, `server/codes.ts`, `server/audit.ts`, `server/modelCalls.ts`). Routes, seeds and scripts call functions there. A new table needs an owner on that list or `npm run verify` fails. When a change replaces a path, add the old text to `quality/replaced.json` in the same change.
 
-Now work the level 2 list in `quality/EVIDENCE.md`, largest first. Done: C4 (three deliberate breaks, `quality/BREAKS.md`), D1 (success criteria in `eval/README.md`, judged by `npm run eval`), L4 (settings check), L6 (code of conduct, changelog, maintainer), I2 (licence list and `THIRD_PARTY_NOTICES.md`), H1 (secret scan in CI), H4 (name guard written and in CI, not yet run with a real list). Also done: A1 (`ARCHITECTURE.md`, paths checked). A3 (no unused code, `npm run check:unused`). L1 (`quality/CLAIMS.md`, every README item held to a proof). L5 (links inside the repository checked), and a model or transcription call that never answers now times out and says so (part of J5). E5 (hostile model output kept as text everywhere it goes, `tests/hostile.test.ts`). B4 (every route sent malformed input, `tests/malformed.test.ts`; it found and fixed a false "Person removed"). K2 (`UPGRADING.md`; a failed migration names its file). M1 in part (every main screen passes the axe rules for structure; it found and fixed 83 unlabelled fields; contrast and width still need a real browser). F1 in part (a transcript can no longer end its own section of the prompt). J5 (one line of JSON per log event; a failed request shows the person a reference that finds its log line; the health check now asks the database). B6 in part (28 refusal sentences drawn out and checked for plain words). Next: finish B6 (a list tying each of the about 67 refusal sentences to a test), then the other PARTLY lines in `quality/EVIDENCE.md`. C6 and D2 (a real-model run) wait for a key. After that, feature tasks from 58.
+Level 2 closed so far: C3, C4, D1, L1, L4, L5, L6, I2, H1, A1, A3, B2, B4, B6, E5, J5, K2, M1, N2.
 
 Waiting on the owner (nothing here blocks the build session):
 

@@ -1,0 +1,64 @@
+// M1: colour contrast and page width, measured in a real browser. Paste into the console of a running demo
+// server (DEMO_MODE=1, with visit 1 drafted, visit 2 signed and one document filled), at each width.
+// Uses the WCAG 2 formula: 4.5 to 1 for text, 3 to 1 for large text. Reports every failure and any sideways scroll.
+(async () => {
+  const parse = (s) => {
+    const m = s.match(/[\d.]+/g).map(Number);
+    return { r: m[0], g: m[1], b: m[2], a: m[3] === undefined ? 1 : m[3] };
+  };
+  const lum = ({ r, g, b }) => {
+    const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const over = (t, u) => ({ r: t.r * t.a + u.r * (1 - t.a), g: t.g * t.a + u.g * (1 - t.a), b: t.b * t.a + u.b * (1 - t.a), a: 1 });
+  const bgOf = (e) => {
+    const layers = [];
+    for (let x = e; x; x = x.parentElement) {
+      const c = parse(getComputedStyle(x).backgroundColor);
+      if (c.a > 0) layers.push(c);
+      if (c.a === 1) break;
+    }
+    return layers.reverse().reduce((b, c) => over(c, b), { r: 255, g: 255, b: 255, a: 1 });
+  };
+  const failures = () => {
+    const bad = {};
+    let n = 0;
+    for (const e of document.body.querySelectorAll("*")) {
+      if (["SCRIPT", "STYLE", "OPTION"].includes(e.tagName)) continue;
+      const hasText = [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim()) || ["INPUT", "TEXTAREA", "SELECT"].includes(e.tagName);
+      const box = e.getBoundingClientRect();
+      const s = getComputedStyle(e);
+      if (!hasText || !box.width || !box.height || s.visibility === "hidden") continue;
+      n++;
+      const b = bgOf(e);
+      const f = over(parse(s.color), b);
+      const ratio = (Math.max(lum(f), lum(b)) + 0.05) / (Math.min(lum(f), lum(b)) + 0.05);
+      const px = parseFloat(s.fontSize);
+      if (ratio < (px >= 24 || (px >= 18.66 && +s.fontWeight >= 700) ? 3 : 4.5)) bad[`${s.color} ${ratio.toFixed(2)} <${e.tagName.toLowerCase()} ${e.className}>`] = 1;
+    }
+    return { n, bad: Object.keys(bad) };
+  };
+  const signIn = (email) => fetch("/login", { method: "POST", body: new URLSearchParams({ email, password: "demo-scribe-only" }) });
+  const out = { width: innerWidth, pages: 0, elements: 0, contrast: [], overflow: [] };
+  const check = async (path) => {
+    const d = new DOMParser().parseFromString(await (await fetch(path)).text(), "text/html");
+    document.body.className = d.body.className;
+    document.body.innerHTML = d.body.innerHTML;
+    const a = failures();
+    out.pages++;
+    out.elements += a.n;
+    out.contrast.push(...a.bad.map((x) => `${path}: ${x}`));
+    if (document.documentElement.scrollWidth > innerWidth) out.overflow.push(path);
+  };
+  await signIn("clinician@harbor.demo");
+  for (const p of ["/", "/visits/new", "/visits/1", "/visits/2", "/patients", "/patients/1", "/account", "/notes/1/changes", "/notes/2/print", "/documents/1"]) await check(p);
+  await signIn("admin@harbor.demo");
+  for (const p of ["/templates", "/templates/1", "/team", "/settings", "/formats", "/model-use", "/audit"]) await check(p);
+  const account = await (await fetch("/account")).text();
+  await fetch("/logout", { method: "POST", body: new URLSearchParams({ _csrf: account.match(/name="_csrf" value="([^"]+)"/)[1] }) });
+  await check("/login");
+  // The check can fail: pale grey on white must be caught.
+  document.body.innerHTML = '<p style="color:#bbb;background:#fff">pale</p>';
+  out.controlCaught = failures().bad.length === 1;
+  return out;
+})();
