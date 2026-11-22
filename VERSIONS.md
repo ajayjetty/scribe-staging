@@ -54,7 +54,7 @@ Scribe moves one version at a time. Each version solves the user's problem furth
 | **The owner** | H4, C5 | The list of names that must never appear, added as the repository secret `NAME_GUARD_WORDS`. Until then the name guard prints NOT RUN |
 | **The owner** | N3 | His read of the known issues before a release |
 
-**A decision for the owner.** Nine of these checks need a real model, and a real model is what V2 is about. As the standard is written, V1 cannot pass without a key. The owner can either put a key on file so V1 passes in full, or rule that those nine checks belong to V2's gate, in which case V1 would be tagged as "level 2 except for the nine model checks" and described that way everywhere. The build session will not make that choice. Until the owner does, the strict reading stands.
+**Decision recorded.** Nine of these checks need a real model. `QUALITY.md` marks them level 2 and V1 needs level 2, so they stay in V1's gate and V1 is not tagged until they pass. The owner can change this.
 
 Also for the owner before V1 is tagged: confirm the maintainer line in `CONTRIBUTING.md`, and the bars in `eval/README.md`.
 
