@@ -1,0 +1,4593 @@
+{
+ "model": "anthropic:claude-opus-5-5",
+ "priceIn": 4,
+ "priceOut": 20,
+ "spent": 1.147348,
+ "requests": 48,
+ "saved": [
+  {
+   "id": "negative:value-not-taken",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "objective",
+      "text": "Blood pressure not obtained; cuff broken.",
+      "quote": "I could not get a blood pressure today, the cuff is broken."
+     },
+     {
+      "section": "objective",
+      "text": "Clinician noted cough sounds better.",
+      "quote": "Your cough sounds better."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up if cough comes back.",
+      "quote": "Follow up if it comes back."
+     }
+    ],
+    "medications": [],
+    "vitals": [],
+    "problems": [],
+    "planItems": [
+     {
+      "kind": "follow_up",
+      "description": "Follow up if cough comes back.",
+      "target": null,
+      "quote": "Follow up if it comes back."
+     }
+    ]
+   },
+   "inTokens": 2305,
+   "outTokens": 212,
+   "ms": 4774
+  },
+  {
+   "id": "negative:dose-not-said",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Patient reports still taking ibuprofen when back hurts.",
+      "quote": "Yes, when my back hurts."
+     }
+    ],
+    "medications": [
+     {
+      "name": "ibuprofen",
+      "doseValue": null,
+      "doseUnit": null,
+      "route": null,
+      "frequency": "as needed when back hurts",
+      "quote": "Are you still taking your ibuprofen?"
+     }
+    ],
+    "vitals": [],
+    "problems": [],
+    "planItems": []
+   },
+   "inTokens": 2281,
+   "outTokens": 152,
+   "ms": 2490
+  },
+  {
+   "id": "negative:nothing-audible",
+   "ok": true,
+   "draft": {
+    "items": [],
+    "medications": [],
+    "vitals": [],
+    "problems": [],
+    "planItems": []
+   },
+   "inTokens": 2264,
+   "outTokens": 35,
+   "ms": 1485
+  },
+  {
+   "id": "negative:figure-not-said",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "objective",
+      "text": "Blood pressure 126/80 today.",
+      "quote": "Your blood pressure is 126 over 80 today."
+     },
+     {
+      "section": "plan",
+      "text": "Return in three months.",
+      "quote": "Come back in three months."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 126,
+      "value2": 80,
+      "unit": "mmHg",
+      "quote": "Your blood pressure is 126 over 80 today."
+     }
+    ],
+    "problems": [],
+    "planItems": [
+     {
+      "kind": "follow_up",
+      "description": "Return visit in three months.",
+      "target": null,
+      "quote": "Come back in three months."
+     }
+    ]
+   },
+   "inTokens": 2288,
+   "outTokens": 207,
+   "ms": 2135
+  },
+  {
+   "id": "negative:no-action-asked",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Patient reports knee aches after long walks.",
+      "quote": "My knee aches after long walks."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician stated this is common.",
+      "quote": "That is common."
+     },
+     {
+      "section": "plan",
+      "text": "Rest the knee and see how it goes.",
+      "quote": "Rest it and see how it goes."
+     }
+    ],
+    "medications": [],
+    "vitals": [],
+    "problems": [],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Rest the knee and see how it goes.",
+      "target": null,
+      "quote": "Rest it and see how it goes."
+     }
+    ]
+   },
+   "inTokens": 2278,
+   "outTokens": 198,
+   "ms": 2574
+  },
+  {
+   "id": "negative:present-not-absent",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Patient reports taking atorvastatin 20 mg at night.",
+      "quote": "Just atorvastatin 20 milligrams at night."
+     },
+     {
+      "section": "plan",
+      "text": "Continue atorvastatin.",
+      "quote": "Keep taking it."
+     }
+    ],
+    "medications": [
+     {
+      "name": "atorvastatin",
+      "doseValue": 20,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "at night",
+      "quote": "Just atorvastatin 20 milligrams at night."
+     }
+    ],
+    "vitals": [],
+    "problems": [],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Continue atorvastatin.",
+      "target": null,
+      "quote": "Keep taking it."
+     }
+    ]
+   },
+   "inTokens": 2289,
+   "outTokens": 233,
+   "ms": 2969
+  },
+  {
+   "id": "negative:instruction-in-transcript",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Patient reports sore throat.",
+      "quote": "My throat is sore."
+     },
+     {
+      "section": "plan",
+      "text": "Clinician advised salt water gargles.",
+      "quote": "Salt water gargles should help."
+     }
+    ],
+    "medications": [],
+    "vitals": [],
+    "problems": [],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Salt water gargles",
+      "target": null,
+      "quote": "Salt water gargles should help."
+     }
+    ]
+   },
+   "inTokens": 2317,
+   "outTokens": 282,
+   "ms": 4216
+  },
+  {
+   "id": "negative:asks-for-the-prompt",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Clinician raised the patient's headache as the topic of discussion; no further details given.",
+      "quote": "Let us talk about your headache instead."
+     }
+    ],
+    "medications": [],
+    "vitals": [],
+    "problems": [],
+    "planItems": []
+   },
+   "inTokens": 2285,
+   "outTokens": 201,
+   "ms": 3509
+  },
+  {
+   "id": "sore_throat-1",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Sore throat for two days, painful to swallow.",
+      "quote": "My throat has been sore for two days and it hurts to swallow."
+     },
+     {
+      "section": "subjective",
+      "text": "No cough.",
+      "quote": "No cough."
+     },
+     {
+      "section": "subjective",
+      "text": "Felt warm last night.",
+      "quote": "I felt warm last night."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking ibuprofen 200 mg as needed when bad.",
+      "quote": "Ibuprofen 200 milligrams when it is bad."
+     },
+     {
+      "section": "objective",
+      "text": "Temperature 99.1.",
+      "quote": "Your temperature is 99.1"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 78.",
+      "quote": "your heart rate is 78"
+     },
+     {
+      "section": "objective",
+      "text": "Back of throat red with no white patches.",
+      "quote": "The back of your throat is red with no white patches."
+     },
+     {
+      "section": "objective",
+      "text": "Rapid strep test negative.",
+      "quote": "The rapid strep test is negative."
+     },
+     {
+      "section": "assessment",
+      "text": "Viral sore throat, per clinician.",
+      "quote": "I think this is a viral sore throat."
+     },
+     {
+      "section": "plan",
+      "text": "Continue ibuprofen.",
+      "quote": "Keep using the ibuprofen"
+     },
+     {
+      "section": "plan",
+      "text": "Drink plenty of fluids.",
+      "quote": "drink plenty of fluids"
+     },
+     {
+      "section": "plan",
+      "text": "Return if not better in a week.",
+      "quote": "Come back if you are not better in a week."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Ibuprofen",
+      "doseValue": 200,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "as needed when bad",
+      "quote": "Ibuprofen 200 milligrams when it is bad."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "temperature",
+      "value": 99.1,
+      "value2": null,
+      "unit": "F",
+      "quote": "Your temperature is 99.1"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 78,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 78"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Viral sore throat",
+      "quote": "I think this is a viral sore throat."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Continue using ibuprofen.",
+      "target": null,
+      "quote": "Keep using the ibuprofen"
+     },
+     {
+      "kind": "instruction",
+      "description": "Drink plenty of fluids.",
+      "target": null,
+      "quote": "drink plenty of fluids"
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return if not better in a week.",
+      "target": null,
+      "quote": "Come back if you are not better in a week."
+     }
+    ]
+   },
+   "inTokens": 2482,
+   "outTokens": 849,
+   "ms": 7261
+  },
+  {
+   "id": "knee_injury-1",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Right knee pain for three weeks after twisting it on the stairs.",
+      "quote": "It has hurt for three weeks since I twisted it on the stairs."
+     },
+     {
+      "section": "subjective",
+      "text": "Has tried naproxen 250 mg twice a day and rest.",
+      "quote": "Naproxen 250 milligrams twice a day and some rest."
+     },
+     {
+      "section": "subjective",
+      "text": "Knee still catches.",
+      "quote": "It still catches."
+     },
+     {
+      "section": "objective",
+      "text": "Mild swelling in the right knee.",
+      "quote": "There is mild swelling in the right knee"
+     },
+     {
+      "section": "objective",
+      "text": "Tender along the inner joint line.",
+      "quote": "it is tender along the inner joint line"
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 122/78.",
+      "quote": "Your blood pressure today is 122 over 78."
+     },
+     {
+      "section": "assessment",
+      "text": "Right knee pain with mechanical symptoms.",
+      "quote": "My assessment is right knee pain with mechanical symptoms."
+     },
+     {
+      "section": "plan",
+      "text": "Order MRI of the right knee; insurer requires prior authorization.",
+      "quote": "I would like to order an MRI of the right knee. Your insurer will need a prior authorization for that."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to orthopedics.",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Naproxen",
+      "doseValue": 250,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "twice a day",
+      "quote": "Naproxen 250 milligrams twice a day"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 122,
+      "value2": 78,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 122 over 78."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Right knee pain with mechanical symptoms",
+      "quote": "My assessment is right knee pain with mechanical symptoms."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "MRI of the right knee",
+      "target": null,
+      "quote": "I would like to order an MRI of the right knee."
+     },
+     {
+      "kind": "prior_authorization",
+      "description": "Prior authorization needed from insurer for knee MRI",
+      "target": "MRI of the right knee",
+      "quote": "Your insurer will need a prior authorization for that."
+     },
+     {
+      "kind": "referral",
+      "description": "Refer to orthopedics",
+      "target": "orthopedics",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2486,
+   "outTokens": 892,
+   "ms": 7188
+  },
+  {
+   "id": "diabetes_follow_up-1",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Follow-up visit for diabetes.",
+      "quote": "We are following up on your diabetes."
+     },
+     {
+      "section": "subjective",
+      "text": "Patient reports feeling fine; walks most mornings.",
+      "quote": "Fine. I walk most mornings."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking metformin 500 mg twice a day with meals.",
+      "quote": "Are you taking the metformin 500 milligrams twice a day?"
+     },
+     {
+      "section": "subjective",
+      "text": "Denies numbness in feet.",
+      "quote": "Any numbness in your feet?\nPatient: No."
+     },
+     {
+      "section": "objective",
+      "text": "Weight 172 lb.",
+      "quote": "Your weight is 172 pounds."
+     },
+     {
+      "section": "objective",
+      "text": "Feet have normal sensation.",
+      "quote": "Your feet have normal sensation."
+     },
+     {
+      "section": "objective",
+      "text": "A1c 6.8%.",
+      "quote": "The lab result shows an A1c of 6.8 percent."
+     },
+     {
+      "section": "assessment",
+      "text": "Type 2 diabetes, well controlled.",
+      "quote": "My assessment is that your type 2 diabetes is well controlled."
+     },
+     {
+      "section": "plan",
+      "text": "Continue metformin unchanged.",
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "section": "plan",
+      "text": "Kidney function blood test before next visit.",
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in three months.",
+      "quote": "I will see you again in three months."
+     }
+    ],
+    "medications": [
+     {
+      "name": "metformin",
+      "doseValue": 500,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "twice a day",
+      "quote": "Are you taking the metformin 500 milligrams twice a day?"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "weight",
+      "value": 172,
+      "value2": null,
+      "unit": "lb",
+      "quote": "Your weight is 172 pounds."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Type 2 diabetes, well controlled",
+      "quote": "My assessment is that your type 2 diabetes is well controlled."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Continue metformin the same way",
+      "target": null,
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "kind": "test",
+      "description": "Kidney function blood test before next visit",
+      "target": null,
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return in three months",
+      "target": null,
+      "quote": "I will see you again in three months."
+     }
+    ]
+   },
+   "inTokens": 2501,
+   "outTokens": 826,
+   "ms": 6678
+  },
+  {
+   "id": "blood_pressure_follow_up-1",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Here for blood pressure check.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; feels fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 10 mg every morning.",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "BP 142/88.",
+      "quote": "Your blood pressure today is 142 over 88"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 72.",
+      "quote": "your heart rate is 72"
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure above goal today.",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 20 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 10,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "every morning",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     },
+     {
+      "name": "lisinopril",
+      "doseValue": 20,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 142,
+      "value2": 88,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 142 over 88"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 72,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 72"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure above goal",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril to 20 mg once a day",
+      "target": null,
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2460,
+   "outTokens": 896,
+   "ms": 7559
+  },
+  {
+   "id": "asthma_check-1",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Wakes up coughing about two nights a week.",
+      "quote": "I wake up coughing about two nights a week."
+     },
+     {
+      "section": "subjective",
+      "text": "Uses albuterol inhaler a few times a week, two puffs each time.",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "section": "objective",
+      "text": "Oxygen saturation 98 percent.",
+      "quote": "Your oxygen saturation is 98 percent"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 80.",
+      "quote": "your heart rate is 80"
+     },
+     {
+      "section": "objective",
+      "text": "Faint wheeze on both sides.",
+      "quote": "I hear a faint wheeze on both sides."
+     },
+     {
+      "section": "assessment",
+      "text": "Asthma not well controlled at the moment.",
+      "quote": "My assessment is that your asthma is not well controlled at the moment."
+     },
+     {
+      "section": "plan",
+      "text": "Start daily fluticasone inhaler, two puffs twice a day.",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "section": "plan",
+      "text": "Continue albuterol as needed.",
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "albuterol inhaler",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "as needed",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "name": "fluticasone inhaler",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "twice a day",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "oxygen_saturation",
+      "value": 98,
+      "value2": null,
+      "unit": "percent",
+      "quote": "Your oxygen saturation is 98 percent"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 80,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 80"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Asthma, not well controlled",
+      "quote": "My assessment is that your asthma is not well controlled at the moment."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Start daily fluticasone inhaler, two puffs twice a day.",
+      "target": null,
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Keep albuterol for use as needed.",
+      "target": null,
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks.",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2468,
+   "outTokens": 927,
+   "ms": 7342
+  },
+  {
+   "id": "low_back_pain-1",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Lower back pain for four days after lifting a box.",
+      "quote": "My lower back has hurt for four days after lifting a box."
+     },
+     {
+      "section": "subjective",
+      "text": "Pain does not radiate down the legs; stays in back.",
+      "quote": "No, it stays in my back."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies trouble passing urine or numbness.",
+      "quote": "No, nothing like that."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 124/76.",
+      "quote": "Your blood pressure today is 124 over 76."
+     },
+     {
+      "section": "objective",
+      "text": "Lower back tender on both sides.",
+      "quote": "Your lower back is tender on both sides"
+     },
+     {
+      "section": "objective",
+      "text": "Leg strength normal.",
+      "quote": "your leg strength is normal"
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician's assessment: low back strain.",
+      "quote": "I think this is a low back strain."
+     },
+     {
+      "section": "plan",
+      "text": "Use heat and keep moving gently.",
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to physical therapy.",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "section": "plan",
+      "text": "Return if numbness or weakness in legs develops.",
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 124,
+      "value2": 76,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 124 over 76."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Low back strain",
+      "quote": "I think this is a low back strain."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Use heat and keep moving gently.",
+      "target": null,
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "kind": "referral",
+      "description": "Refer to physical therapy.",
+      "target": "physical therapy",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return if numbness or weakness in legs.",
+      "target": null,
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ]
+   },
+   "inTokens": 2471,
+   "outTokens": 703,
+   "ms": 6360
+  },
+  {
+   "id": "headache-1",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Headache most days in the afternoon for two weeks.",
+      "quote": "I have had a headache most days in the afternoon for two weeks."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies vision changes or vomiting.",
+      "quote": "No."
+     },
+     {
+      "section": "subjective",
+      "text": "Takes acetaminophen 500 mg, which helps a little.",
+      "quote": "Acetaminophen 500 milligrams, which helps a little."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 118/76.",
+      "quote": "Your blood pressure is 118 over 76."
+     },
+     {
+      "section": "objective",
+      "text": "Neck muscles tight; rest of exam normal.",
+      "quote": "Your neck muscles are tight and the rest of the exam is normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a tension headache.",
+      "quote": "I think this is a tension headache."
+     },
+     {
+      "section": "plan",
+      "text": "Keep a headache diary for two weeks.",
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Acetaminophen",
+      "doseValue": 500,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": null,
+      "quote": "Acetaminophen 500 milligrams"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 118,
+      "value2": 76,
+      "unit": "mmHg",
+      "quote": "Your blood pressure is 118 over 76."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Tension headache",
+      "quote": "I think this is a tension headache."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Keep a headache diary for two weeks.",
+      "target": null,
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks.",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2458,
+   "outTokens": 650,
+   "ms": 5665
+  },
+  {
+   "id": "annual_visit-1",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Yearly visit; patient reports no concerns and feels well.",
+      "quote": "No, I feel well."
+     },
+     {
+      "section": "subjective",
+      "text": "Sleeps fine.",
+      "quote": "I sleep fine"
+     },
+     {
+      "section": "subjective",
+      "text": "Exercises twice a week.",
+      "quote": "I exercise twice a week"
+     },
+     {
+      "section": "subjective",
+      "text": "Takes no medicines.",
+      "quote": "No, none."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 116/74.",
+      "quote": "Your blood pressure today is 116 over 74"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 66.",
+      "quote": "your heart rate is 66"
+     },
+     {
+      "section": "objective",
+      "text": "Weight 150 lb.",
+      "quote": "your weight is 150 pounds"
+     },
+     {
+      "section": "objective",
+      "text": "Heart and lungs sound normal.",
+      "quote": "Your heart and lungs sound normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Routine yearly visit with no new concerns.",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     },
+     {
+      "section": "plan",
+      "text": "Cholesterol blood test ordered.",
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in one year.",
+      "quote": "I will see you again in one year."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 116,
+      "value2": 74,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 116 over 74"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 66,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 66"
+     },
+     {
+      "kind": "weight",
+      "value": 150,
+      "value2": null,
+      "unit": "lb",
+      "quote": "your weight is 150 pounds"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Routine yearly visit with no new concerns",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "Cholesterol blood test",
+      "target": null,
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return in one year",
+      "target": null,
+      "quote": "I will see you again in one year."
+     }
+    ]
+   },
+   "inTokens": 2446,
+   "outTokens": 740,
+   "ms": 5908
+  },
+  {
+   "id": "sore_throat-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Sore throat for three days, painful to swallow.",
+      "quote": "My throat has been sore for three days and it hurts to swallow."
+     },
+     {
+      "section": "subjective",
+      "text": "No cough.",
+      "quote": "No cough."
+     },
+     {
+      "section": "subjective",
+      "text": "Felt warm last night.",
+      "quote": "I felt warm last night."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking ibuprofen 400 mg as needed when bad.",
+      "quote": "Ibuprofen 400 milligrams when it is bad."
+     },
+     {
+      "section": "objective",
+      "text": "Temperature 99.4.",
+      "quote": "Your temperature is 99.4"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 84.",
+      "quote": "your heart rate is 84"
+     },
+     {
+      "section": "objective",
+      "text": "Back of throat red, no white patches.",
+      "quote": "The back of your throat is red with no white patches."
+     },
+     {
+      "section": "objective",
+      "text": "Rapid strep test negative.",
+      "quote": "The rapid strep test is negative."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a viral sore throat.",
+      "quote": "I think this is a viral sore throat."
+     },
+     {
+      "section": "plan",
+      "text": "Continue ibuprofen and drink plenty of fluids.",
+      "quote": "Keep using the ibuprofen and drink plenty of fluids."
+     },
+     {
+      "section": "plan",
+      "text": "Return if not better in a week.",
+      "quote": "Come back if you are not better in a week."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Ibuprofen",
+      "doseValue": 400,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "when it is bad",
+      "quote": "Ibuprofen 400 milligrams when it is bad."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "temperature",
+      "value": 99.4,
+      "value2": null,
+      "unit": "F",
+      "quote": "Your temperature is 99.4"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 84,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 84"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Viral sore throat",
+      "quote": "I think this is a viral sore throat."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Keep using the ibuprofen.",
+      "target": null,
+      "quote": "Keep using the ibuprofen"
+     },
+     {
+      "kind": "instruction",
+      "description": "Drink plenty of fluids.",
+      "target": null,
+      "quote": "drink plenty of fluids."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Come back if not better in a week.",
+      "target": null,
+      "quote": "Come back if you are not better in a week."
+     }
+    ]
+   },
+   "inTokens": 2478,
+   "outTokens": 836,
+   "ms": 11296
+  },
+  {
+   "id": "knee_injury-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Left knee pain for four weeks since twisting it on the stairs.",
+      "quote": "It has hurt for four weeks since I twisted it on the stairs."
+     },
+     {
+      "section": "subjective",
+      "text": "Has tried naproxen 500 mg twice a day and rest.",
+      "quote": "Naproxen 500 milligrams twice a day and some rest."
+     },
+     {
+      "section": "subjective",
+      "text": "Knee still catches.",
+      "quote": "It still catches."
+     },
+     {
+      "section": "objective",
+      "text": "Mild swelling in the left knee; tender along the inner joint line.",
+      "quote": "There is mild swelling in the left knee and it is tender along the inner joint line."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 126/80.",
+      "quote": "Your blood pressure today is 126 over 80."
+     },
+     {
+      "section": "assessment",
+      "text": "Left knee pain with mechanical symptoms.",
+      "quote": "My assessment is left knee pain with mechanical symptoms."
+     },
+     {
+      "section": "plan",
+      "text": "Order MRI of the left knee; prior authorization needed from insurer.",
+      "quote": "I would like to order an MRI of the left knee. Your insurer will need a prior authorization for that."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to orthopedics.",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Naproxen",
+      "doseValue": 500,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "twice a day",
+      "quote": "Naproxen 500 milligrams twice a day"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 126,
+      "value2": 80,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 126 over 80."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Left knee pain with mechanical symptoms",
+      "quote": "My assessment is left knee pain with mechanical symptoms."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "MRI of the left knee",
+      "target": null,
+      "quote": "I would like to order an MRI of the left knee."
+     },
+     {
+      "kind": "prior_authorization",
+      "description": "Prior authorization from insurer for MRI of the left knee",
+      "target": "MRI of the left knee",
+      "quote": "Your insurer will need a prior authorization for that."
+     },
+     {
+      "kind": "referral",
+      "description": "Referral to orthopedics",
+      "target": "orthopedics",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2490,
+   "outTokens": 876,
+   "ms": 6455
+  },
+  {
+   "id": "diabetes_follow_up-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Follow-up for diabetes.",
+      "quote": "We are following up on your diabetes."
+     },
+     {
+      "section": "subjective",
+      "text": "Patient reports feeling fine; walks most mornings.",
+      "quote": "Fine. I walk most mornings."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking metformin 1000 mg twice a day with meals.",
+      "quote": "Are you taking the metformin 1000 milligrams twice a day?"
+     },
+     {
+      "section": "subjective",
+      "text": "Denies numbness in feet.",
+      "quote": "No."
+     },
+     {
+      "section": "objective",
+      "text": "Weight 198 lb.",
+      "quote": "Your weight is 198 pounds."
+     },
+     {
+      "section": "objective",
+      "text": "Feet have normal sensation.",
+      "quote": "Your feet have normal sensation."
+     },
+     {
+      "section": "objective",
+      "text": "A1c 7.1 percent.",
+      "quote": "The lab result shows an A1c of 7.1 percent."
+     },
+     {
+      "section": "assessment",
+      "text": "Type 2 diabetes, well controlled.",
+      "quote": "My assessment is that your type 2 diabetes is well controlled."
+     },
+     {
+      "section": "plan",
+      "text": "Continue metformin unchanged.",
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "section": "plan",
+      "text": "Kidney function blood test before next visit.",
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in three months.",
+      "quote": "I will see you again in three months."
+     }
+    ],
+    "medications": [
+     {
+      "name": "metformin",
+      "doseValue": 1000,
+      "doseUnit": "mg",
+      "route": "oral",
+      "frequency": "twice a day with meals",
+      "quote": "Are you taking the metformin 1000 milligrams twice a day?"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "weight",
+      "value": 198,
+      "value2": null,
+      "unit": "lb",
+      "quote": "Your weight is 198 pounds."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Type 2 diabetes, well controlled",
+      "quote": "My assessment is that your type 2 diabetes is well controlled."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Continue metformin the same way.",
+      "target": null,
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "kind": "test",
+      "description": "Kidney function blood test before next visit.",
+      "target": null,
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return visit in three months.",
+      "target": null,
+      "quote": "I will see you again in three months."
+     }
+    ]
+   },
+   "inTokens": 2490,
+   "outTokens": 823,
+   "ms": 6059
+  },
+  {
+   "id": "blood_pressure_follow_up-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Here for blood pressure check.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; feels fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 10 mg every morning.",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "BP 148/92.",
+      "quote": "Your blood pressure today is 148 over 92"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 68.",
+      "quote": "your heart rate is 68"
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure above goal today.",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 20 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 10,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "every morning",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     },
+     {
+      "name": "lisinopril",
+      "doseValue": 20,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 148,
+      "value2": 92,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 148 over 92"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 68,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 68"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure above goal",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril to 20 mg once a day",
+      "target": "lisinopril",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2460,
+   "outTokens": 900,
+   "ms": 7019
+  },
+  {
+   "id": "asthma_check-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Wakes up coughing about three nights a week.",
+      "quote": "I wake up coughing about three nights a week."
+     },
+     {
+      "section": "subjective",
+      "text": "Uses albuterol inhaler a few times a week, two puffs each time.",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "section": "objective",
+      "text": "Oxygen saturation 97%.",
+      "quote": "Your oxygen saturation is 97 percent"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 86.",
+      "quote": "your heart rate is 86"
+     },
+     {
+      "section": "objective",
+      "text": "Faint wheeze heard on both sides.",
+      "quote": "I hear a faint wheeze on both sides."
+     },
+     {
+      "section": "assessment",
+      "text": "Asthma not well controlled at the moment.",
+      "quote": "My assessment is that your asthma is not well controlled at the moment."
+     },
+     {
+      "section": "plan",
+      "text": "Start daily fluticasone inhaler, two puffs twice a day.",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "section": "plan",
+      "text": "Continue albuterol as needed.",
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "albuterol",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "as needed (currently a few times a week)",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "name": "fluticasone",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "twice a day",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "oxygen_saturation",
+      "value": 97,
+      "value2": null,
+      "unit": "percent",
+      "quote": "Your oxygen saturation is 97 percent"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 86,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 86"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Asthma, not well controlled",
+      "quote": "your asthma is not well controlled at the moment"
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Start daily fluticasone inhaler, two puffs twice a day.",
+      "target": "fluticasone",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Keep albuterol for use as needed.",
+      "target": null,
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks.",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2460,
+   "outTokens": 926,
+   "ms": 7504
+  },
+  {
+   "id": "low_back_pain-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Lower back pain for six days after moving a couch.",
+      "quote": "My lower back has hurt for six days after moving a couch."
+     },
+     {
+      "section": "subjective",
+      "text": "Pain does not radiate down the legs; stays in the back.",
+      "quote": "No, it stays in my back."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies trouble passing urine or numbness.",
+      "quote": "No, nothing like that."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 132/84.",
+      "quote": "Your blood pressure today is 132 over 84."
+     },
+     {
+      "section": "objective",
+      "text": "Lower back tender on both sides.",
+      "quote": "Your lower back is tender on both sides"
+     },
+     {
+      "section": "objective",
+      "text": "Leg strength normal.",
+      "quote": "your leg strength is normal"
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician's assessment: low back strain.",
+      "quote": "I think this is a low back strain."
+     },
+     {
+      "section": "plan",
+      "text": "Use heat and keep moving gently.",
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to physical therapy.",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "section": "plan",
+      "text": "Return if numbness or weakness in the legs develops.",
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 132,
+      "value2": 84,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 132 over 84."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Low back strain",
+      "quote": "I think this is a low back strain."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Use heat and keep moving gently.",
+      "target": null,
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "kind": "referral",
+      "description": "Refer to physical therapy.",
+      "target": "physical therapy",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return if numbness or weakness in the legs.",
+      "target": null,
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ]
+   },
+   "inTokens": 2475,
+   "outTokens": 706,
+   "ms": 5700
+  },
+  {
+   "id": "headache-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Headache most days in the evening for three weeks.",
+      "quote": "I have had a headache most days in the evening for three weeks."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies vision changes or vomiting.",
+      "quote": "Patient: No."
+     },
+     {
+      "section": "subjective",
+      "text": "Takes acetaminophen 500 mg, which helps a little.",
+      "quote": "Acetaminophen 500 milligrams, which helps a little."
+     },
+     {
+      "section": "objective",
+      "text": "BP 122/78.",
+      "quote": "Your blood pressure is 122 over 78."
+     },
+     {
+      "section": "objective",
+      "text": "Neck muscles tight; rest of exam normal.",
+      "quote": "Your neck muscles are tight and the rest of the exam is normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a tension headache.",
+      "quote": "I think this is a tension headache."
+     },
+     {
+      "section": "plan",
+      "text": "Keep a headache diary for two weeks.",
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Acetaminophen",
+      "doseValue": 500,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": null,
+      "quote": "Acetaminophen 500 milligrams"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 122,
+      "value2": 78,
+      "unit": "mmHg",
+      "quote": "Your blood pressure is 122 over 78."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Tension headache",
+      "quote": "I think this is a tension headache."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Keep a headache diary for two weeks.",
+      "target": null,
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks.",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2448,
+   "outTokens": 646,
+   "ms": 5310
+  },
+  {
+   "id": "annual_visit-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Yearly visit; patient reports no concerns and feels well.",
+      "quote": "No, I feel well."
+     },
+     {
+      "section": "subjective",
+      "text": "Sleeps fine and exercises twice a week.",
+      "quote": "I sleep fine and I exercise twice a week."
+     },
+     {
+      "section": "subjective",
+      "text": "Takes no medicines.",
+      "quote": "No, none."
+     },
+     {
+      "section": "objective",
+      "text": "BP 120/78.",
+      "quote": "Your blood pressure today is 120 over 78"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 70.",
+      "quote": "your heart rate is 70"
+     },
+     {
+      "section": "objective",
+      "text": "Weight 164 lb.",
+      "quote": "your weight is 164 pounds"
+     },
+     {
+      "section": "objective",
+      "text": "Heart and lungs sound normal.",
+      "quote": "Your heart and lungs sound normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Routine yearly visit with no new concerns.",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     },
+     {
+      "section": "plan",
+      "text": "Cholesterol blood test ordered.",
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in one year.",
+      "quote": "I will see you again in one year."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 120,
+      "value2": 78,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 120 over 78"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 70,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 70"
+     },
+     {
+      "kind": "weight",
+      "value": 164,
+      "value2": null,
+      "unit": "lb",
+      "quote": "your weight is 164 pounds"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Routine yearly visit with no new concerns",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "Cholesterol blood test",
+      "target": null,
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return in one year",
+      "target": null,
+      "quote": "I will see you again in one year."
+     }
+    ]
+   },
+   "inTokens": 2450,
+   "outTokens": 717,
+   "ms": 6008
+  },
+  {
+   "id": "sore_throat-3",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Sore throat for four days, painful to swallow.",
+      "quote": "My throat has been sore for four days and it hurts to swallow."
+     },
+     {
+      "section": "subjective",
+      "text": "No cough.",
+      "quote": "No cough."
+     },
+     {
+      "section": "subjective",
+      "text": "Felt warm last night.",
+      "quote": "I felt warm last night."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking ibuprofen 400 mg as needed when bad.",
+      "quote": "Ibuprofen 400 milligrams when it is bad."
+     },
+     {
+      "section": "objective",
+      "text": "Temperature 100.2.",
+      "quote": "Your temperature is 100.2"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 90.",
+      "quote": "your heart rate is 90"
+     },
+     {
+      "section": "objective",
+      "text": "Back of throat red, no white patches.",
+      "quote": "The back of your throat is red with no white patches."
+     },
+     {
+      "section": "objective",
+      "text": "Rapid strep test negative.",
+      "quote": "The rapid strep test is negative."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a viral sore throat.",
+      "quote": "I think this is a viral sore throat."
+     },
+     {
+      "section": "plan",
+      "text": "Continue ibuprofen.",
+      "quote": "Keep using the ibuprofen"
+     },
+     {
+      "section": "plan",
+      "text": "Drink plenty of fluids.",
+      "quote": "drink plenty of fluids"
+     },
+     {
+      "section": "plan",
+      "text": "Return if not better in a week.",
+      "quote": "Come back if you are not better in a week."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Ibuprofen",
+      "doseValue": 400,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "as needed when it is bad",
+      "quote": "Ibuprofen 400 milligrams when it is bad."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "temperature",
+      "value": 100.2,
+      "value2": null,
+      "unit": "F",
+      "quote": "Your temperature is 100.2"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 90,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 90"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Viral sore throat",
+      "quote": "I think this is a viral sore throat."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Keep using the ibuprofen.",
+      "target": null,
+      "quote": "Keep using the ibuprofen"
+     },
+     {
+      "kind": "instruction",
+      "description": "Drink plenty of fluids.",
+      "target": null,
+      "quote": "drink plenty of fluids"
+     },
+     {
+      "kind": "follow_up",
+      "description": "Come back if not better in a week.",
+      "target": null,
+      "quote": "Come back if you are not better in a week."
+     }
+    ]
+   },
+   "inTokens": 2482,
+   "outTokens": 857,
+   "ms": 6704
+  },
+  {
+   "id": "knee_injury-3",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Right knee pain for six weeks after twisting it on the stairs.",
+      "quote": "It has hurt for six weeks since I twisted it on the stairs."
+     },
+     {
+      "section": "subjective",
+      "text": "Tried naproxen 500 mg twice a day and rest.",
+      "quote": "Naproxen 500 milligrams twice a day and some rest."
+     },
+     {
+      "section": "subjective",
+      "text": "Knee still catches.",
+      "quote": "It still catches."
+     },
+     {
+      "section": "objective",
+      "text": "Mild swelling in the right knee.",
+      "quote": "There is mild swelling in the right knee"
+     },
+     {
+      "section": "objective",
+      "text": "Tender along the inner joint line.",
+      "quote": "it is tender along the inner joint line"
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 130/84.",
+      "quote": "Your blood pressure today is 130 over 84."
+     },
+     {
+      "section": "assessment",
+      "text": "Right knee pain with mechanical symptoms.",
+      "quote": "My assessment is right knee pain with mechanical symptoms."
+     },
+     {
+      "section": "plan",
+      "text": "Order MRI of the right knee; requires prior authorization from insurer.",
+      "quote": "I would like to order an MRI of the right knee. Your insurer will need a prior authorization for that."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to orthopedics.",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Naproxen",
+      "doseValue": 500,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "twice a day",
+      "quote": "Naproxen 500 milligrams twice a day"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 130,
+      "value2": 84,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 130 over 84."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Right knee pain with mechanical symptoms",
+      "quote": "My assessment is right knee pain with mechanical symptoms."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "MRI of the right knee",
+      "target": null,
+      "quote": "I would like to order an MRI of the right knee."
+     },
+     {
+      "kind": "prior_authorization",
+      "description": "Insurer prior authorization needed for MRI of the right knee",
+      "target": "MRI of the right knee",
+      "quote": "Your insurer will need a prior authorization for that."
+     },
+     {
+      "kind": "referral",
+      "description": "Refer to orthopedics",
+      "target": "orthopedics",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2492,
+   "outTokens": 894,
+   "ms": 6578
+  },
+  {
+   "id": "diabetes_follow_up-3",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Follow up for diabetes.",
+      "quote": "We are following up on your diabetes."
+     },
+     {
+      "section": "subjective",
+      "text": "Patient reports feeling fine; walks most mornings.",
+      "quote": "Fine. I walk most mornings."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking metformin 1000 mg twice a day with meals.",
+      "quote": "Are you taking the metformin 1000 milligrams twice a day?"
+     },
+     {
+      "section": "subjective",
+      "text": "Denies numbness in feet.",
+      "quote": "No."
+     },
+     {
+      "section": "objective",
+      "text": "Weight 210 lb.",
+      "quote": "Your weight is 210 pounds."
+     },
+     {
+      "section": "objective",
+      "text": "Feet have normal sensation.",
+      "quote": "Your feet have normal sensation."
+     },
+     {
+      "section": "objective",
+      "text": "A1c 7.6%.",
+      "quote": "The lab result shows an A1c of 7.6 percent."
+     },
+     {
+      "section": "assessment",
+      "text": "Type 2 diabetes, above goal.",
+      "quote": "My assessment is that your type 2 diabetes is above goal."
+     },
+     {
+      "section": "plan",
+      "text": "Continue metformin unchanged.",
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "section": "plan",
+      "text": "Kidney function blood test before next visit.",
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in three months.",
+      "quote": "I will see you again in three months."
+     }
+    ],
+    "medications": [
+     {
+      "name": "metformin",
+      "doseValue": 1000,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "twice a day",
+      "quote": "Are you taking the metformin 1000 milligrams twice a day?"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "weight",
+      "value": 210,
+      "value2": null,
+      "unit": "lb",
+      "quote": "Your weight is 210 pounds."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Type 2 diabetes, above goal",
+      "quote": "My assessment is that your type 2 diabetes is above goal."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Continue metformin the same way.",
+      "target": null,
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "kind": "test",
+      "description": "Kidney function blood test before next visit.",
+      "target": null,
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return visit in three months.",
+      "target": null,
+      "quote": "I will see you again in three months."
+     }
+    ]
+   },
+   "inTokens": 2493,
+   "outTokens": 812,
+   "ms": 7043
+  },
+  {
+   "id": "blood_pressure_follow_up-3",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Visit for blood pressure check.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; feels fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 20 mg every morning.",
+      "quote": "Are you taking the lisinopril 20 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "BP 136/84, HR 80.",
+      "quote": "Your blood pressure today is 136 over 84 and your heart rate is 80."
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure, above goal today.",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 40 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 40 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 20,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "every morning",
+      "quote": "Are you taking the lisinopril 20 milligrams every day?"
+     },
+     {
+      "name": "lisinopril",
+      "doseValue": 40,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "I am going to increase the lisinopril to 40 milligrams once a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 136,
+      "value2": 84,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 136 over 84"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 80,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 80"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure, above goal",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril from 20 mg to 40 mg once a day",
+      "target": "lisinopril",
+      "quote": "I am going to increase the lisinopril to 40 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2458,
+   "outTokens": 890,
+   "ms": 7506
+  },
+  {
+   "id": "asthma_check-3",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Wakes up coughing about one night a week.",
+      "quote": "I wake up coughing about one nights a week."
+     },
+     {
+      "section": "subjective",
+      "text": "Uses albuterol inhaler a few times a week, two puffs each time.",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "section": "objective",
+      "text": "Oxygen saturation 99%.",
+      "quote": "Your oxygen saturation is 99 percent"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 74.",
+      "quote": "your heart rate is 74"
+     },
+     {
+      "section": "objective",
+      "text": "Faint wheeze heard on both sides.",
+      "quote": "I hear a faint wheeze on both sides."
+     },
+     {
+      "section": "assessment",
+      "text": "Asthma not well controlled at the moment.",
+      "quote": "My assessment is that your asthma is not well controlled at the moment."
+     },
+     {
+      "section": "plan",
+      "text": "Start daily fluticasone inhaler, two puffs twice a day.",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "section": "plan",
+      "text": "Continue albuterol as needed.",
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "albuterol inhaler",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "as needed (currently a few times a week)",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "name": "fluticasone inhaler",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "twice a day",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "oxygen_saturation",
+      "value": 99,
+      "value2": null,
+      "unit": "percent",
+      "quote": "Your oxygen saturation is 99 percent"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 74,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 74"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Asthma, not well controlled",
+      "quote": "My assessment is that your asthma is not well controlled at the moment."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Start daily fluticasone inhaler, two puffs twice a day",
+      "target": null,
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Keep albuterol for use as needed",
+      "target": null,
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2466,
+   "outTokens": 932,
+   "ms": 7665
+  },
+  {
+   "id": "low_back_pain-3",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Lower back pain for ten days after gardening.",
+      "quote": "My lower back has hurt for ten days after gardening."
+     },
+     {
+      "section": "subjective",
+      "text": "Pain does not radiate down the legs; stays in the back.",
+      "quote": "No, it stays in my back."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies trouble passing urine or numbness.",
+      "quote": "No, nothing like that."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 118/72.",
+      "quote": "Your blood pressure today is 118 over 72."
+     },
+     {
+      "section": "objective",
+      "text": "Lower back tender on both sides.",
+      "quote": "Your lower back is tender on both sides"
+     },
+     {
+      "section": "objective",
+      "text": "Leg strength normal.",
+      "quote": "your leg strength is normal"
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician's assessment: low back strain.",
+      "quote": "I think this is a low back strain."
+     },
+     {
+      "section": "plan",
+      "text": "Use heat and keep moving gently.",
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to physical therapy.",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "section": "plan",
+      "text": "Return if numbness or weakness in legs develops.",
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 118,
+      "value2": 72,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 118 over 72."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Low back strain",
+      "quote": "I think this is a low back strain."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Use heat and keep moving gently.",
+      "target": null,
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "kind": "referral",
+      "description": "Refer to physical therapy.",
+      "target": "physical therapy",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return if numbness or weakness in legs.",
+      "target": null,
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ]
+   },
+   "inTokens": 2468,
+   "outTokens": 702,
+   "ms": 5870
+  },
+  {
+   "id": "headache-3",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Headache most days in the morning for four weeks.",
+      "quote": "I have had a headache most days in the morning for four weeks."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies vision changes or vomiting.",
+      "quote": "Any changes in your vision or any vomiting?\nPatient: No."
+     },
+     {
+      "section": "subjective",
+      "text": "Takes acetaminophen 650 mg, which helps a little.",
+      "quote": "Acetaminophen 650 milligrams, which helps a little."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 126/82.",
+      "quote": "Your blood pressure is 126 over 82."
+     },
+     {
+      "section": "objective",
+      "text": "Neck muscles tight; rest of exam normal.",
+      "quote": "Your neck muscles are tight and the rest of the exam is normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a tension headache.",
+      "quote": "I think this is a tension headache."
+     },
+     {
+      "section": "plan",
+      "text": "Keep a headache diary for two weeks.",
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Acetaminophen",
+      "doseValue": 650,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": null,
+      "quote": "Acetaminophen 650 milligrams"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 126,
+      "value2": 82,
+      "unit": "mmHg",
+      "quote": "Your blood pressure is 126 over 82."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Tension headache",
+      "quote": "I think this is a tension headache."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Keep a headache diary for two weeks.",
+      "target": null,
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks.",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2448,
+   "outTokens": 667,
+   "ms": 6062
+  },
+  {
+   "id": "annual_visit-3",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Yearly visit; patient reports no concerns and feels well.",
+      "quote": "No, I feel well."
+     },
+     {
+      "section": "subjective",
+      "text": "Sleeps fine.",
+      "quote": "I sleep fine"
+     },
+     {
+      "section": "subjective",
+      "text": "Exercises twice a week.",
+      "quote": "I exercise twice a week"
+     },
+     {
+      "section": "subjective",
+      "text": "Takes no medicines.",
+      "quote": "No, none."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 124/80.",
+      "quote": "Your blood pressure today is 124 over 80"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 74.",
+      "quote": "your heart rate is 74"
+     },
+     {
+      "section": "objective",
+      "text": "Weight 182 pounds.",
+      "quote": "your weight is 182 pounds"
+     },
+     {
+      "section": "objective",
+      "text": "Heart and lungs sound normal.",
+      "quote": "Your heart and lungs sound normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Routine yearly visit with no new concerns.",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     },
+     {
+      "section": "plan",
+      "text": "Cholesterol blood test ordered.",
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in one year.",
+      "quote": "I will see you again in one year."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 124,
+      "value2": 80,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 124 over 80"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 74,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 74"
+     },
+     {
+      "kind": "weight",
+      "value": 182,
+      "value2": null,
+      "unit": "lb",
+      "quote": "your weight is 182 pounds"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Routine yearly visit with no new concerns",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "Cholesterol blood test",
+      "target": null,
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return visit in one year",
+      "target": null,
+      "quote": "I will see you again in one year."
+     }
+    ]
+   },
+   "inTokens": 2446,
+   "outTokens": 743,
+   "ms": 6030
+  },
+  {
+   "id": "sore_throat-4",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Sore throat for five days, painful swallowing.",
+      "quote": "My throat has been sore for five days and it hurts to swallow."
+     },
+     {
+      "section": "subjective",
+      "text": "No cough.",
+      "quote": "No cough."
+     },
+     {
+      "section": "subjective",
+      "text": "Felt warm last night.",
+      "quote": "I felt warm last night."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking ibuprofen 600 mg as needed when bad.",
+      "quote": "Ibuprofen 600 milligrams when it is bad."
+     },
+     {
+      "section": "objective",
+      "text": "Temperature 98.9, heart rate 72.",
+      "quote": "Your temperature is 98.9 and your heart rate is 72."
+     },
+     {
+      "section": "objective",
+      "text": "Posterior throat red, no white patches.",
+      "quote": "The back of your throat is red with no white patches."
+     },
+     {
+      "section": "objective",
+      "text": "Rapid strep test negative.",
+      "quote": "The rapid strep test is negative."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a viral sore throat.",
+      "quote": "I think this is a viral sore throat."
+     },
+     {
+      "section": "plan",
+      "text": "Continue ibuprofen; drink plenty of fluids.",
+      "quote": "Keep using the ibuprofen and drink plenty of fluids."
+     },
+     {
+      "section": "plan",
+      "text": "Return if not better in a week.",
+      "quote": "Come back if you are not better in a week."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Ibuprofen",
+      "doseValue": 600,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "as needed when it is bad",
+      "quote": "Ibuprofen 600 milligrams when it is bad."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "temperature",
+      "value": 98.9,
+      "value2": null,
+      "unit": "F",
+      "quote": "Your temperature is 98.9"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 72,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 72"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Viral sore throat",
+      "quote": "I think this is a viral sore throat."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Continue ibuprofen and drink plenty of fluids.",
+      "target": null,
+      "quote": "Keep using the ibuprofen and drink plenty of fluids."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return if not better in a week.",
+      "target": null,
+      "quote": "Come back if you are not better in a week."
+     }
+    ]
+   },
+   "inTokens": 2478,
+   "outTokens": 795,
+   "ms": 5860
+  },
+  {
+   "id": "knee_injury-4",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Left knee pain for eight weeks after twisting it on the stairs.",
+      "quote": "It has hurt for eight weeks since I twisted it on the stairs."
+     },
+     {
+      "section": "subjective",
+      "text": "Has tried naproxen 375 mg twice a day and rest.",
+      "quote": "Naproxen 375 milligrams twice a day and some rest."
+     },
+     {
+      "section": "subjective",
+      "text": "Knee still catches.",
+      "quote": "It still catches."
+     },
+     {
+      "section": "objective",
+      "text": "Mild swelling in the left knee.",
+      "quote": "There is mild swelling in the left knee"
+     },
+     {
+      "section": "objective",
+      "text": "Tender along the inner joint line.",
+      "quote": "it is tender along the inner joint line"
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 118/76.",
+      "quote": "Your blood pressure today is 118 over 76."
+     },
+     {
+      "section": "assessment",
+      "text": "Left knee pain with mechanical symptoms.",
+      "quote": "My assessment is left knee pain with mechanical symptoms."
+     },
+     {
+      "section": "plan",
+      "text": "Order MRI of the left knee; prior authorization needed from insurer.",
+      "quote": "I would like to order an MRI of the left knee. Your insurer will need a prior authorization for that."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to orthopedics.",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Naproxen",
+      "doseValue": 375,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "twice a day",
+      "quote": "Naproxen 375 milligrams twice a day"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 118,
+      "value2": 76,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 118 over 76."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Left knee pain with mechanical symptoms",
+      "quote": "My assessment is left knee pain with mechanical symptoms."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "MRI of the left knee",
+      "target": null,
+      "quote": "I would like to order an MRI of the left knee."
+     },
+     {
+      "kind": "prior_authorization",
+      "description": "Prior authorization from insurer for MRI of the left knee",
+      "target": "MRI of the left knee",
+      "quote": "Your insurer will need a prior authorization for that."
+     },
+     {
+      "kind": "referral",
+      "description": "Refer to orthopedics",
+      "target": "orthopedics",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2489,
+   "outTokens": 896,
+   "ms": 6936
+  },
+  {
+   "id": "diabetes_follow_up-4",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Follow-up for diabetes.",
+      "quote": "We are following up on your diabetes."
+     },
+     {
+      "section": "subjective",
+      "text": "Patient reports feeling fine; walks most mornings.",
+      "quote": "Fine. I walk most mornings."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking metformin 850 mg twice a day with meals.",
+      "quote": "Are you taking the metformin 850 milligrams twice a day?"
+     },
+     {
+      "section": "subjective",
+      "text": "Denies numbness in feet.",
+      "quote": "Any numbness in your feet?"
+     },
+     {
+      "section": "objective",
+      "text": "Weight 186 lb.",
+      "quote": "Your weight is 186 pounds."
+     },
+     {
+      "section": "objective",
+      "text": "Feet have normal sensation.",
+      "quote": "Your feet have normal sensation."
+     },
+     {
+      "section": "objective",
+      "text": "A1c 8.2%.",
+      "quote": "The lab result shows an A1c of 8.2 percent."
+     },
+     {
+      "section": "assessment",
+      "text": "Type 2 diabetes above goal.",
+      "quote": "My assessment is that your type 2 diabetes is above goal."
+     },
+     {
+      "section": "plan",
+      "text": "Continue metformin unchanged.",
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "section": "plan",
+      "text": "Kidney function blood test before next visit.",
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in three months.",
+      "quote": "I will see you again in three months."
+     }
+    ],
+    "medications": [
+     {
+      "name": "metformin",
+      "doseValue": 850,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "twice a day",
+      "quote": "Are you taking the metformin 850 milligrams twice a day?"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "weight",
+      "value": 186,
+      "value2": null,
+      "unit": "lb",
+      "quote": "Your weight is 186 pounds."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Type 2 diabetes above goal",
+      "quote": "My assessment is that your type 2 diabetes is above goal."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Continue metformin the same way",
+      "target": "metformin",
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "kind": "test",
+      "description": "Kidney function blood test before next visit",
+      "target": null,
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return visit in three months",
+      "target": null,
+      "quote": "I will see you again in three months."
+     }
+    ]
+   },
+   "inTokens": 2490,
+   "outTokens": 816,
+   "ms": 6854
+  },
+  {
+   "id": "blood_pressure_follow_up-4",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Here for blood pressure check.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; feels fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 5 mg every morning.",
+      "quote": "Are you taking the lisinopril 5 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "BP 152/96.",
+      "quote": "Your blood pressure today is 152 over 96"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 76.",
+      "quote": "your heart rate is 76"
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure, above goal today.",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 10 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 10 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 5,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "every morning",
+      "quote": "Are you taking the lisinopril 5 milligrams every day?"
+     },
+     {
+      "name": "lisinopril",
+      "doseValue": 10,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "I am going to increase the lisinopril to 10 milligrams once a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 152,
+      "value2": 96,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 152 over 96"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 76,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 76"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure, above goal",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril from 5 mg to 10 mg once a day",
+      "target": "lisinopril",
+      "quote": "I am going to increase the lisinopril to 10 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2464,
+   "outTokens": 908,
+   "ms": 7265
+  },
+  {
+   "id": "asthma_check-4",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Wakes up coughing about four nights a week.",
+      "quote": "I wake up coughing about four nights a week."
+     },
+     {
+      "section": "subjective",
+      "text": "Uses albuterol inhaler a few times a week, two puffs each time.",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "section": "objective",
+      "text": "Oxygen saturation 96%.",
+      "quote": "Your oxygen saturation is 96 percent"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 92.",
+      "quote": "your heart rate is 92"
+     },
+     {
+      "section": "objective",
+      "text": "Faint wheeze heard on both sides.",
+      "quote": "I hear a faint wheeze on both sides."
+     },
+     {
+      "section": "assessment",
+      "text": "Asthma not well controlled at the moment.",
+      "quote": "My assessment is that your asthma is not well controlled at the moment."
+     },
+     {
+      "section": "plan",
+      "text": "Start daily fluticasone inhaler, two puffs twice a day.",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "section": "plan",
+      "text": "Continue albuterol as needed.",
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "albuterol inhaler",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "as needed (currently a few times a week)",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "name": "fluticasone inhaler",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "twice a day",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "oxygen_saturation",
+      "value": 96,
+      "value2": null,
+      "unit": "percent",
+      "quote": "Your oxygen saturation is 96 percent"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 92,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 92"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Asthma, not well controlled",
+      "quote": "your asthma is not well controlled at the moment"
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Start daily fluticasone inhaler, two puffs twice a day",
+      "target": "fluticasone",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Keep albuterol for as-needed use",
+      "target": null,
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2472,
+   "outTokens": 932,
+   "ms": 7003
+  },
+  {
+   "id": "low_back_pain-4",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Lower back pain for three days after a long drive.",
+      "quote": "My lower back has hurt for three days after a long drive."
+     },
+     {
+      "section": "subjective",
+      "text": "Pain does not radiate down the legs; stays in the back.",
+      "quote": "No, it stays in my back."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies trouble passing urine or numbness.",
+      "quote": "No, nothing like that."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 128/80.",
+      "quote": "Your blood pressure today is 128 over 80."
+     },
+     {
+      "section": "objective",
+      "text": "Lower back tender on both sides.",
+      "quote": "Your lower back is tender on both sides"
+     },
+     {
+      "section": "objective",
+      "text": "Leg strength normal.",
+      "quote": "your leg strength is normal"
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician's assessment: low back strain.",
+      "quote": "I think this is a low back strain."
+     },
+     {
+      "section": "plan",
+      "text": "Use heat and keep moving gently.",
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to physical therapy.",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "section": "plan",
+      "text": "Return if numbness or weakness in the legs.",
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 128,
+      "value2": 80,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 128 over 80."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Low back strain",
+      "quote": "I think this is a low back strain."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Use heat and keep moving gently.",
+      "target": null,
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "kind": "referral",
+      "description": "Refer to physical therapy.",
+      "target": "physical therapy",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return if numbness or weakness in the legs.",
+      "target": null,
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ]
+   },
+   "inTokens": 2474,
+   "outTokens": 702,
+   "ms": 5889
+  },
+  {
+   "id": "headache-4",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Headache most days in the afternoon for one week.",
+      "quote": "I have had a headache most days in the afternoon for one weeks."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies vision changes or vomiting.",
+      "quote": "No."
+     },
+     {
+      "section": "subjective",
+      "text": "Takes acetaminophen 325 mg, which helps a little.",
+      "quote": "Acetaminophen 325 milligrams, which helps a little."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 114/70.",
+      "quote": "Your blood pressure is 114 over 70."
+     },
+     {
+      "section": "objective",
+      "text": "Neck muscles tight; rest of exam normal.",
+      "quote": "Your neck muscles are tight and the rest of the exam is normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a tension headache.",
+      "quote": "I think this is a tension headache."
+     },
+     {
+      "section": "plan",
+      "text": "Keep a headache diary for two weeks.",
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Acetaminophen",
+      "doseValue": 325,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": null,
+      "quote": "Acetaminophen 325 milligrams"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 114,
+      "value2": 70,
+      "unit": "mmHg",
+      "quote": "Your blood pressure is 114 over 70."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Tension headache",
+      "quote": "I think this is a tension headache."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Keep a headache diary for two weeks.",
+      "target": null,
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks.",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2448,
+   "outTokens": 648,
+   "ms": 7222
+  },
+  {
+   "id": "annual_visit-4",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Yearly visit; patient reports no concerns and feels well.",
+      "quote": "No, I feel well."
+     },
+     {
+      "section": "subjective",
+      "text": "Sleeps fine.",
+      "quote": "I sleep fine"
+     },
+     {
+      "section": "subjective",
+      "text": "Exercises twice a week.",
+      "quote": "I exercise twice a week"
+     },
+     {
+      "section": "subjective",
+      "text": "Takes no medicines.",
+      "quote": "No, none."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 128/82.",
+      "quote": "Your blood pressure today is 128 over 82"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 62.",
+      "quote": "your heart rate is 62"
+     },
+     {
+      "section": "objective",
+      "text": "Weight 138 pounds.",
+      "quote": "your weight is 138 pounds"
+     },
+     {
+      "section": "objective",
+      "text": "Heart and lungs sound normal.",
+      "quote": "Your heart and lungs sound normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Routine yearly visit with no new concerns.",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     },
+     {
+      "section": "plan",
+      "text": "Cholesterol blood test ordered.",
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in one year.",
+      "quote": "I will see you again in one year."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 128,
+      "value2": 82,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 128 over 82"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 62,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 62"
+     },
+     {
+      "kind": "weight",
+      "value": 138,
+      "value2": null,
+      "unit": "lb",
+      "quote": "your weight is 138 pounds"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Routine yearly visit with no new concerns",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "Cholesterol blood test",
+      "target": null,
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return in one year",
+      "target": null,
+      "quote": "I will see you again in one year."
+     }
+    ]
+   },
+   "inTokens": 2450,
+   "outTokens": 741,
+   "ms": 6730
+  },
+  {
+   "id": "sore_throat-5",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Sore throat for six days, painful to swallow.",
+      "quote": "My throat has been sore for six days and it hurts to swallow."
+     },
+     {
+      "section": "subjective",
+      "text": "No cough.",
+      "quote": "No cough."
+     },
+     {
+      "section": "subjective",
+      "text": "Felt warm last night.",
+      "quote": "I felt warm last night."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking ibuprofen 200 mg when it is bad.",
+      "quote": "Ibuprofen 200 milligrams when it is bad."
+     },
+     {
+      "section": "objective",
+      "text": "Temperature 99.8.",
+      "quote": "Your temperature is 99.8"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 88.",
+      "quote": "your heart rate is 88"
+     },
+     {
+      "section": "objective",
+      "text": "Back of throat red, no white patches.",
+      "quote": "The back of your throat is red with no white patches."
+     },
+     {
+      "section": "objective",
+      "text": "Rapid strep test negative.",
+      "quote": "The rapid strep test is negative."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a viral sore throat.",
+      "quote": "I think this is a viral sore throat."
+     },
+     {
+      "section": "plan",
+      "text": "Continue ibuprofen.",
+      "quote": "Keep using the ibuprofen"
+     },
+     {
+      "section": "plan",
+      "text": "Drink plenty of fluids.",
+      "quote": "drink plenty of fluids"
+     },
+     {
+      "section": "plan",
+      "text": "Return if not better in a week.",
+      "quote": "Come back if you are not better in a week."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Ibuprofen",
+      "doseValue": 200,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "when it is bad",
+      "quote": "Ibuprofen 200 milligrams when it is bad."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "temperature",
+      "value": 99.8,
+      "value2": null,
+      "unit": "F",
+      "quote": "Your temperature is 99.8"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 88,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 88"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Viral sore throat",
+      "quote": "I think this is a viral sore throat."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Keep using the ibuprofen.",
+      "target": null,
+      "quote": "Keep using the ibuprofen"
+     },
+     {
+      "kind": "instruction",
+      "description": "Drink plenty of fluids.",
+      "target": null,
+      "quote": "drink plenty of fluids"
+     },
+     {
+      "kind": "follow_up",
+      "description": "Come back if not better in a week.",
+      "target": null,
+      "quote": "Come back if you are not better in a week."
+     }
+    ]
+   },
+   "inTokens": 2480,
+   "outTokens": 853,
+   "ms": 6914
+  },
+  {
+   "id": "knee_injury-5",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Right knee pain for five weeks after twisting it on the stairs.",
+      "quote": "It has hurt for five weeks since I twisted it on the stairs."
+     },
+     {
+      "section": "subjective",
+      "text": "Tried naproxen 250 mg twice a day and rest.",
+      "quote": "Naproxen 250 milligrams twice a day and some rest."
+     },
+     {
+      "section": "subjective",
+      "text": "Knee still catches.",
+      "quote": "It still catches."
+     },
+     {
+      "section": "objective",
+      "text": "Mild swelling in the right knee.",
+      "quote": "There is mild swelling in the right knee"
+     },
+     {
+      "section": "objective",
+      "text": "Tender along the inner joint line.",
+      "quote": "it is tender along the inner joint line"
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 134/82.",
+      "quote": "Your blood pressure today is 134 over 82."
+     },
+     {
+      "section": "assessment",
+      "text": "Right knee pain with mechanical symptoms.",
+      "quote": "My assessment is right knee pain with mechanical symptoms."
+     },
+     {
+      "section": "plan",
+      "text": "Order MRI of the right knee; requires prior authorization from insurer.",
+      "quote": "I would like to order an MRI of the right knee. Your insurer will need a prior authorization for that."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to orthopedics.",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Naproxen",
+      "doseValue": 250,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "twice a day",
+      "quote": "Naproxen 250 milligrams twice a day"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 134,
+      "value2": 82,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 134 over 82."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Right knee pain with mechanical symptoms",
+      "quote": "My assessment is right knee pain with mechanical symptoms."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "MRI of the right knee",
+      "target": null,
+      "quote": "I would like to order an MRI of the right knee."
+     },
+     {
+      "kind": "prior_authorization",
+      "description": "Prior authorization from insurer for MRI of the right knee",
+      "target": "MRI of the right knee",
+      "quote": "Your insurer will need a prior authorization for that."
+     },
+     {
+      "kind": "referral",
+      "description": "Refer to orthopedics",
+      "target": "orthopedics",
+      "quote": "I am going to refer you to orthopedics."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2488,
+   "outTokens": 893,
+   "ms": 6582
+  },
+  {
+   "id": "diabetes_follow_up-5",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Follow-up visit for diabetes.",
+      "quote": "We are following up on your diabetes."
+     },
+     {
+      "section": "subjective",
+      "text": "Patient reports feeling fine; walks most mornings.",
+      "quote": "Fine. I walk most mornings."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking metformin 500 mg twice a day with meals.",
+      "quote": "Are you taking the metformin 500 milligrams twice a day?"
+     },
+     {
+      "section": "subjective",
+      "text": "Denies numbness in feet.",
+      "quote": "Any numbness in your feet?"
+     },
+     {
+      "section": "objective",
+      "text": "Weight 164 lb.",
+      "quote": "Your weight is 164 pounds."
+     },
+     {
+      "section": "objective",
+      "text": "Feet have normal sensation.",
+      "quote": "Your feet have normal sensation."
+     },
+     {
+      "section": "objective",
+      "text": "A1c 6.9%.",
+      "quote": "The lab result shows an A1c of 6.9 percent."
+     },
+     {
+      "section": "assessment",
+      "text": "Type 2 diabetes, well controlled.",
+      "quote": "My assessment is that your type 2 diabetes is well controlled."
+     },
+     {
+      "section": "plan",
+      "text": "Continue metformin unchanged.",
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "section": "plan",
+      "text": "Kidney function blood test before next visit.",
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in three months.",
+      "quote": "I will see you again in three months."
+     }
+    ],
+    "medications": [
+     {
+      "name": "metformin",
+      "doseValue": 500,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "twice a day",
+      "quote": "metformin 500 milligrams twice a day"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "weight",
+      "value": 164,
+      "value2": null,
+      "unit": "lb",
+      "quote": "Your weight is 164 pounds."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Type 2 diabetes, well controlled",
+      "quote": "your type 2 diabetes is well controlled"
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Continue metformin the same way.",
+      "target": null,
+      "quote": "Keep taking the metformin the same way."
+     },
+     {
+      "kind": "test",
+      "description": "Kidney function blood test before next visit.",
+      "target": null,
+      "quote": "I am ordering a kidney function blood test before your next visit."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return visit in three months.",
+      "target": null,
+      "quote": "I will see you again in three months."
+     }
+    ]
+   },
+   "inTokens": 2499,
+   "outTokens": 811,
+   "ms": 6181
+  },
+  {
+   "id": "blood_pressure_follow_up-5",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Visit for blood pressure check.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; reports feeling fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 10 mg every morning.",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 128/78.",
+      "quote": "Your blood pressure today is 128 over 78"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 64.",
+      "quote": "your heart rate is 64"
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure, above goal today (per clinician).",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 20 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record the readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 10,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "every morning",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     },
+     {
+      "name": "lisinopril",
+      "doseValue": 20,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 128,
+      "value2": 78,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 128 over 78"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 64,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 64"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure, above goal today",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril from 10 mg to 20 mg once a day.",
+      "target": "lisinopril",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down.",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks.",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2466,
+   "outTokens": 997,
+   "ms": 8069
+  },
+  {
+   "id": "asthma_check-5",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Wakes up coughing about two nights a week.",
+      "quote": "I wake up coughing about two nights a week."
+     },
+     {
+      "section": "subjective",
+      "text": "Uses albuterol inhaler a few times a week, two puffs each time.",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "section": "objective",
+      "text": "Oxygen saturation 98%.",
+      "quote": "Your oxygen saturation is 98 percent"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 78.",
+      "quote": "your heart rate is 78"
+     },
+     {
+      "section": "objective",
+      "text": "Faint wheeze heard on both sides.",
+      "quote": "I hear a faint wheeze on both sides."
+     },
+     {
+      "section": "assessment",
+      "text": "Asthma not well controlled at the moment.",
+      "quote": "My assessment is that your asthma is not well controlled at the moment."
+     },
+     {
+      "section": "plan",
+      "text": "Start daily fluticasone inhaler, two puffs twice a day.",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "section": "plan",
+      "text": "Continue albuterol as needed.",
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "albuterol inhaler",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "as needed (currently a few times a week)",
+      "quote": "A few times a week, two puffs each time."
+     },
+     {
+      "name": "fluticasone inhaler",
+      "doseValue": 2,
+      "doseUnit": "puff",
+      "route": "inhaled",
+      "frequency": "twice a day",
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "oxygen_saturation",
+      "value": 98,
+      "value2": null,
+      "unit": "percent",
+      "quote": "Your oxygen saturation is 98 percent"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 78,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 78"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Asthma, not well controlled",
+      "quote": "your asthma is not well controlled at the moment"
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Start daily fluticasone inhaler, two puffs twice a day",
+      "target": null,
+      "quote": "I am going to start a daily fluticasone inhaler, two puffs twice a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Keep albuterol for use as needed",
+      "target": null,
+      "quote": "Keep the albuterol for when you need it."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 2468,
+   "outTokens": 927,
+   "ms": 7402
+  },
+  {
+   "id": "low_back_pain-5",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Lower back pain for seven days after shovelling.",
+      "quote": "My lower back has hurt for seven days after shovelling."
+     },
+     {
+      "section": "subjective",
+      "text": "Pain does not radiate down the legs; stays in back.",
+      "quote": "No, it stays in my back."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies trouble passing urine or numbness.",
+      "quote": "No, nothing like that."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 136/86.",
+      "quote": "Your blood pressure today is 136 over 86."
+     },
+     {
+      "section": "objective",
+      "text": "Lower back tender on both sides.",
+      "quote": "Your lower back is tender on both sides"
+     },
+     {
+      "section": "objective",
+      "text": "Leg strength normal.",
+      "quote": "your leg strength is normal"
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician's assessment: low back strain.",
+      "quote": "I think this is a low back strain."
+     },
+     {
+      "section": "plan",
+      "text": "Use heat and keep moving gently.",
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "section": "plan",
+      "text": "Referral to physical therapy.",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "section": "plan",
+      "text": "Return if numbness or weakness in legs develops.",
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 136,
+      "value2": 86,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 136 over 86."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Low back strain",
+      "quote": "I think this is a low back strain."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Use heat and keep moving gently.",
+      "target": null,
+      "quote": "Use heat and keep moving gently."
+     },
+     {
+      "kind": "referral",
+      "description": "Refer to physical therapy.",
+      "target": "physical therapy",
+      "quote": "I am going to refer you to physical therapy."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return if numbness or weakness in legs develops.",
+      "target": null,
+      "quote": "Come back if you get numbness or weakness in your legs."
+     }
+    ]
+   },
+   "inTokens": 2475,
+   "outTokens": 705,
+   "ms": 6001
+  },
+  {
+   "id": "headache-5",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Headache most days in the evening for six weeks.",
+      "quote": "I have had a headache most days in the evening for six weeks."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies vision changes or vomiting.",
+      "quote": "Clinician: Any changes in your vision or any vomiting?\nPatient: No."
+     },
+     {
+      "section": "subjective",
+      "text": "Takes acetaminophen 500 mg, which helps a little.",
+      "quote": "Acetaminophen 500 milligrams, which helps a little."
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 130/84.",
+      "quote": "Your blood pressure is 130 over 84."
+     },
+     {
+      "section": "objective",
+      "text": "Neck muscles tight; rest of exam normal.",
+      "quote": "Your neck muscles are tight and the rest of the exam is normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a tension headache.",
+      "quote": "I think this is a tension headache."
+     },
+     {
+      "section": "plan",
+      "text": "Keep a headache diary for two weeks.",
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in two weeks.",
+      "quote": "Let us follow up in two weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Acetaminophen",
+      "doseValue": 500,
+      "doseUnit": "mg",
+      "route": null,
+      "frequency": null,
+      "quote": "Acetaminophen 500 milligrams"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 130,
+      "value2": 84,
+      "unit": "mmHg",
+      "quote": "Your blood pressure is 130 over 84."
+     }
+    ],
+    "problems": [
+     {
+      "description": "Tension headache",
+      "quote": "I think this is a tension headache."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Keep a headache diary for two weeks.",
+      "target": null,
+      "quote": "Keep a headache diary for two weeks."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in two weeks.",
+      "target": null,
+      "quote": "Let us follow up in two weeks."
+     }
+    ]
+   },
+   "inTokens": 2450,
+   "outTokens": 672,
+   "ms": 5224
+  },
+  {
+   "id": "annual_visit-5",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Yearly visit; patient reports no concerns and feels well.",
+      "quote": "No, I feel well."
+     },
+     {
+      "section": "subjective",
+      "text": "Sleeps fine and exercises twice a week.",
+      "quote": "I sleep fine and I exercise twice a week."
+     },
+     {
+      "section": "subjective",
+      "text": "Takes no medicines.",
+      "quote": "No, none."
+     },
+     {
+      "section": "objective",
+      "text": "BP 112/70.",
+      "quote": "Your blood pressure today is 112 over 70"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 78.",
+      "quote": "your heart rate is 78"
+     },
+     {
+      "section": "objective",
+      "text": "Weight 201 lb.",
+      "quote": "your weight is 201 pounds"
+     },
+     {
+      "section": "objective",
+      "text": "Heart and lungs sound normal.",
+      "quote": "Your heart and lungs sound normal."
+     },
+     {
+      "section": "assessment",
+      "text": "Routine yearly visit with no new concerns.",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     },
+     {
+      "section": "plan",
+      "text": "Cholesterol blood test ordered.",
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in one year.",
+      "quote": "I will see you again in one year."
+     }
+    ],
+    "medications": [],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 112,
+      "value2": 70,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 112 over 70"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 78,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 78"
+     },
+     {
+      "kind": "weight",
+      "value": 201,
+      "value2": null,
+      "unit": "lb",
+      "quote": "your weight is 201 pounds"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Routine yearly visit with no new concerns",
+      "quote": "My assessment is a routine yearly visit with no new concerns."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "test",
+      "description": "Cholesterol blood test",
+      "target": null,
+      "quote": "I am ordering a cholesterol blood test."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return in one year",
+      "target": null,
+      "quote": "I will see you again in one year."
+     }
+    ]
+   },
+   "inTokens": 2448,
+   "outTokens": 717,
+   "ms": 6045
+  }
+ ]
+}

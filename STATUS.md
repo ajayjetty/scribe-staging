@@ -10,7 +10,7 @@ Scribe moves one version at a time (`VERSIONS.md`). No task of a later version i
 
 | Version | Tasks | Counted as done | Exit gate |
 |---|---|---|---|
-| **V1** (current): works from one command, honest, safe, ready to be made public | 1 to 20 | **20 of 20** | **Not passed.** Needs level 2 of the quality standard. Level 1 is held; 30 of level 2's 47 checks pass, 5 do not apply, 12 are open, all waiting for the owner |
+| **V1** (current): works from one command, honest, safe, ready to be made public | 1 to 20 | **20 of 20** | **Not passed.** Needs level 2 of the quality standard. Level 1 is held; 36 of level 2's 47 checks pass, 5 do not apply, 6 are open, all waiting for the owner |
 | V2: real model, real audio, paperwork on realistic inputs | 21 to 68 | 0 of 48 | Not started. 32 tasks were done early; they wait to be re-verified and do not count |
 | V3: depth and connections | 69 to 151 | 0 of 83 | Not started |
 | V4: enterprise ready, 1.0 | 152 to 200 | 0 of 49 | Not started |
@@ -25,7 +25,7 @@ Everything else in V1 is done. Only these remain, and only the owner or a clinic
 
 | # | What | Who | What it closes |
 |---|---|---|---|
-| 1 | Allow the real-model run. The $2 run is approved and ready, but this session's permission check blocked reading the key from `~/OpenJetty-local/local.env`. Either put a key for this project in `.env` (never committed), or allow that read. Then: `npm run eval:capped -- 2 4 20` | Owner | C6, D2, D4, E2, E3, E4, F1, F7, J3 |
+| 1 | Approve a small real run of the two AI flows not yet run, plain-language rewriting and code suggestion, and how it gets a key. Drafting is done; $0.85 of the $2 is unspent, but that was approved only for a re-run of one visit kind | Owner | C6, D2, J3 |
 | 2 | Add the repository secret `NAME_GUARD_WORDS`: one real name or phrase per line that must never appear | Owner | H4, C5 |
 | 3 | Read `README.md`, `KNOWN_ISSUES.md` and `QUALITY-AUDIT.md` | Owner | N3 |
 | 5 | Confirm or move the bars in `eval/README.md` (0 made up, at most 2% not found, at most 10% missed) | Owner | D1 caveat |
@@ -34,7 +34,7 @@ Everything else in V1 is done. Only these remain, and only the owner or a clinic
 
 Not needed for V1's gate, wanted at V2: a clinician's first review (`docs/clinician-review.md`).
 
-**Real-model run, 2026-11-22: not run. Tokens 0, cost $0.00.** Price read from the published page: Claude Opus 5.5, $4 in and $20 out per million tokens. `scripts/eval-capped.ts` counts every request at the network, sends one only if the most it could cost still fits the limit, and saves each answer so nothing is paid for twice. Its stop was tried free against a fake local server. Maintainer confirmed: Ajay, hello@openjetty.ai.
+**Real-model run, 2026-11-22:** run by the control session on the owner's order. Claude Opus 5.5, 48 requests, 117,122 tokens in, 33,943 out, **$1.1473** of $2.00. 40 of 40 visits; 0.5% not found, 0.0% missed, all 8 must-not cases held. **The 5 "made-up doses" were a grader error:** each was the current dose, in the transcript and in its own quote. Grader fixed with regression tests; re-scored from saved answers with no paid call: **0 made up, all bars met.** Separate real finding, handled without a paid call: a dose change holds two doses with nothing saying which is current, so a document listing both now warns the approver; a typed current/new field remains to build. Maintainer confirmed: Ajay, hello@openjetty.ai.
 
 **Decision taken without asking, as ordered:** the 9 model-dependent checks stay in V1's gate, because `QUALITY.md` marks them level 2 and V1 needs level 2. V1 is therefore not tagged, and is not described as holding level 2, until item 1 is done. No paid model call has been made.
 
@@ -87,8 +87,8 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 213 tests pass on the in-process database | `npm test` | 2026-11-22 |
-| The same 213 tests pass on a real PostgreSQL server | `npm run test:postgres` against a scratch server | 2026-11-22 |
+| 217 tests pass on the in-process database | `npm test` | 2026-11-22 |
+| The same 217 tests pass on a real PostgreSQL server | `npm run test:postgres` against a scratch server | 2026-11-22 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
 | `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |
@@ -154,12 +154,12 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
 | 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
 
-Quality: Scribe has been checked against the 84 checks of the project's quality standard. It holds level 1, private build (17 of 19 pass, 2 do not apply) and no higher. Of the 47 checks level 2 adds, 30 pass, 5 do not apply and 12 wait for the owner. `quality/EVIDENCE.md` has each verdict.
+Quality: Scribe has been checked against the 84 checks of the project's quality standard. It holds level 1, private build (17 of 19 pass, 2 do not apply) and no higher. Of the 47 checks level 2 adds, 36 pass, 5 do not apply and 6 wait for the owner. `quality/EVIDENCE.md` has each verdict.
 
 ## Not proven
 
 - `docker compose up` has been run only by the automatic checks, never by hand. Real-use mode, a first admin, an https proxy, backup and restore pass there: https://github.com/ajayjetty/scribe-staging/actions/runs/45048780838.
-- No draft has been made with a live model key. No key is on file for this project.
+- Only drafting has run on a real model, once, on scripted made-up visits. Plain-language rewriting and code suggestions have not.
 - No real transcription server has been run; the provider is tested against a fake server.
 - No clinician has reviewed any output.
 - `MANUAL_TEST.md` steps C6 (open the file in Word), F3 and J (real model) have not been run. At phone width (375) the main flow was clicked through on 2026-11-22: sign in, draft, sign, fill, approve, download.

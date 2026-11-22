@@ -1,6 +1,6 @@
 # Evaluation: what "working" means
 
-This file says, for each thing Scribe asks a model to do, how we would know it is working. It was written on 2026-11-21, before any real model was measured. No model has been measured yet: see `eval/results/README.md`.
+This file says, for each thing Scribe asks a model to do, how we would know it is working. It was written on 2026-11-21, before any real model was measured. One model has been measured since: see `eval/results/README.md`.
 
 Everything here is measured on made-up visits. A pass on this set is a floor, not proof of quality on real conversations. No clinician has reviewed any output.
 

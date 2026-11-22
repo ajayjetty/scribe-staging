@@ -18,7 +18,7 @@ When a release is made, its section says what a person upgrading must do, and ev
 
 ### Not done, and said plainly
 
-- No draft has been made with a real model, and no recording has been transcribed by a real transcription server.
+- One real model has drafted the made-up evaluation once (`PERFORMANCE.md`). No recording has been transcribed by a real transcription server.
 - No clinician has reviewed any output.
 - See `KNOWN_ISSUES.md` for the full list and `quality/EVIDENCE.md` for what has been proven.
 

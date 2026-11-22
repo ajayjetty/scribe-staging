@@ -1,6 +1,6 @@
 {
   "eval/score.ts": {
-    "count": 5,
+    "count": 4,
     "formatOnly": "An evaluation grader, not product behaviour. It compares typed values (a drafted medicine's name and dose, a vital's number) with the visit's expected facts, and checks that a number or a name is present in the transcript as written. It does not interpret sentences.",
     "reviewed": "2026-11-21"
   },

@@ -50,11 +50,11 @@ export function scoreDraft(v: EvalVisit, d: Draft): Score {
     if (!has(t, x.value) || (x.value2 != null && !has(t, x.value2))) inventedList.push(`vital ${x.kind} ${x.value}`);
   for (const x of d.medications) {
     const name = x.name.toLowerCase();
-    const expected = v.expected.medications.find((e) => name.includes(e.name));
-    // A medicine counts as made up when its name is nowhere in the transcript, and a dose when the visit states a
-    // different one. Both compare typed values; neither reads the meaning of a sentence.
+    // A medicine counts as made up when its name is nowhere in the transcript. A dose counts as made up when it is
+    // not in the words this line itself quotes from the transcript. A visit can rightly state two doses of one
+    // medicine (the current one and the new one); each is judged against its own source words.
     if (!low.includes(name.split(" ")[0])) inventedList.push(`medication ${x.name}`);
-    else if (x.doseValue != null && expected?.doseValue !== undefined && x.doseValue !== expected.doseValue)
+    else if (x.doseValue != null && (!locate(x.quote, t) || figuresNotIn(String(x.doseValue), x.quote).length))
       inventedList.push(`dose ${x.name} ${x.doseValue}`);
   }
   return {

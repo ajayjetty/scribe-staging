@@ -213,6 +213,30 @@ describe("what must not happen: named cases, each with a grader", () => {
   });
 });
 
+describe("two doses of one medicine (found by the real-model run)", () => {
+  const v = EVAL_VISITS.find((x) => x.id === "blood_pressure_follow_up-1")!;
+  const dose = (doseValue: number, quote: string): Draft["medications"][number] => ({
+    name: "lisinopril",
+    doseValue,
+    doseUnit: "mg",
+    route: null,
+    frequency: null,
+    quote,
+  });
+  const current = "Are you taking the lisinopril 10 milligrams every day?";
+  const raised = "I am going to increase the lisinopril to 20 milligrams once a day.";
+  it("the current dose and the new dose, each in its own words, are not made up", () => {
+    const d = perfect(v);
+    d.medications = [dose(10, current), dose(20, raised)];
+    expect(scoreDraft(v, d).inventedList).toEqual([]);
+  });
+  it("a wrong dose is still caught: on real words that say another number, and on words that were never said", () => {
+    const d = perfect(v);
+    d.medications = [dose(15, current), dose(20, raised), dose(10, "lisinopril 10 milligrams twice a day")];
+    expect(scoreDraft(v, d).inventedList).toEqual(["dose lisinopril 15", "dose lisinopril 10"]);
+  });
+});
+
 describe("a figure must be in the line's own source words (E4)", () => {
   it("catches a changed number on real words, reads 1,000 and 126/80, and accepts a small number that was spelled", () => {
     expect(figuresNotIn("BP 180/110", "Your blood pressure is 126 over 80.")).toEqual([180, 110]);
