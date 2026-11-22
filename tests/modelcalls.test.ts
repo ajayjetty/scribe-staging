@@ -188,7 +188,7 @@ describe("the monthly ceiling", () => {
     const sent = scripted(good);
     const over = await draft();
     expect(over.status).toBe(429);
-    expect(await over.text()).toContain("has used all 6 of its model calls for this month");
+    expect(await over.text()).toContain("This organisation has used all 6 of its model calls for this month");
     expect(sent()).toBe(0);
     expect(await calls()).toHaveLength(6);
     // The other organisation has its own count.

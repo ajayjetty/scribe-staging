@@ -122,11 +122,11 @@ describe("a transcription server with the OpenAI audio API", () => {
   it("says plainly when the server fails, answers empty, or cannot be reached", async () => {
     const t = openAiCompatibleTranscriber(fakeUrl, "", "m", 30);
     fakeAnswer = { status: 500, body: "{}" };
-    await expect(t.transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow(/answered 500/);
+    await expect(t.transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow("The transcription server answered 500");
     fakeAnswer = { status: 200, body: JSON.stringify({ text: "  " }) };
-    await expect(t.transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow(/came back empty/);
+    await expect(t.transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow("The transcription came back empty. Nothing was saved.");
     await expect(openAiCompatibleTranscriber("http://127.0.0.1:1/v1", "", "m", 30).transcribe(Buffer.from("x"), "a.wav")).rejects.toThrow(
-      /could not be reached/,
+      "The transcription server could not be reached. Nothing was saved.",
     );
     expect(() => openAiCompatibleTranscriber("", "", "", 30)).toThrow(/TRANSCRIBE_BASE_URL/);
   });
