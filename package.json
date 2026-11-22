@@ -35,6 +35,7 @@
     "eval": "tsx scripts/eval.ts",
     "calls": "tsx scripts/calls.ts",
     "seed:large": "tsx scripts/seed-large.ts",
+    "eval:capped": "tsx scripts/eval-capped.ts",
     "build-examples": "tsx scripts/build-examples.ts"
   },
   "dependencies": {

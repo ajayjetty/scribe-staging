@@ -46,7 +46,7 @@ Tests need no key, no network and no database server. Please keep it that way: a
 
 ## Maintainer
 
-Ajay Jetty (`ajayjetty` on GitHub) maintains this project and decides what is merged and released. Conduct is covered by `CODE_OF_CONDUCT.md`; security reports by `SECURITY.md`. Changes are listed in `CHANGELOG.md`.
+Ajay (hello@openjetty.ai) maintains this project and decides what is merged and released. Conduct is covered by `CODE_OF_CONDUCT.md`; security reports by `SECURITY.md`. Changes are listed in `CHANGELOG.md`.
 
 ## Licence
 

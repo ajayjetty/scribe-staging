@@ -25,15 +25,16 @@ Everything else in V1 is done. Only these remain, and only the owner or a clinic
 
 | # | What | Who | What it closes |
 |---|---|---|---|
-| 1 | Put a model key for this project in `.env` (never committed), or name a local model server, and approve the paid run of `npm run eval` | Owner | C6, D2, D4, E2, E3, E4, F1, F7, J3 |
+| 1 | Allow the real-model run. The $2 run is approved and ready, but this session's permission check blocked reading the key from `~/OpenJetty-local/local.env`. Either put a key for this project in `.env` (never committed), or allow that read. Then: `npm run eval:capped -- 2 4 20` | Owner | C6, D2, D4, E2, E3, E4, F1, F7, J3 |
 | 2 | Add the repository secret `NAME_GUARD_WORDS`: one real name or phrase per line that must never appear | Owner | H4, C5 |
 | 3 | Read `README.md`, `KNOWN_ISSUES.md` and `QUALITY-AUDIT.md` | Owner | N3 |
-| 4 | Confirm the maintainer line in `CONTRIBUTING.md` and how conduct reports reach him | Owner | L6 caveat |
 | 5 | Confirm or move the bars in `eval/README.md` (0 made up, at most 2% not found, at most 10% missed) | Owner | D1 caveat |
 | 6 | Hand test: open a downloaded note and letter in Word (`MANUAL_TEST.md` C6); with a key, steps F3 and J | Owner | Manual test |
 | 7 | Say yes to the `v1` tag once 1 to 6 are done. Publishing stays a separate decision | Owner | V1 gate, part 4 |
 
 Not needed for V1's gate, wanted at V2: a clinician's first review (`docs/clinician-review.md`).
+
+**Real-model run, 2026-11-22: not run. Tokens 0, cost $0.00.** Price read from the published page: Claude Opus 5.5, $4 in and $20 out per million tokens. `scripts/eval-capped.ts` counts every request at the network, sends one only if the most it could cost still fits the limit, and saves each answer so nothing is paid for twice. Its stop was tried free against a fake local server. Maintainer confirmed: Ajay, hello@openjetty.ai.
 
 **Decision taken without asking, as ordered:** the 9 model-dependent checks stay in V1's gate, because `QUALITY.md` marks them level 2 and V1 needs level 2. V1 is therefore not tagged, and is not described as holding level 2, until item 1 is done. No paid model call has been made.
 

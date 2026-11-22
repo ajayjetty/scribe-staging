@@ -22,7 +22,7 @@ In this repository's issues, pull requests, discussions and reviews, and anywher
 
 ## Reporting
 
-Tell the maintainer named in `CONTRIBUTING.md`, privately, through their GitHub profile. Say what happened and where. Reports are kept private. For a security problem, follow `SECURITY.md` instead.
+Tell the maintainer, Ajay, privately at hello@openjetty.ai. Say what happened and where. Reports are kept private. For a security problem, follow `SECURITY.md` instead.
 
 ## What happens next
 

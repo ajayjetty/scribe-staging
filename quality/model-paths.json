@@ -6,6 +6,7 @@
   },
   "calledOutsideTheApp": {
     "scripts/eval.ts": "Measures a model against the made-up evaluation visits from the command line. There is no organisation or person to record the call against, so it does not go through `logged`.",
-    "scripts/build-examples.ts": "Builds docs/examples from the demo visits with the stand-in model and stand-in transcriber, which call no service."
+    "scripts/build-examples.ts": "Builds docs/examples from the demo visits with the stand-in model and stand-in transcriber, which call no service.",
+    "scripts/eval-capped.ts": "A command-line measurement of made-up visits with a hard dollar limit. It has no organisation or person to record against, and keeps its own ledger in eval/results/capped-run.json."
   }
 }
