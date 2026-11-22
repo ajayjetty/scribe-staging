@@ -73,5 +73,10 @@
     "count": 3,
     "whatHappens": "A transcription server that cannot be reached becomes a plain refusal and nothing is saved; one that does not answer in the time allowed becomes a plain refusal that says the number of seconds (two places: while waiting for the answer and while reading it). The other keeps the one-at-a-time queue moving after a failed job; the failure still reaches the caller.",
     "reviewed": "2026-11-21"
+  },
+  "eval/negative.ts": {
+    "count": 1,
+    "whatHappens": "A model that gives no usable draft for a negative case is reported as 'no draft' for that case, which fails the run. It is never counted as having held.",
+    "reviewed": "2026-11-22"
   }
 }

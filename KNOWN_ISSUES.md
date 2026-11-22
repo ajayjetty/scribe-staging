@@ -35,7 +35,7 @@ Stated plainly, so nobody finds them the hard way. Dated 2026-11-20.
 ## Limits to know about
 
 - **The stand-in is not a model and drafts nothing of your own.** It replays what was recorded for the made-up demo visits, found by an exact fingerprint. A transcript it has no recording for, even a demo one with a word changed, is refused in plain words. To draft from your own text you need a model.
-- **The source check finds exact words.** It proves a line points at words that were said. It does not prove the line's wording is a fair reading of those words. That judgement is the clinician's, which is why the clinician signs.
+- **The source check finds exact words and compares figures.** It proves a line points at words that were said and that each figure written in digits is in those words. It does not prove the wording is a fair reading of them. How often a real model trips it is unknown. A number said in a harder form ("one twenty" for 120) is flagged until a person confirms it. What to do: read each line against its source before signing.
 - **A line edited by the clinician is marked "clinician"** and is no longer tied to the transcript. That is by design: it is the clinician's own statement.
 - **The plain-language summary** in stand-in mode is the note's own lines, not a rewrite. With a real model each rewritten sentence must point at words of the signed note, or the blank is marked and blocks approval.
 - **Sign-in limits are kept in memory.** They reset when the app restarts and are per app process. Run one app process, or put a rate limit on your reverse proxy.

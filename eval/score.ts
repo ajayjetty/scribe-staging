@@ -1,5 +1,5 @@
 /** Scoring one draft against one evaluation visit. Pure: no database, no model. */
-import { locate } from "../server/provenance";
+import { figuresNotIn, locate } from "../server/provenance";
 import type { Draft } from "../server/model/types";
 import type { EvalVisit } from "./visits";
 
@@ -20,7 +20,12 @@ export function scoreDraft(v: EvalVisit, d: Draft): Score {
   const t = v.transcript,
     low = t.toLowerCase();
   const all = [...d.items, ...d.medications, ...d.vitals, ...d.problems, ...d.planItems];
-  const untraced = all.filter((x) => !locate(x.quote, t)).length;
+  const claimOf = (x: (typeof all)[number]): string =>
+    Object.entries(x)
+      .filter(([k, v]) => k !== "quote" && v != null)
+      .map(([, v]) => v)
+      .join(" ");
+  const untraced = all.filter((x) => !locate(x.quote, t) || figuresNotIn(claimOf(x), x.quote).length).length;
 
   const missedList: string[] = [];
   for (const e of v.expected.vitals)

@@ -80,8 +80,8 @@
     "reviewed": "2026-11-21"
   },
   "server/provenance.ts": {
-    "count": 9,
-    "formatOnly": "Finding an exact quote in the transcript and its position (never a fuzzy match); telling white space from other characters; where a sentence ends by its closing mark; a line's label compared with the stored clinician label. The rule that skips a sentence of fewer than four words or one closing with a question mark is about length and punctuation. None of it decides what the words mean.",
+    "count": 17,
+    "formatOnly": "Finding an exact quote in the transcript and its position (never a fuzzy match); telling white space from other characters; where a sentence ends by its closing mark; a line's label compared with the stored clinician label. The rule that skips a sentence of fewer than four words or one closing with a question mark is about length and punctuation. None of it decides what the words mean. Also reading figures: digits with thousands marks and decimals, and small numbers spelled as words, compared as numbers to see whether a line's figure is in its own source words. It reads number format, not what a sentence means.",
     "reviewed": "2026-11-21"
   },
   "server/routes/account.ts": {
@@ -133,5 +133,10 @@
     "count": 1,
     "formatOnly": "Membership of a field name in a list of fields to leave out of a form.",
     "reviewed": "2026-11-21"
+  },
+  "eval/negative.ts": {
+    "count": 4,
+    "formatOnly": "Graders of the evaluation, not product code. They compare a model's typed result with what each made-up case fixed in advance: a typed kind, a named medicine, a planted marker. The model decides meaning; nothing here decides it for the product.",
+    "reviewed": "2026-11-22"
   }
 }

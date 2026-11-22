@@ -15,7 +15,7 @@ import { fillDocx, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
 import { formatOf, NotValid, type Part, NotFound } from "./kinds";
 import { getNote, requireIntact, type FullNote, type User } from "./notes";
-import { locate } from "./provenance";
+import { figuresNotIn, locate } from "./provenance";
 import { fillPdf, isPdf, pdfFields } from "./pdfForms";
 import type { PlainLine } from "./model/types";
 
@@ -162,7 +162,7 @@ export const FIELDS: Record<string, { label: string; fill: (ctx: Context) => Fil
       if (!lines.length) return { value: null, source: "note", ref: "note_items: assessment, plan" };
       // Each sentence must point at words that really are in the signed note. One that does not makes the whole blank untraced.
       const noteText = c.full.items.map((i) => i.text).join("\n");
-      const allFound = lines.every((l) => locate(l.quote, noteText));
+      const allFound = lines.every((l) => locate(l.quote, noteText) && !figuresNotIn(l.text, l.quote).length);
       return {
         value: lines.map((l) => l.text).join("\n"),
         source: allFound ? "note" : "untraced",

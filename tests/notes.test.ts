@@ -69,6 +69,20 @@ describe("drafting", () => {
     expect(full.facts.medication.find((m) => m.name === "amoxicillin")!.source).toBe("untraced");
   });
 
+  it("a line or typed fact with a figure its real source words do not hold is marked, and blocks signing", async () => {
+    const said = "My throat has been sore for about three days and it hurts to swallow.";
+    const id = await draftFor("Sore throat", "soap", (d) => {
+      d.items.push({ section: "subjective", text: "Sore throat for 9 days.", quote: said });
+      d.vitals.push({ kind: "heart_rate", value: 140, value2: null, unit: "bpm", quote: said });
+      return d;
+    });
+    const full = await within(w, w.orgA, (q) => getNote(q, id));
+    expect(full.untraced).toBe(2);
+    expect(full.items.find((i) => i.text === "Sore throat for 9 days.")).toMatchObject({ source: "untraced", source_words: said });
+    expect(full.facts.vital.find((v) => Number(v.value) === 140)!.source).toBe("untraced");
+    await expect(within(w, w.orgA, (q) => signNote(q, doc, id, true))).rejects.toThrow(/not found in the transcript/);
+  });
+
   it("leaves out a typed fact that does not fit its contract instead of storing it loose", async () => {
     const vid = await visitId(w, w.orgA, "Sore throat");
     const visit = await within(w, w.orgA, (q) => getVisit(q, vid));

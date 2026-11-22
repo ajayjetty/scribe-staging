@@ -118,7 +118,7 @@ describe("a long visit", () => {
           { section: "subjective", text: "first turn of the part", quote: first },
           { section: "plan", text: "last turn of the part", quote: last },
         ],
-        medications: [{ name: "made-up-medicine", doseValue: 5, doseUnit: "mg", route: null, frequency: null, quote: first }],
+        medications: [{ name: "made-up-medicine", doseValue: null, doseUnit: null, route: null, frequency: null, quote: first }],
         vitals: [],
         problems: [],
         planItems: [],

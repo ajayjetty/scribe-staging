@@ -293,12 +293,12 @@ export const DEMO_VISITS: Record<string, DemoVisit> = {
         {
           part: "history",
           text: "Taking metformin 1000 mg twice a day with meals. No stomach upset.",
-          quote: "Yes, every day with breakfast and dinner. No stomach upset.",
+          quote: "metformin 1000 milligrams twice a day?\nPatient: Yes, every day with breakfast and dinner. No stomach upset.",
         },
         {
           part: "history",
           text: "Taking lisinopril 10 mg once a day, no missed doses.",
-          quote: "Yes, every morning. I have not missed any.",
+          quote: "lisinopril 10 milligrams once a day?\nPatient: Yes, every morning. I have not missed any.",
         },
         { part: "history", text: "Denies dizziness, chest pain, and numbness in the feet.", quote: "No, none of those." },
         {

@@ -29,6 +29,42 @@ function normal(text: string): { text: string; at: number[] } {
   return { text: out, at };
 }
 
+/** Every figure written in digits, as a number. "1,000", "98.6" and the two halves of "126/80" are each read as what they are. */
+function figuresIn(text: string): number[] {
+  return [...text.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, "")));
+}
+
+const UNITS =
+  "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
+    " ",
+  );
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+
+/** Numbers spelled as one word or a tens-and-unit pair, up to ninety-nine. A reading of number format only. */
+function spokenFiguresIn(text: string): number[] {
+  const out: number[] = [];
+  const words = text.toLowerCase().split(/[^a-z]+/);
+  words.forEach((w, i) => {
+    if (UNITS.includes(w)) out.push(UNITS.indexOf(w));
+    const t = TENS.indexOf(w);
+    if (t < 0) return;
+    out.push((t + 2) * 10);
+    const u = UNITS.indexOf(words[i + 1]);
+    if (u >= 1 && u <= 9) out.push((t + 2) * 10 + u);
+  });
+  return out;
+}
+
+/**
+ * The figures a line states that its own source words do not contain. This compares numbers and reads no
+ * meaning. Source words may spell a small number ("two puffs" for 2). Anything harder ("one twenty" for 120)
+ * is listed: the safe side, because the line then waits for a person to confirm it.
+ */
+export function figuresNotIn(claim: string, quote: string | null | undefined): number[] {
+  const said = new Set([...figuresIn(quote ?? ""), ...spokenFiguresIn(quote ?? "")]);
+  return figuresIn(claim).filter((n) => !said.has(n));
+}
+
 /** The place `quote` stands in `source`, or null. Exact first; then ignoring case, line breaks and quote marks. Never a fuzzy match. */
 export function locate(quote: string | null | undefined, source: string): Span | null {
   const q = (quote ?? "").trim();

@@ -19,7 +19,7 @@ import {
   type NoteFormat,
   type Source,
 } from "./kinds";
-import { locate } from "./provenance";
+import { figuresNotIn, locate } from "./provenance";
 import { getVisit } from "./visits";
 import { makeDocx, type Para } from "./docxBuild";
 import type { Draft } from "./model/types";
@@ -41,9 +41,12 @@ const one = async (q: Q, text: string, params: unknown[]): Promise<Row | undefin
 function sourceOf(
   quote: string | null | undefined,
   transcript: string,
+  claim: string,
 ): { source: Source; source_start: number | null; source_end: number | null; words: string | null } {
   const span = locate(quote, transcript);
-  if (!span) return { source: "untraced", source_start: null, source_end: null, words: (quote ?? "").trim() || null };
+  // Real words are not enough: a line that states a figure its own source words do not hold is not traced either.
+  if (!span || figuresNotIn(claim, transcript.slice(span.start, span.end)).length)
+    return { source: "untraced", source_start: null, source_end: null, words: (quote ?? "").trim() || null };
   return { source: "transcript", source_start: span.start, source_end: span.end, words: transcript.slice(span.start, span.end) };
 }
 
@@ -96,7 +99,7 @@ export async function storeDraft(
   for (const item of draft.items) {
     const text = (item.text ?? "").trim();
     if (!text) continue;
-    const s = sourceOf(item.quote, transcript);
+    const s = sourceOf(item.quote, transcript, text);
     if (s.source === "untraced") untraced++;
     // A line whose section this format does not have is kept (losing it would be worse) under the first
     // section, counted, and reported to the clinician with the draft. It is never filed there silently.
@@ -125,7 +128,13 @@ export async function storeDraft(
         leftOut++;
         continue;
       }
-      const s = sourceOf(row.quote, transcript);
+      const s = sourceOf(
+        row.quote,
+        transcript,
+        Object.values(cols)
+          .filter((v) => v != null)
+          .join(" "),
+      );
       if (s.source === "untraced") untraced++;
       const ins = insertSql(KINDS[kind].table, {
         org_id: actor.orgId,
@@ -335,7 +344,7 @@ export async function replaceSection(
   for (const item of draft.items) {
     const text = (item.text ?? "").trim();
     if (item.section !== section || !text) continue;
-    const s = sourceOf(item.quote, visit.transcript);
+    const s = sourceOf(item.quote, visit.transcript, text);
     if (s.source === "untraced") untraced++;
     await q(
       `INSERT INTO note_items (org_id, note_id, section, position, text, source, source_start, source_end, source_words, drafted_text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$5)`,
