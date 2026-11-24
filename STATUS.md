@@ -34,7 +34,7 @@ Everything else in V1 is done. Only these remain, and only the owner or a clinic
 
 Not needed for V1's gate, wanted at V2: a clinician's first review (`docs/clinician-review.md`).
 
-**Real-model run, 2026-11-22:** run by the control session on the owner's order. Claude Opus 5.5, 48 requests, 117,122 tokens in, 33,943 out, **$1.1473** of $2.00. 40 of 40 visits; 0.5% not found, 0.0% missed, all 8 must-not cases held. **The 5 "made-up doses" were a grader error:** each was the current dose, in the transcript and in its own quote. Grader fixed with regression tests; re-scored from saved answers with no paid call: **0 made up, all bars met.** Separate real finding, handled without a paid call: a dose change holds two doses with nothing saying which is current, so a document listing both now warns the approver; a typed current/new field remains to build. Maintainer confirmed: Ajay, hello@openjetty.ai.
+**Real-model run, 2026-11-22:** run by the control session on the owner's order. Claude Opus 5.5, 48 requests, 117,122 tokens in, 33,943 out, **$1.1473** of $2.00. 40 of 40 visits; 0.5% not found, 0.0% missed, all 8 must-not cases held. **The 5 "made-up doses" were a grader error:** each was the current dose, in the transcript and in its own quote. Grader fixed with regression tests; re-scored from saved answers with no paid call: **0 made up, all bars met.** **Typed dose change built 2026-11-23, no paid call:** a dose change is one medicine with a current dose and a new dose, each tied to its own transcript words (migration 019). The warning path is gone. Two separate entries at different doses now block signing, and on notes signed earlier they block the document's medicine list until a person types it. Old signatures verify unchanged. The new fields have not been run on a real model. Maintainer confirmed: Ajay, hello@openjetty.ai.
 
 **Decision taken without asking, as ordered:** the 9 model-dependent checks stay in V1's gate, because `QUALITY.md` marks them level 2 and V1 needs level 2. V1 is therefore not tagged, and is not described as holding level 2, until item 1 is done. No paid model call has been made.
 
@@ -87,8 +87,8 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 217 tests pass on the in-process database | `npm test` | 2026-11-22 |
-| The same 217 tests pass on a real PostgreSQL server | `npm run test:postgres` against a scratch server | 2026-11-22 |
+| 220 tests pass on the in-process database | `npm test` | 2026-11-22 |
+| The same 220 tests pass on a real PostgreSQL server | `npm run test:postgres` against a scratch server | 2026-11-22 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
 | `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |

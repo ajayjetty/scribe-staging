@@ -53,7 +53,7 @@ Sections (use the key):
 ${f.sections.map((s) => `- ${s.key}: ${s.label}`).join("\n")}
 
 Write each section as short separate lines in "items", one fact per line.${how ? ` ${how} How a line is worded never changes the rule: every line still carries its exact source words.` : ""} Also list, each with its quote:
-- medications mentioned as current, started, changed or stopped (dose as a number and a unit when said)
+- medications mentioned as current, started, changed or stopped (dose as a number and a unit when said). One entry per medicine. When the clinician changes a dose, doseValue and quote are the dose being taken, and newDoseValue, newDoseUnit and newDoseQuote are the new one; otherwise those three are null
 - vitals that were said aloud (blood pressure: value is the first number, value2 the second)
 - problems the clinician named as their assessment
 - planItems: referrals, anything that needs prior authorization, follow up, tests, medication changes, instructions

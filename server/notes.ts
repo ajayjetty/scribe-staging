@@ -15,6 +15,7 @@ import {
   parseKind,
   sectionOf,
   type FormatDef,
+  type Field,
   type KindName,
   type NoteFormat,
   type Source,
@@ -119,6 +120,7 @@ export async function storeDraft(
     ["problem", draft.problems],
     ["planItem", draft.planItems],
   ];
+  const unclear = unclearDoses(draft.medications.map((m) => ({ name: m.name, dose_value: m.doseValue })));
   for (const [kind, rows] of facts) {
     for (const row of rows) {
       let cols: Record<string, unknown>;
@@ -128,18 +130,25 @@ export async function storeDraft(
         leftOut++;
         continue;
       }
-      const s = sourceOf(
-        row.quote,
-        transcript,
-        Object.values(cols)
-          .filter((v) => v != null)
-          .join(" "),
-      );
+      const claim = Object.entries(cols)
+        .filter(([c, v]) => v != null && !c.startsWith("new_dose"))
+        .map(([, v]) => v)
+        .join(" ");
+      let s = sourceOf(row.quote, transcript, claim);
+      const newDose: Record<string, unknown> = {};
+      if (kind === "medication" && cols.new_dose_value != null) {
+        // The new dose has its own source words, and must be found in them just as the current dose must.
+        const n = sourceOf(row.newDoseQuote as string | null, transcript, String(cols.new_dose_value));
+        Object.assign(newDose, { new_as_said: n.words, new_source_start: n.source_start, new_source_end: n.source_end });
+        if (n.source === "untraced") s = { ...s, source: "untraced", source_start: null, source_end: null };
+      }
+      if (kind === "medication" && unclear.has(doseKey(cols.name))) s = { ...s, source: "untraced", source_start: null, source_end: null };
       if (s.source === "untraced") untraced++;
       const ins = insertSql(KINDS[kind].table, {
         org_id: actor.orgId,
         note_id: note.id,
         ...cols,
+        ...newDose,
         as_said: s.words,
         source: s.source,
         source_start: s.source_start,
@@ -400,7 +409,13 @@ function noteFingerprint(full: FullNote): string {
     format: full.note.format,
     version: full.note.version,
     items: full.items.map((i) => [i.section, i.text, i.source]),
-    facts: FACT_KINDS.map((k) => full.facts[k].map((f) => Object.values(KINDS[k].fields).map((fld) => String(f[fld.column] ?? "")))),
+    facts: FACT_KINDS.map((k) =>
+      full.facts[k].map((f) =>
+        (Object.values(KINDS[k].fields) as Field[])
+          .filter((fld) => !fld.addedLater || f[fld.column] != null)
+          .map((fld) => String(f[fld.column] ?? "")),
+      ),
+    ),
   });
 }
 
@@ -466,7 +481,14 @@ export async function amendNote(q: Q, user: User, noteId: number): Promise<numbe
     next.id,
   ]);
   for (const kind of FACT_KINDS) {
-    const cols = [...Object.values(KINDS[kind].fields).map((f) => f.column), "as_said", "source", "source_start", "source_end"].join(", ");
+    const cols = [
+      ...Object.values(KINDS[kind].fields).map((f) => f.column),
+      ...(kind === "medication" ? ["new_as_said", "new_source_start", "new_source_end"] : []),
+      "as_said",
+      "source",
+      "source_start",
+      "source_end",
+    ].join(", ");
     await q(
       `INSERT INTO ${KINDS[kind].table} (org_id, note_id, ${cols}) SELECT org_id, $1, ${cols} FROM ${KINDS[kind].table} WHERE note_id = $2 AND removed_at IS NULL ORDER BY id`,
       [next.id, noteId],
@@ -476,11 +498,36 @@ export async function amendNote(q: Q, user: User, noteId: number): Promise<numbe
   return next.id;
 }
 
+const doseText = (value: unknown, unit: unknown): string => `${Number(value)} ${unit ?? ""}`.trim();
+/** One medicine as a line. A dose change says plainly which dose is current and which is new. */
+export const sayMedication = (m: Row): string =>
+  [
+    m.name,
+    m.dose_value != null ? `${m.new_dose_value != null ? "current " : ""}${doseText(m.dose_value, m.dose_unit)}` : null,
+    m.new_dose_value != null ? `new ${doseText(m.new_dose_value, m.new_dose_unit ?? m.dose_unit)}` : null,
+    m.route,
+    m.frequency,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+const doseKey = (name: unknown): string => String(name).trim().toLowerCase();
+/**
+ * Medicines held as separate entries at different doses, so nothing says which is current. A new draft that does this
+ * waits for a clinician; a note signed before the new-dose fields existed makes a document's list wait for a person.
+ */
+export function unclearDoses(rows: Array<{ name: unknown; dose_value: unknown }>): Set<string> {
+  const seen = new Map<string, Set<number>>();
+  for (const r of rows) {
+    if (r.dose_value == null) continue;
+    const key = doseKey(r.name);
+    seen.set(key, (seen.get(key) ?? new Set()).add(Number(r.dose_value)));
+  }
+  return new Set([...seen].filter(([, doses]) => doses.size > 1).map(([key]) => key));
+}
+
 const sayFactLine: Record<FactKind, (r: Row) => string> = {
-  medication: (m) =>
-    [m.name, m.dose_value != null ? `${Number(m.dose_value)} ${m.dose_unit ?? ""}`.trim() : null, m.route, m.frequency]
-      .filter(Boolean)
-      .join(", "),
+  medication: (m) => sayMedication(m),
   vital: (v) =>
     `${String(v.kind).replace(/_/g, " ")}: ${Number(v.value)}${v.value2 != null ? `/${Number(v.value2)}` : ""} ${String(v.unit).replace(/_/g, " ")}`,
   problem: (p) => p.description,

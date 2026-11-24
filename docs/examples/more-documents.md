@@ -175,7 +175,7 @@ Current medications
 
 metformin, 1000 mg, oral, twice a day
 
-lisinopril, 20 mg, oral, once a day
+lisinopril, current 10 mg, new 20 mg, oral, once a day
 
 Note signed on 2026-11-20
 ```

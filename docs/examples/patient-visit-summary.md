@@ -39,7 +39,7 @@ Your medications as listed at this visit
 
 metformin, 1000 mg, oral, twice a day
 
-lisinopril, 20 mg, oral, once a day
+lisinopril, current 10 mg, new 20 mg, oral, once a day
 
 Follow up
 
@@ -62,7 +62,7 @@ All 10 blanks found in this template are filled, each with its source. A blank w
 | `[Clinician Name]` | Dr. Robin Vale | record | `users.name` |
 | `[Clinician Credentials]` | MD | record | `users.credentials` |
 | `[Plain Summary]` | Type 2 diabetes well controlled, as stated by the clinician.<br>High blood pressure above goal today, as stated by the clinician.<br>Increase lisinopril to 20 mg once a day.<br>Continue metformin unchanged. Continue walking.<br>Check blood pressure at home a few times a week and write the numbers down.<br>Kidney function blood test before the next visit.<br>Follow up in three months. | note | Type 2 diabetes well controlled, as stated by the clinician. \| High blood pressure above goal today, as stated by the clinician. \| Increase lisinopril to 20 mg once a day. \| Continue metformin unchanged. Continue walking. \| Check blood pressure at home a few times a week and write the numbers down. \| Kidney function blood test before the next visit. \| Follow up in three months. |
-| `[Medications]` | metformin, 1000 mg, oral, twice a day<br>lisinopril, 20 mg, oral, once a day | note | metformin 1000 milligrams twice a day \| increase the lisinopril to 20 milligrams once a day |
+| `[Medications]` | metformin, 1000 mg, oral, twice a day<br>lisinopril, current 10 mg, new 20 mg, oral, once a day | note | metformin 1000 milligrams twice a day \| lisinopril 10 milligrams once a day \| increase the lisinopril to 20 milligrams once a day |
 | `[Follow Up]` | Follow up in three months | note | I will see you again in three months. |
 
 Status: approved, by Dr. Robin Vale. Only an approved document can be downloaded.

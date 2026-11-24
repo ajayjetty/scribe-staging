@@ -30,6 +30,11 @@
       "old": "UPDATE documents SET status = 'out_of_date'",
       "was": "signNote in server/notes.ts marked a replaced note's documents out of date, a second writer of the documents table.",
       "now": "The database does it in the same step (migrations/017_documents_follow_their_note.sql). Migrations are not scanned by this check."
+    },
+    {
+      "old": "twoDoses",
+      "was": "A document listing two doses of one medicine only warned the approver, because nothing typed said which dose was current.",
+      "now": "A dose change is one medication with typed current and new doses, each with its source words. Separate entries at different doses block signing, and on older notes block the document's list until a person types it."
     }
   ]
 }

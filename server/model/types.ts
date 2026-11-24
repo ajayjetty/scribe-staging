@@ -17,6 +17,12 @@ export const draftSchema = z.object({
       name: z.string(),
       doseValue: z.number().nullable(),
       doseUnit: z.enum(DOSE_UNITS).nullable(),
+      newDoseValue: z.number().nullable().describe("Only when the clinician changes the dose: the new dose. Otherwise null."),
+      newDoseUnit: z.enum(DOSE_UNITS).nullable().describe("The unit of the new dose; otherwise null."),
+      newDoseQuote: z
+        .string()
+        .nullable()
+        .describe("The exact words that state the new dose, copied character for character; otherwise null."),
       route: z.enum(ROUTES).nullable(),
       frequency: z.string().nullable(),
       quote,
@@ -41,7 +47,12 @@ export const draftSchema = z.object({
     }),
   ),
 });
-export type Draft = z.infer<typeof draftSchema>;
+type ModelDraft = z.infer<typeof draftSchema>;
+type NewDose = "newDoseValue" | "newDoseUnit" | "newDoseQuote";
+/** A model must answer the new-dose fields. A draft recorded before they existed simply does not have them. */
+export type Draft = Omit<ModelDraft, "medications"> & {
+  medications: Array<Omit<ModelDraft["medications"][number], NewDose> & Partial<Pick<ModelDraft["medications"][number], NewDose>>>;
+};
 
 export const plainSchema = z.object({
   lines: z.array(

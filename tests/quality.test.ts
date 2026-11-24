@@ -309,12 +309,14 @@ describe("every change is in the audit trail with the old value, the new value, 
       name: "lisinopril",
       doseValue: "40",
       doseUnit: "mg",
+      newDoseValue: "20",
+      newDoseUnit: "mg",
       route: "oral",
       frequency: "once a day",
     });
     row = await last("edit_note");
     expect(row.changes).toEqual([
-      { field: "dose_value", before: 20, after: 40 },
+      { field: "dose_value", before: 10, after: 40 },
       { field: "source", before: "transcript", after: "clinician" },
     ]);
 

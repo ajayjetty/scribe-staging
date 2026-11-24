@@ -2,11 +2,11 @@
 import type { Row } from "../db";
 import { APPROVALS } from "../approvals";
 import { formatOf, FORMATS, KINDS, NOTE_FORMATS, PARTS, VISIT_TYPES, type Field } from "../kinds";
-import { FACT_KINDS, NOT_INTACT, type Change, type FactKind, type FullNote, type User } from "../notes";
+import { FACT_KINDS, NOT_INTACT, sayMedication, type Change, type FactKind, type FullNote, type User } from "../notes";
 import { unusedClinicianSentences } from "../provenance";
 import { speakersOf } from "../speakers";
 import { clock, secondsAt } from "../transcribe/captions";
-import { FIELDS, sayMedication, sayVital, TEMPLATE_KIND_LABEL, TEMPLATE_KINDS, type FullDocument } from "../paperwork";
+import { FIELDS, sayVital, TEMPLATE_KIND_LABEL, TEMPLATE_KINDS, type FullDocument } from "../paperwork";
 import { csrfField, esc, option, SAFETY_LINE, words, type Html } from "./layout";
 
 const tag = (kind: string, label?: string): Html => `<span class="tag ${esc(kind)}">${esc(label ?? words(kind))}</span>`;
@@ -191,7 +191,7 @@ export function visitPage(a: {
             ) => `<div class="item ${r.source === "untraced" ? "untraced" : ""}"><div class="row"><span${r.source === "transcript" ? ` data-start="${r.source_start}" data-end="${r.source_end}" style="cursor:pointer"` : ""}>${esc(sayFact[k](r))}</span>
         ${editable ? `<form class="inline" method="post" action="/facts/${k}/${r.id}/remove">${csrfField(csrf)}<button class="small quiet">Remove</button></form>` : ""}</div>
         ${editable ? `<details><summary>Edit</summary><form method="post" action="/facts/${k}/${r.id}">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS[k].fields, [], r)}</div><p><button class="small quiet">Save</button></p></form></details>` : ""}
-        <div class="src">${r.source === "transcript" ? `${tag("transcript", "from the transcript")} <q>${esc(r.as_said)}</q>` : r.source === "untraced" ? `${tag("untraced", "not found in the transcript")} <q>${esc(r.as_said)}</q>` : tag("clinician", "typed by a clinician")}</div></div>`,
+        ${r.new_as_said ? `<div class="src">New dose, in the words said: <q>${esc(r.new_as_said)}</q></div>` : ""}<div class="src">${r.source === "transcript" ? `${tag("transcript", "from the transcript")} <q>${esc(r.as_said)}</q>` : r.source === "untraced" ? `${tag("untraced", "not found in the transcript")} <q>${esc(r.as_said)}</q>` : tag("clinician", "typed by a clinician")}</div></div>`,
           )
           .join("") || `<p class="muted">None stated.</p>`
       }

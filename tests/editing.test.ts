@@ -155,7 +155,7 @@ describe("editing a typed fact in place", () => {
     );
     await expect(
       within(w, w.orgA, (q) => editFact(q, doc, "medication", med.id, { name: "naproxen", doseValue: "a lot" })),
-    ).rejects.toThrow(/Dose/);
+    ).rejects.toThrow(/Current dose/);
     await within(w, w.orgA, (q) =>
       editFact(q, doc, "medication", med.id, {
         name: "naproxen",

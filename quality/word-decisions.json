@@ -1,6 +1,6 @@
 {
   "eval/score.ts": {
-    "count": 4,
+    "count": 5,
     "formatOnly": "An evaluation grader, not product behaviour. It compares typed values (a drafted medicine's name and dose, a vital's number) with the visit's expected facts, and checks that a number or a name is present in the transcript as written. It does not interpret sentences.",
     "reviewed": "2026-11-21"
   },
@@ -60,8 +60,8 @@
     "reviewed": "2026-11-21"
   },
   "server/notes.ts": {
-    "count": 4,
-    "formatOnly": "Replacing underscores in a stored choice with spaces for display; making a safe file name.",
+    "count": 5,
+    "formatOnly": "Replacing underscores in a stored choice with spaces for display; making a safe file name. Also telling the new-dose columns from the others by their column name prefix.",
     "reviewed": "2026-11-21"
   },
   "server/paperwork.ts": {

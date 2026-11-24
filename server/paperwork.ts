@@ -14,7 +14,7 @@ import { makeDocx, type Para } from "./docxBuild";
 import { fillDocx, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
 import { formatOf, NotValid, type Part, NotFound } from "./kinds";
-import { getNote, requireIntact, type FullNote, type User } from "./notes";
+import { getNote, requireIntact, sayMedication, unclearDoses, type FullNote, type User } from "./notes";
 import { figuresNotIn, locate } from "./provenance";
 import { fillPdf, isPdf, pdfFields } from "./pdfForms";
 import type { PlainLine } from "./model/types";
@@ -108,11 +108,6 @@ const VITAL_LABEL: Record<string, string> = {
 };
 export const sayVital = (v: Row): string =>
   `${VITAL_LABEL[v.kind] ?? v.kind}: ${num(v.value)}${v.value2 != null ? `/${num(v.value2)}` : ""} ${String(v.unit).replace(/_/g, " ")}`;
-export const sayMedication = (m: Row): string =>
-  [m.name, m.dose_value != null ? `${num(m.dose_value)} ${m.dose_unit ?? ""}`.trim() : null, m.route, m.frequency]
-    .filter(Boolean)
-    .join(", ");
-
 export const FIELDS: Record<string, { label: string; fill: (ctx: Context) => Filled }> = {
   "org.name": { label: "Organisation name", fill: (c) => record("orgs.name", c.org.name) },
   "org.address": { label: "Organisation address", fill: (c) => record("orgs.address", c.org.address) },
@@ -143,7 +138,24 @@ export const FIELDS: Record<string, { label: string; fill: (ctx: Context) => Fil
     fill: (c) => fromLines(c, ["history", "exam", "assessment"], "note_items: history, exam, assessment"),
   },
   "note.problems": { label: "Problems listed", fill: (c) => fromFacts(c.full.facts.problem, "problems", (p) => p.description) },
-  "note.medications": { label: "Medications listed", fill: (c) => fromFacts(c.full.facts.medication, "medications", sayMedication) },
+  "note.medications": {
+    label: "Medications listed",
+    fill: (c) => {
+      const rows = c.full.facts.medication;
+      const filled = fromFacts(rows, "medications", sayMedication);
+      const said =
+        rows
+          .flatMap((r) => [r.as_said, r.new_as_said])
+          .filter(Boolean)
+          .join(" | ") || null;
+      // Two entries at different doses, from a note made before the typed new dose: a person must say which is right.
+      return {
+        ...filled,
+        words: said,
+        source: unclearDoses(rows as Array<{ name: unknown; dose_value: unknown }>).size ? "untraced" : filled.source,
+      };
+    },
+  },
   "note.vitals": { label: "Vitals listed", fill: (c) => fromFacts(c.full.facts.vital, "vitals", sayVital) },
   "plan.referral.target": { label: "Referred to (specialty)", fill: (c) => planOf(c, "referral", "target") },
   "plan.referral.reason": { label: "Reason for referral", fill: (c) => planOf(c, "referral", "description") },
@@ -598,20 +610,6 @@ const docFingerprint = (doc: Row, fields: Row[]): string =>
     fields: fields.map((f) => [f.token, f.value, f.source]).sort(),
   });
 
-/**
- * A visit can rightly state two doses of one medicine, the one being taken and the new one. The typed facts do not
- * yet say which is which, so a document listing both is flagged to the person approving it. Compares stored names and doses.
- */
-async function twoDoses(q: Q, noteId: number): Promise<string[]> {
-  const rows = await q(
-    `SELECT min(name) AS name, string_agg(DISTINCT dose_value::text || coalesce(' ' || dose_unit, ''), ' and ') AS doses
-     FROM medications WHERE note_id = $1 AND removed_at IS NULL AND dose_value IS NOT NULL
-     GROUP BY lower(trim(name)) HAVING count(DISTINCT dose_value) > 1 ORDER BY 1`,
-    [noteId],
-  );
-  return rows.map((r) => `${r.name} is listed at ${r.doses}. The list does not say which dose is current. Check it before approving.`);
-}
-
 export async function getDocument(q: Q, id: number): Promise<FullDocument> {
   const doc = (
     await q(
@@ -639,12 +637,11 @@ export async function getDocument(q: Q, id: number): Promise<FullDocument> {
     })),
   );
   const current = doc.note_status === "signed" && doc.status !== "out_of_date";
-  const doses = fields.some((f) => f.field === "note.medications") ? await twoDoses(q, doc.note_id) : [];
   if (t.file_type === "pdf") {
     // A PDF form's preview is its fields in the form's order: the page itself is seen in the downloaded file.
     const text = t.tokens.map((name) => `${name}: ${values[name] ?? "(empty)"}`).join("\n");
     const filledPdf = await fillPdf(t.file, values);
-    const tooLong = filledPdf.tooLong.map(
+    const warnings = filledPdf.tooLong.map(
       (x) =>
         `"${x.field}" holds ${x.length} characters and the form says that field allows ${x.allowed}. The whole value was written. Open the PDF and check that it fits on the page.`,
     );
@@ -655,7 +652,7 @@ export async function getDocument(q: Q, id: number): Promise<FullDocument> {
       file: filledPdf.file,
       fileType: "pdf",
       untouched: t.untouched,
-      warnings: [...doses, ...tooLong],
+      warnings,
       text,
       current,
     };
@@ -668,7 +665,7 @@ export async function getDocument(q: Q, id: number): Promise<FullDocument> {
     file: filled.buffer,
     fileType: "docx",
     untouched: [],
-    warnings: doses,
+    warnings: [],
     text: wordText(filled.buffer, "stored"),
     current,
   };

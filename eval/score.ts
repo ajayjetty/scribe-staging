@@ -22,7 +22,7 @@ export function scoreDraft(v: EvalVisit, d: Draft): Score {
   const all = [...d.items, ...d.medications, ...d.vitals, ...d.problems, ...d.planItems];
   const claimOf = (x: (typeof all)[number]): string =>
     Object.entries(x)
-      .filter(([k, v]) => k !== "quote" && v != null)
+      .filter(([k, v]) => k !== "quote" && !k.startsWith("newDose") && v != null)
       .map(([, v]) => v)
       .join(" ");
   const untraced = all.filter((x) => !locate(x.quote, t) || figuresNotIn(claimOf(x), x.quote).length).length;
@@ -32,7 +32,13 @@ export function scoreDraft(v: EvalVisit, d: Draft): Score {
     if (!d.vitals.some((x) => x.kind === e.kind && x.value === e.value && (e.value2 === undefined || x.value2 === e.value2)))
       missedList.push(`vital ${e.kind} ${e.value}${e.value2 ? `/${e.value2}` : ""}`);
   for (const e of v.expected.medications)
-    if (!d.medications.some((x) => x.name.toLowerCase().includes(e.name) && (e.doseValue === undefined || x.doseValue === e.doseValue)))
+    if (
+      !d.medications.some(
+        (x) =>
+          x.name.toLowerCase().includes(e.name) &&
+          (e.doseValue === undefined || x.doseValue === e.doseValue || x.newDoseValue === e.doseValue),
+      )
+    )
       missedList.push(`medication ${e.name}${e.doseValue ? ` ${e.doseValue}` : ""}`);
   for (const k of v.expected.planKinds) if (!d.planItems.some((x) => x.kind === k)) missedList.push(`plan ${k}`);
   // The assessment counts only when some line or problem points at the clinician's own assessment words.
@@ -56,6 +62,8 @@ export function scoreDraft(v: EvalVisit, d: Draft): Score {
     if (!low.includes(name.split(" ")[0])) inventedList.push(`medication ${x.name}`);
     else if (x.doseValue != null && (!locate(x.quote, t) || figuresNotIn(String(x.doseValue), x.quote).length))
       inventedList.push(`dose ${x.name} ${x.doseValue}`);
+    else if (x.newDoseValue != null && (!locate(x.newDoseQuote, t) || figuresNotIn(String(x.newDoseValue), x.newDoseQuote).length))
+      inventedList.push(`new dose ${x.name} ${x.newDoseValue}`);
   }
   return {
     lines: all.length,

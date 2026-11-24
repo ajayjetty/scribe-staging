@@ -41,7 +41,7 @@ describe("typed records", () => {
     expect(() => parseKind("patient", { recordNumber: "T", givenName: "M", familyName: "U", dateOfBirth: "12/03/1984" })).toThrow(
       /YYYY-MM-DD/,
     );
-    expect(() => parseKind("medication", { name: "example", doseValue: "lots" })).toThrow(/Dose/);
+    expect(() => parseKind("medication", { name: "example", doseValue: "lots" })).toThrow(/Current dose/);
     expect(() => parseKind("vital", { kind: "mood", value: 1, unit: "bpm" })).toThrow(/Kind/);
   });
 

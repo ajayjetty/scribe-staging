@@ -138,7 +138,9 @@ describe("examples", () => {
       text = documentText(md);
     expect(Object.keys(b)).toHaveLength(10);
     expect(b["[Plain Summary]"].source).toBe("note");
-    expect(b["[Medications]"].value).toBe("metformin, 1000 mg, oral, twice a day<br>lisinopril, 20 mg, oral, once a day");
+    expect(b["[Medications]"].value).toBe(
+      "metformin, 1000 mg, oral, twice a day<br>lisinopril, current 10 mg, new 20 mg, oral, once a day",
+    );
     expect(b["[Follow Up]"]).toMatchObject({ value: "Follow up in three months", from: "I will see you again in three months." });
     expect(text).toContain("For: Morgan Delacroix (demo)");
     expect(text).toContain("Increase lisinopril to 20 mg once a day.");

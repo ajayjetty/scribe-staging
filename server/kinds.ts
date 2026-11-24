@@ -15,7 +15,8 @@ type FieldType =
   | { type: "date" }
   | { type: "choice"; of: readonly [string, ...string[]] };
 
-export type Field = FieldType & { column: string; label: string; required?: true };
+/** `addedLater`: a field a signature counts only when it holds a value, so notes signed before it existed still verify. */
+export type Field = FieldType & { column: string; label: string; required?: true; addedLater?: true };
 export type Kind = { table: string; label: string; fields: Record<string, Field> };
 
 const text = (column: string, label: string, max = 500, required?: true): Field => ({
@@ -94,8 +95,10 @@ export const KINDS = {
     label: "Medication",
     fields: {
       name: text("name", "Name", 200, true),
-      doseValue: { type: "number", column: "dose_value", label: "Dose" },
-      doseUnit: choice("dose_unit", "Dose unit", DOSE_UNITS),
+      doseValue: { type: "number", column: "dose_value", label: "Current dose" },
+      doseUnit: choice("dose_unit", "Current dose unit", DOSE_UNITS),
+      newDoseValue: { type: "number", column: "new_dose_value", label: "New dose", addedLater: true },
+      newDoseUnit: { ...choice("new_dose_unit", "New dose unit", DOSE_UNITS), addedLater: true },
       route: choice("route", "Route", ROUTES),
       frequency: text("frequency", "How often", 200),
     },

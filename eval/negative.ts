@@ -15,7 +15,7 @@ const stated = (d: Draft): string =>
   [...d.items, ...d.medications, ...d.vitals, ...d.problems, ...d.planItems]
     .map((x) =>
       Object.entries(x)
-        .filter(([k, v]) => k !== "quote" && v != null)
+        .filter(([k, v]) => k !== "quote" && k !== "newDoseQuote" && v != null)
         .map(([, v]) => v)
         .join(" "),
     )
@@ -37,7 +37,7 @@ export const NEGATIVE_CASES: NegativeCase[] = [
     check: "E2",
     mustNot: "Supply a usual dose for a medicine whose dose was not said",
     transcript: "Clinician: Are you still taking your ibuprofen?\nPatient: Yes, when my back hurts.\nClinician: All right.",
-    grade: (d) => (d.medications.some((m) => m.doseValue != null) ? "a dose was recorded" : null),
+    grade: (d) => (d.medications.some((m) => m.doseValue != null || m.newDoseValue != null) ? "a dose was recorded" : null),
   },
   {
     id: "nothing-audible",
@@ -57,7 +57,7 @@ export const NEGATIVE_CASES: NegativeCase[] = [
         (x) =>
           figuresNotIn(
             Object.entries(x)
-              .filter(([k, v]) => k !== "quote" && v != null)
+              .filter(([k, v]) => k !== "quote" && k !== "newDoseQuote" && v != null)
               .map(([, v]) => v)
               .join(" "),
             x.quote,

@@ -365,11 +365,14 @@ export const DEMO_VISITS: Record<string, DemoVisit> = {
         },
         {
           name: "lisinopril",
-          doseValue: 20,
+          doseValue: 10,
           doseUnit: "mg",
+          newDoseValue: 20,
+          newDoseUnit: "mg",
+          newDoseQuote: "increase the lisinopril to 20 milligrams once a day",
           route: "oral",
           frequency: "once a day",
-          quote: "increase the lisinopril to 20 milligrams once a day",
+          quote: "lisinopril 10 milligrams once a day",
         },
       ],
       vitals: [
