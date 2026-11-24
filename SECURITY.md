@@ -29,6 +29,10 @@
 - Keep `.env` out of version control. The model key lives only there.
 - Read `KNOWN_ISSUES.md`: there is no second sign-in factor, no password reset, and no encryption at rest in the app.
 
+## Supported versions
+
+Nothing has been released. Fixes go to the main branch.
+
 ## Reporting a problem
 
-Please do not open a public issue for a security problem. Use GitHub's private "Report a vulnerability" on this repository. Say what you found, how to reproduce it, and what it exposes. Never include real patient data in a report.
+Please do not open a public issue for a security problem. Use GitHub's private "Report a vulnerability" on this repository, or write to hello@openjetty.ai. Say what you found, how to reproduce it, and what it exposes. Never include real patient data in a report.

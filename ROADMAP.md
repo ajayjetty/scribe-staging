@@ -2,6 +2,8 @@
 
 The goal: the most complete open-source healthcare scribe and administrative automation tool, MIT licensed and self-hosted.
 
+The order of work is in `VERSIONS.md`: one version at a time, each with a gate. Today's position is at the top of `STATUS.md`.
+
 Everything below is a **target**, not a promise. The owner adapts it as he goes. The 200 tasks behind it are in `TASKS.md`; the research behind it is in `docs/STATE-OF-THE-ART.md`.
 
 What does not change in any month: the clinician reviews and signs every note; Scribe gives no medical advice, makes no diagnosis and is not a medical device; no claim of any compliance or certification; made-up data only in this repository; every value shows where it came from.

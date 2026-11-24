@@ -38,6 +38,10 @@ Not needed for V1's gate, wanted at V2: a clinician's first review (`docs/clinic
 
 **Decision taken without asking, as ordered:** the 9 model-dependent checks stay in V1's gate, because `QUALITY.md` marks them level 2 and V1 needs level 2. V1 is therefore not tagged, and is not described as holding level 2, until item 1 is done. No paid model call has been made.
 
+## Documentation, 2026-11-23
+
+The README now covers what Scribe is, who it is for, a real screenshot, a quickstart, configuration, architecture, use cases, clinical safety limits, known issues, tests, roadmap and contributing. Issue forms and a pull request template are in `.github/`. Quickstart proof: from a clean clone at `933de73` on Node 22.20, `npm ci`, `npm run demo`, a sign-in and all 220 tests passed. Nothing was published and no paid call was made.
+
 ## What this is
 
 Scribe: a free, open-source (MIT) AI scribe for healthcare that also fills the paperwork after the visit. The clinician reviews and signs every note. Read `README.md`, then `DESIGN.md`.

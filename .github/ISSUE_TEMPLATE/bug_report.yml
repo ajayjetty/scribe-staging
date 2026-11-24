@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not work as the documents say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never include real patient data** here, in text, logs, files or screenshots. Use the made-up demo data.
+        A security problem does not belong in an issue: follow SECURITY.md.
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you post
+      options:
+        - label: This contains no real patient data, name, key or password.
+          required: true
+        - label: I checked KNOWN_ISSUES.md and this is not listed there.
+          required: true
+  - type: dropdown
+    id: safety
+    attributes:
+      label: Could this put wrong information in a signed note or document?
+      options:
+        - "No"
+        - "Yes"
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from the demo if you can.
+      placeholder: "1. Sign in as clinician@harbor.demo\n2. Open a visit\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Error reference, if the page showed one
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: Commit, Node version, npm or Docker, and the model and transcriber shown at the top of the page.
+    validations:
+      required: true

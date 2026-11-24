@@ -1,0 +1,34 @@
+name: Feature request
+description: Something Scribe should do for a clinician, staff member or builder.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never include real patient data.** Scribe gives no medical advice and makes no diagnosis, and the clinician signs every note: requests that change this will be declined.
+  - type: textarea
+    id: who
+    attributes:
+      label: Who has this problem, and what is it?
+      placeholder: A referral coordinator has to ...
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should they be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do they handle it today?
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you post
+      options:
+        - label: This contains no real patient data.
+          required: true
+        - label: I checked ROADMAP.md and KNOWN_ISSUES.md.
+          required: true

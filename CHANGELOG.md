@@ -16,6 +16,13 @@ When a release is made, its section says what a person upgrading must do, and ev
 - A wall between organisations in the database, an audit trail with the value before and after each change, and a log of every model call with its size, time and cost.
 - Runs with one command on made-up demo data with no key. A stand-in replays recorded drafts for the demo visits; it is not a model.
 
+### Recent
+
+- A dose change is one medicine with a typed current dose and new dose, each tied to its own words. Separate entries at different doses block signing.
+- A figure that is not in a line's own source words blocks signing.
+- Model and transcription calls time out and say so. The server log is one line of JSON per event.
+- The README quickstart was checked from a clean clone.
+
 ### Not done, and said plainly
 
 - One real model has drafted the made-up evaluation once (`PERFORMANCE.md`). No recording has been transcribed by a real transcription server.

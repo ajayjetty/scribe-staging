@@ -37,6 +37,10 @@ npm run verify
 
 Tests need no key, no network and no database server. Please keep it that way: a new model feature needs a stand-in path and a test that feeds the code a made-up model answer.
 
+## Where to start
+
+Open an issue first for anything larger than a small fix, using the bug or feature form. `ARCHITECTURE.md` shows where things live, `VERSIONS.md` shows what is being worked on now, and work outside the current version waits. Never put real patient data in an issue.
+
 ## Pull requests
 
 - One change per pull request, with a test.
