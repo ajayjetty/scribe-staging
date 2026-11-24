@@ -244,6 +244,11 @@ describe("a figure must be in the line's own source words (E4)", () => {
     expect(figuresNotIn("1,000 mg", "1000 milligrams")).toEqual([]);
     expect(figuresNotIn("2 puffs for 25 days", "two puffs for twenty five days")).toEqual([]);
     expect(figuresNotIn("120", "one twenty")).toEqual([120]); // harder speech waits for a person
+    // "twenty five" says 25 only: a line that says 20 or 5 is not in those words.
+    expect(figuresNotIn("20 mg", "lisinopril twenty five milligrams")).toEqual([20]);
+    expect(figuresNotIn("5 mg", "lisinopril twenty five milligrams")).toEqual([5]);
+    expect(figuresNotIn("25 mg", "lisinopril twenty five milligrams")).toEqual([]);
+    expect(figuresNotIn("20 and 5", "twenty tablets and five more")).toEqual([]);
     expect(figuresNotIn("7.4", "74")).toEqual([7.4]);
   });
 });

@@ -62,9 +62,16 @@ for (const line of fs.readFileSync(".env.example", "utf8").split("\n")) {
   else comment = [];
 }
 
+// Settings the compose file reads for itself (the database password), not the app.
+const composeOnly = new Set(
+  [...fs.readFileSync("docker-compose.yml", "utf8").matchAll(/\$\{([A-Z][A-Z0-9_]*)[:}-]/g)].map((m) => m[1]).filter((n) => !read.has(n)),
+);
 for (const name of read) if (!documented.has(name)) problems.push(`.env.example does not list ${name}, which server/env.ts reads`);
+for (const name of composeOnly)
+  if (!documented.has(name)) problems.push(`.env.example does not list ${name}, which docker-compose.yml reads`);
 for (const [name, said] of documented) {
-  if (!read.has(name)) problems.push(`.env.example lists ${name}, which server/env.ts does not read`);
+  if (!read.has(name) && !composeOnly.has(name))
+    problems.push(`.env.example lists ${name}, which neither server/env.ts nor docker-compose.yml reads`);
   if (!/\b(Required|Optional)\b/.test(said)) problems.push(`.env.example: ${name} has no comment above it saying Required or Optional`);
 }
 
@@ -88,5 +95,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `check-settings: ${read.size} settings read in server/env.ts, the same ${documented.size} in .env.example, each marked required or optional`,
+  `check-settings: ${read.size} settings read by the app and ${composeOnly.size} by the compose file, all ${documented.size} in .env.example, each marked required or optional`,
 );

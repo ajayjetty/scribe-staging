@@ -92,13 +92,15 @@ export function splitByTurns(transcript: string, max: number): string[] {
  * the provider reported. Kept per call (not in a shared variable), so two people drafting at the same moment
  * never see each other's figures. Tokens stay null when the provider does not report them.
  */
-export type CallFacts = { n: number; inputTokens: number | null; outputTokens: number | null };
+/** `unreported`: at least one request of this call came back without token counts, so the call's total is not known. */
+export type CallFacts = { n: number; inputTokens: number | null; outputTokens: number | null; unreported?: true };
 export const callTries = new AsyncLocalStorage<CallFacts>();
 
 /** A provider reports the tokens one request used. Adds up across the parts of a long visit and across a retry. */
 export function noteUsage(inputTokens: unknown, outputTokens: unknown): void {
   const facts = callTries.getStore();
   if (!facts) return;
+  if (typeof inputTokens !== "number" || typeof outputTokens !== "number") facts.unreported = true;
   if (typeof inputTokens === "number") facts.inputTokens = (facts.inputTokens ?? 0) + inputTokens;
   if (typeof outputTokens === "number") facts.outputTokens = (facts.outputTokens ?? 0) + outputTokens;
 }

@@ -1,3 +1,4 @@
+import { Refused } from "../approvals";
 /** Sign-in, sign-out, a person's own account, and the made-up demo recordings. */
 import { env } from "../env";
 import { audit, changed } from "../audit";
@@ -27,6 +28,11 @@ export function register(c: Routes): void {
   app.post(
     "/login",
     handle(async (req, res) => {
+      // A form on another site must not sign this browser into someone else's account (login CSRF). Browsers say
+      // where a form came from; a request with no such header (a script, a test) is not a browser form.
+      const origin = req.get("origin");
+      if (req.get("sec-fetch-site") === "cross-site" || (origin && new URL(origin).host !== req.get("host")))
+        throw new Refused("Sign in from this site's own sign-in page.", 403);
       const r = await signIn(db, req, res, req.body.email, req.body.password);
       if (r.ok) res.redirect("/");
       else flashTo(res, "/login", r.message, true);

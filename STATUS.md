@@ -38,6 +38,17 @@ Not needed for V1's gate, wanted at V2: a clinician's first review (`docs/clinic
 
 **Decision taken without asking, as ordered:** the 9 model-dependent checks stay in V1's gate, because `QUALITY.md` marks them level 2 and V1 needs level 2. V1 is therefore not tagged, and is not described as holding level 2, until item 1 is done. No paid model call has been made.
 
+## Release review, 2026-11-24
+
+Seven read-only reviewers looked at Scribe one after another (clinical safety, the wall and access, integrity of what is signed, honest failures, outside inputs, truth of the documents, tests that bite), then one skeptic tried to refute every finding. 5 were confirmed and none refuted. All 5 are fixed, each with a test:
+
+| Finding | Severity | Fix | Proof |
+|---|---|---|---|
+| A spoken "twenty five" also counted as 20 and as 5, so a line saying 20 mg or 5 mg passed the source check | high, clinical | A tens word followed by a units word counts as the combined number only | `tests/eval.test.ts` "catches a changed number"; fails on the old code |
+| The sign-in form accepted a post from another site, which could sign a browser into someone else's account | medium | Sign-in refuses a form that a browser says came from another site | `tests/http.test.ts` "refuses a sign-in form posted from another site" |
+| The database password in the compose file was not in `.env.example`, and a changed password does nothing for a volume already made | medium | Listed in `.env.example`; README and SECURITY say to remove the demo volume first; the settings check now covers settings the compose file reads | `npm run check:settings` fails without the line |
+| A model call where one request reported tokens and another did not was logged with a partial cost as if known | low | Any request without token counts makes the call's tokens and cost unknown | `tests/modelcalls.test.ts` |
+
 ## Documentation, 2026-11-23
 
 The README now covers what Scribe is, who it is for, a real screenshot, a quickstart, configuration, architecture, use cases, clinical safety limits, known issues, tests, roadmap and contributing. Issue forms and a pull request template are in `.github/`. Quickstart proof: from a clean clone at `933de73` on Node 22.20, `npm ci`, `npm run demo`, a sign-in and all 220 tests passed. Nothing was published and no paid call was made.
@@ -91,8 +102,8 @@ Tests need no key, no network and no database server. To run them on a real Post
 
 | Claim | Proof | When |
 |---|---|---|
-| 220 tests pass on the in-process database | `npm test` | 2026-11-22 |
-| The same 220 tests pass on a real PostgreSQL server | `npm run test:postgres` against a scratch server | 2026-11-22 |
+| 221 tests pass on the in-process database | `npm test` | 2026-11-22 |
+| The same 221 tests pass on a real PostgreSQL server | `npm run test:postgres` against a scratch server | 2026-11-22 |
 | A fresh clone starts with one command | `git clone`, `npm install`, `npm run demo`, sign-in over HTTP | 2026-11-20 |
 | The app and the first-admin script run on real PostgreSQL | `npm run create-admin`, then sign-in as that admin | 2026-11-20 |
 | `docker compose up` starts the app on PostgreSQL and a demo sign-in works | GitHub Actions run 44936573508 on commit `a9de9ab`, both jobs green | 2026-11-21 |

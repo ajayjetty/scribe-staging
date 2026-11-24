@@ -56,9 +56,9 @@ export async function logged<T>(db: Db, user: User, model: Model, purpose: Purpo
           failure,
           tries.n,
           Date.now() - started,
-          tries.inputTokens,
-          tries.outputTokens,
-          costOf(model, tries, env.model),
+          tries.unreported ? null : tries.inputTokens,
+          tries.unreported ? null : tries.outputTokens,
+          tries.unreported ? null : costOf(model, tries, env.model),
         ],
       ),
     );

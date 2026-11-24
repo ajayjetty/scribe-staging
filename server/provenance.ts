@@ -44,14 +44,16 @@ const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
 function spokenFiguresIn(text: string): number[] {
   const out: number[] = [];
   const words = text.toLowerCase().split(/[^a-z]+/);
-  words.forEach((w, i) => {
-    if (UNITS.includes(w)) out.push(UNITS.indexOf(w));
-    const t = TENS.indexOf(w);
-    if (t < 0) return;
-    out.push((t + 2) * 10);
-    const u = UNITS.indexOf(words[i + 1]);
-    if (u >= 1 && u <= 9) out.push((t + 2) * 10 + u);
-  });
+  for (let i = 0; i < words.length; i++) {
+    const t = TENS.indexOf(words[i]);
+    const u = UNITS.indexOf(words[i + 1] ?? "");
+    // "twenty five" is 25 and only 25: neither 20 nor 5 was said.
+    if (t >= 0 && u >= 1 && u <= 9) {
+      out.push((t + 2) * 10 + u);
+      i++;
+    } else if (t >= 0) out.push((t + 2) * 10);
+    else if (UNITS.includes(words[i])) out.push(UNITS.indexOf(words[i]));
+  }
   return out;
 }
 

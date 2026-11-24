@@ -75,6 +75,28 @@ describe("the health check", () => {
 });
 
 describe("sign-in", () => {
+  it("refuses a sign-in form posted from another site, so no one can sign a browser into their own account", async () => {
+    const crossSite: Array<Record<string, string>> = [{ origin: "https://elsewhere.example" }, { "sec-fetch-site": "cross-site" }];
+    for (const headers of crossSite) {
+      const r = await fetch(`${base}/login`, {
+        method: "POST",
+        redirect: "manual",
+        headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
+        body: new URLSearchParams({ email: "clinician@harbor.demo", password: DEMO_PASSWORD }),
+      });
+      expect(r.status).toBe(403);
+      expect(r.headers.get("set-cookie") ?? "").not.toContain("scribe_session");
+      expect(await r.text()).toContain("Sign in from this site's own sign-in page.".replace("'", "&#39;"));
+    }
+    const same = await fetch(`${base}/login`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: base, "sec-fetch-site": "same-origin" },
+      body: new URLSearchParams({ email: "clinician@harbor.demo", password: DEMO_PASSWORD }),
+    });
+    expect(same.status).toBe(302);
+  });
+
   it("sends a visitor who is not signed in to the sign-in page", async () => {
     const c = await client();
     for (const path of ["/", "/patients", "/visits/1", "/documents/1", "/audit"]) {

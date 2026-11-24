@@ -234,6 +234,25 @@ describe("what a model call cost (J2)", () => {
     )[0];
     expect([row.input_tokens, row.output_tokens, row.tries, Number(row.cost_usd)]).toEqual([2000, 250, 2, 0.013]);
 
+    // A provider that reports tokens for one request of the call and not for the other: the total is not known, so
+    // neither the tokens nor the cost are stored as if they were.
+    n = 0;
+    setModel(
+      llmModel("partly", true, async (_s, _u, schema) => {
+        if (n++ === 0) {
+          noteUsage(1000, 50);
+          throw new ModelUnreadable();
+        }
+        noteUsage(undefined, undefined);
+        return schema.parse(good);
+      }),
+    );
+    expect((await draft()).status).toBe(302);
+    row = (
+      await within(w, w.orgA, (q) => q("SELECT input_tokens, output_tokens, cost_usd, tries FROM model_calls ORDER BY id DESC LIMIT 1"))
+    )[0];
+    expect(row).toEqual({ input_tokens: null, output_tokens: null, cost_usd: null, tries: 2 });
+
     // A provider that reports no tokens: the cost is unknown, and unknown is what is stored.
     setModel(llmModel("silent", true, async (_s, _u, schema) => schema.parse(good)));
     expect((await draft()).status).toBe(302);

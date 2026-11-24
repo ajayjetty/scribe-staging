@@ -119,7 +119,7 @@ With a hosted model, each transcript is sent to that vendor. With the stand-in o
 
 ## Set up for real use
 
-1. Copy `.env.example` to `.env`. Set `DEMO_MODE=0`. Set `SESSION_SECRET` to a long random value (the server will not start for real use without one). Set a strong `POSTGRES_PASSWORD`. Set your model.
+1. Copy `.env.example` to `.env`. If you tried the Docker demo, remove its data first with `docker compose down -v`: PostgreSQL keeps the password a volume was made with. Set `DEMO_MODE=0`. Set `SESSION_SECRET` to a long random value (the server will not start for real use without one). Set a strong `POSTGRES_PASSWORD`. Set your model.
 2. Start it: `docker compose up -d`.
 3. Create your organisation and first admin:
 

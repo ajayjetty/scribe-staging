@@ -18,6 +18,9 @@ When a release is made, its section says what a person upgrading must do, and ev
 
 ### Recent
 
+- A spoken compound number such as "twenty five" no longer also counts as 20 and 5 in the source check.
+- The sign-in form refuses posts from other sites.
+- `.env.example` lists the database password, and the setup steps say to start from a fresh database volume.
 - A dose change is one medicine with a typed current dose and new dose, each tied to its own words. Separate entries at different doses block signing.
 - A figure that is not in a line's own source words blocks signing.
 - Model and transcription calls time out and say so. The server log is one line of JSON per event.
