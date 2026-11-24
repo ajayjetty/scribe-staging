@@ -42,7 +42,7 @@ Open a visit, choose **Draft the note**, read each line against its source, tick
 
 The demo drafts with a stand-in that replays recorded answers for the made-up visits. It is not a model and refuses any other text. To draft from your own text, [set a model](#configuration).
 
-**How this was checked:** on 2026-11-23, from a clean clone at commit `933de73` on Node 22.20: `npm ci`, `npm run demo`, a sign-in, and all 220 tests.
+**How this was checked:** on 2026-11-24, from a clean clone at commit `8fd0116` on Node 22.20: `npm ci`, `npm run demo`, a sign-in, and all 221 tests.
 
 With Docker instead (the app plus PostgreSQL):
 

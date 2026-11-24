@@ -49,6 +49,8 @@ Seven read-only reviewers looked at Scribe one after another (clinical safety, t
 | The database password in the compose file was not in `.env.example`, and a changed password does nothing for a volume already made | medium | Listed in `.env.example`; README and SECURITY say to remove the demo volume first; the settings check now covers settings the compose file reads | `npm run check:settings` fails without the line |
 | A model call where one request reported tokens and another did not was logged with a partial cost as if known | low | Any request without token counts makes the call's tokens and cost unknown | `tests/modelcalls.test.ts` |
 
+Quickstart checked again after the fixes, from a clean clone at `8fd0116`: `npm ci`, `npm run demo`, a sign-in, a cross-site sign-in refused with 403, and all 221 tests passed. One finding row above covers two review findings about the database password.
+
 ## Documentation, 2026-11-23
 
 The README now covers what Scribe is, who it is for, a real screenshot, a quickstart, configuration, architecture, use cases, clinical safety limits, known issues, tests, roadmap and contributing. Issue forms and a pull request template are in `.github/`. Quickstart proof: from a clean clone at `933de73` on Node 22.20, `npm ci`, `npm run demo`, a sign-in and all 220 tests passed. Nothing was published and no paid call was made.
