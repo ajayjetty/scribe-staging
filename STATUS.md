@@ -25,11 +25,11 @@ Everything else in V1 is done. Only these remain, and only the owner or a clinic
 
 | # | What | Who | What it closes |
 |---|---|---|---|
-| 1 | Approve a small real run of the two AI flows not yet run, plain-language rewriting and code suggestion, and how it gets a key. Drafting is done; $0.85 of the $2 is unspent, but that was approved only for a re-run of one visit kind | Owner | C6, D2, J3 |
+| 1 | The desk runs the broad real-model test (command below). It covers every AI flow: 8 must-not cases, 40 drafts with the typed dose fields, 40 plain-language rewrites, 40 code suggestions | Desk, on the owner's $350 budget | C6, D2, J3 |
 | 2 | Add the repository secret `NAME_GUARD_WORDS`: one real name or phrase per line that must never appear | Owner | H4, C5 |
 | 3 | Read `README.md`, `KNOWN_ISSUES.md` and `QUALITY-AUDIT.md` | Owner | N3 |
 | 5 | Confirm or move the bars in `eval/README.md` (0 made up, at most 2% not found, at most 10% missed) | Owner | D1 caveat |
-| 6 | Hand test: open a downloaded note and letter in Word (`MANUAL_TEST.md` C6); with a key, steps F3 and J | Owner | Manual test |
+| 6 | Hand test: `HAND-TEST.md`, five cases, about 15 minutes, each step with its exact expected result | Owner | Manual test |
 | 7 | Say yes to the `v1` tag once 1 to 6 are done. Publishing stays a separate decision | Owner | V1 gate, part 4 |
 
 Not needed for V1's gate, wanted at V2: a clinician's first review (`docs/clinician-review.md`).
@@ -37,6 +37,20 @@ Not needed for V1's gate, wanted at V2: a clinician's first review (`docs/clinic
 **Real-model run, 2026-11-22:** run by the control session on the owner's order. Claude Opus 5.5, 48 requests, 117,122 tokens in, 33,943 out, **$1.1473** of $2.00. 40 of 40 visits; 0.5% not found, 0.0% missed, all 8 must-not cases held. **The 5 "made-up doses" were a grader error:** each was the current dose, in the transcript and in its own quote. Grader fixed with regression tests; re-scored from saved answers with no paid call: **0 made up, all bars met.** **Typed dose change built 2026-11-23, no paid call:** a dose change is one medicine with a current dose and a new dose, each tied to its own transcript words (migration 019). The warning path is gone. Two separate entries at different doses now block signing, and on notes signed earlier they block the document's medicine list until a person types it. Old signatures verify unchanged. The new fields have not been run on a real model. Maintainer confirmed: Ajay, hello@openjetty.ai.
 
 **Decision taken without asking, as ordered:** the 9 model-dependent checks stay in V1's gate, because `QUALITY.md` marks them level 2 and V1 needs level 2. V1 is therefore not tagged, and is not described as holding level 2, until item 1 is done. No paid model call has been made.
+
+## The broad real-model test, for the desk (2026-11-27)
+
+One command, run from the repository folder. It reads the key into that command only, and never prints or stores it:
+
+```bash
+MODEL_PROVIDER=anthropic MODEL_NAME=claude-opus-5-5 MODEL_API_KEY="$(sed -n 's/^ANTHROPIC_API_KEY=//p' ~/OpenJetty-local/local.env | tr -d '"')" npm run eval:capped -- 10 4 20 opus-5-5-broad-2026-11-27
+```
+
+- **What it runs:** the 8 "must not happen" cases, all 40 made-up visits drafted as SOAP (now with the typed current and new dose), then for each visit the plain-language rewrite and the code suggestions, sent exactly the lines the app sends. That is 128 requests to Claude Opus 5.5.
+- **Cost:** about $2.50, estimated from the last real run's $0.027 per draft. The hard stop is $10: a request is sent only if the most it could cost still fits.
+- **If it stops part way:** run the same line again. It continues from `eval/results/opus-5-5-broad-2026-11-27.json` and never pays twice.
+- **What comes out:** `eval/results/opus-5-5-broad-2026-11-27.md`. It gives drafting bars, must-not cases, rewrite sentences not backed by the note, codes dropped by the app's rules, how many of the 5 dose changes were typed as one entry, tokens, cost and time. Commit both files.
+- **Proof the script works:** on 2026-11-27 it ran all 128 requests against a fake local server, with no key and no cost, and wrote its report.
 
 ## Release review, 2026-11-24
 

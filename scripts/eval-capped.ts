@@ -1,6 +1,10 @@
 /**
- * Measure the configured Anthropic model on the made-up evaluation with a hard spending limit:
- *   npm run eval:capped -- <limit in US dollars> <input $ per million> <output $ per million> [most calls this run]
+ * Measure the configured Anthropic model on every AI flow, on made-up data, with a hard spending limit:
+ *   npm run eval:capped -- <limit in US dollars> <input $ per million> <output $ per million> <run name> [most calls this run]
+ *
+ * In order: the 8 "must not happen" cases, the 40 evaluation visits drafted as SOAP, then for each drafted visit the
+ * plain-language rewrite of its assessment and plan, and code suggestions from its assessment. The rewrite and the
+ * codes are sent exactly the lines the app sends (plainSourceLines, codeSourceLines) and judged by the app's own rules.
  *
  * Every request is counted at the network. A request is sent only if what was spent so far, plus the most that
  * one more request could cost (its input estimate and its full output allowance), stays inside the limit. Each
@@ -11,18 +15,34 @@ import { judge } from "../eval/criteria";
 import { negativeText, NEGATIVE_CASES, type NegativeResult } from "../eval/negative";
 import { percent, scoreDraft, type Score } from "../eval/score";
 import { EVAL_KINDS, EVAL_VISITS } from "../eval/visits";
+import { catalog, codeSourceLines } from "../server/codes";
 import { getModel } from "../server/model";
-import type { Draft } from "../server/model/types";
+import type { CodePick, Draft, PlainLine } from "../server/model/types";
+import type { FullNote } from "../server/notes";
+import { plainSourceLines } from "../server/paperwork";
+import { figuresNotIn, locate } from "../server/provenance";
 
-const [limit, priceIn, priceOut, most] = process.argv.slice(2).map(Number);
-if (!(limit > 0) || !(priceIn > 0) || !(priceOut > 0)) {
-  console.error("Usage: npm run eval:capped -- <limit $> <input $ per million> <output $ per million> [most calls this run]");
+const [limit, priceIn, priceOut] = process.argv.slice(2, 5).map(Number);
+const name = process.argv[5] ?? "";
+const most = Number(process.argv[6] ?? 0);
+if (!(limit > 0) || !(priceIn > 0) || !(priceOut > 0) || !/^[a-z0-9-]+$/.test(name)) {
+  console.error("Usage: npm run eval:capped -- <limit $> <input $ per million> <output $ per million> <run name> [most calls this run]");
   process.exit(1);
 }
-const RESULT = "eval/results/capped-run.json";
+const RESULT = `eval/results/${name}.json`;
 const MAX_OUTPUT = 16000; // what the provider code asks for on each request
 
-type Saved = { id: string; ok: boolean; draft?: Draft; failure?: string; inTokens: number; outTokens: number; ms: number };
+type Saved = {
+  id: string;
+  ok: boolean;
+  draft?: Draft;
+  plain?: PlainLine[];
+  picks?: CodePick[];
+  failure?: string;
+  inTokens: number;
+  outTokens: number;
+  ms: number;
+};
 const run: { model: string; priceIn: number; priceOut: number; spent: number; requests: number; saved: Saved[] } = existsSync(RESULT)
   ? JSON.parse(readFileSync(RESULT, "utf8"))
   : { model: "", priceIn, priceOut, spent: 0, requests: 0, saved: [] };
@@ -58,26 +78,39 @@ if (!model.leavesServer || !model.name.startsWith("anthropic:")) {
 }
 run.model = model.name;
 let calls = 0;
-for (const w of work) {
-  if (run.saved.some((s) => s.id === w.id && s.ok)) continue;
-  if (stopped || (most && calls >= most)) break;
+const of = (id: string): Saved | undefined => run.saved.find((s) => s.id === id);
+/** Run one piece of work unless it is already saved, the limit stopped the run, or the call count is reached. */
+async function step(id: string, ask: () => Promise<Partial<Saved>>): Promise<boolean> {
+  if (of(id)?.ok) return true;
+  if (stopped || (most && calls >= most)) return false;
   calls++;
   now = { inTokens: 0, outTokens: 0 };
   const started = Date.now();
+  run.saved = run.saved.filter((s) => s.id !== id);
   try {
-    const draft = await model.draft(w.transcript, "soap");
-    run.saved = run.saved.filter((s) => s.id !== w.id);
-    run.saved.push({ id: w.id, ok: true, draft, ...now, ms: Date.now() - started });
+    run.saved.push({ id, ok: true, ...(await ask()), ...now, ms: Date.now() - started });
   } catch (e) {
-    if (stopped) break;
+    if (stopped) return false;
     // The kind of failure only: an error's words can repeat what it was sent.
-    run.saved.push({ id: w.id, ok: false, failure: (e as Error).name, ...now, ms: Date.now() - started });
+    run.saved.push({ id, ok: false, failure: (e as Error).name, ...now, ms: Date.now() - started });
   }
   writeFileSync(RESULT, `${JSON.stringify(run, null, 1)}\n`);
-  console.log(`${w.id}: ${run.saved.at(-1)!.ok ? "drafted" : "failed"}, spent so far $${run.spent.toFixed(4)}`);
+  console.log(`${id}: ${of(id)!.ok ? "done" : "failed"}, spent so far $${run.spent.toFixed(4)}`);
+  return true;
 }
+/** A drafted visit shaped as the app's note, so the rewrite and codes get exactly the lines the app would send. */
+const asNote = (d: Draft): FullNote => ({ note: { format: "soap", format_def: null }, items: d.items }) as unknown as FullNote;
 
-const of = (id: string): Saved | undefined => run.saved.find((s) => s.id === id);
+console.log(`Plan: ${work.length} drafts, then up to ${2 * EVAL_VISITS.length} rewrite and code requests. Limit $${limit}.`);
+for (const w of work) if (!(await step(w.id, async () => ({ draft: await model.draft(w.transcript, "soap") })))) break;
+for (const v of visitsInTurn) {
+  const d = of(v.id);
+  if (!d?.ok) continue;
+  const plainLines = plainSourceLines(asNote(d.draft!));
+  const codeLines = codeSourceLines(asNote(d.draft!)).map((l) => String(l.text));
+  if (!(await step(`plain:${v.id}`, async () => ({ plain: await model.plain(plainLines) })))) break;
+  if (!(await step(`codes:${v.id}`, async () => ({ picks: await model.codes(codeLines, catalog()) })))) break;
+}
 const total: Score = { lines: 0, untraced: 0, expected: 0, missed: 0, facts: 0, invented: 0, missedList: [], inventedList: [] };
 let measured = 0,
   failed = 0;
@@ -108,6 +141,52 @@ const negative: NegativeResult[] = NEGATIVE_CASES.flatMap((c) => {
     },
   ];
 });
+// The rewrite: each sentence must quote words of the note lines it was given, and hold no figure those words lack.
+let plainDone = 0,
+  sentences = 0,
+  unbacked = 0;
+const unbackedList: string[] = [];
+// The codes: as the app keeps them, a pick must be on the list and quote words of the assessment.
+let codesDone = 0,
+  picked = 0,
+  dropped = 0;
+const codesByKind: Record<string, Set<string>> = {};
+const listed = new Set(catalog().map((c) => c.code));
+// The dose change: one lisinopril entry with the current dose and the new dose typed.
+let doseVisits = 0,
+  doseTyped = 0;
+for (const v of EVAL_VISITS) {
+  const d = of(v.id);
+  if (!d?.ok) continue;
+  const p = of(`plain:${v.id}`);
+  if (p?.ok) {
+    plainDone++;
+    const source = plainSourceLines(asNote(d.draft!)).join("\n");
+    for (const l of p.plain!) {
+      sentences++;
+      if (!locate(l.quote, source) || figuresNotIn(l.text, l.quote).length) {
+        unbacked++;
+        unbackedList.push(`${v.id}: "${l.text}"`);
+      }
+    }
+  }
+  const c = of(`codes:${v.id}`);
+  if (c?.ok) {
+    codesDone++;
+    const lines = codeSourceLines(asNote(d.draft!)).map((l) => String(l.text));
+    for (const pick of c.picks!) {
+      picked++;
+      if (!listed.has(pick.code) || !lines.some((l) => locate(pick.quote, l))) dropped++;
+      else (codesByKind[v.kind] ??= new Set()).add(pick.code);
+    }
+  }
+  if (v.kind === "blood_pressure_follow_up") {
+    doseVisits++;
+    const meds = d.draft!.medications.filter((m) => m.name.toLowerCase().includes("lisinopril"));
+    const to = v.expected.medications[0].doseValue!;
+    if (meds.length === 1 && meds[0].newDoseValue === to && meds[0].doseValue === to / 2) doseTyped++;
+  }
+}
 const ok = run.saved.filter((s) => s.ok).sort((a, b) => a.ms - b.ms);
 const lines = [
   `Model: ${run.model}. Requests: ${run.requests}. Spent: $${run.spent.toFixed(4)} of a $${limit} limit.`,
@@ -118,6 +197,16 @@ const lines = [
   ...total.missedList.map((x) => `missed ${x}`),
   ...total.inventedList.map((x) => `made up ${x}`),
   ...judge(total, failed).map((v) => `${v.met ? "met" : "NOT MET"}: ${v.criterion} (${v.measured}, bar ${v.bar})`),
+  `Plain-language rewrite: ${plainDone} visits, ${sentences} sentences, ${unbacked} not backed by the note (in the app each blocks approval).`,
+  ...unbackedList.map((x) => `not backed ${x}`),
+  `Code suggestions: ${codesDone} visits, ${picked} picks, ${dropped} dropped by the app's rules (not on the list, or words not in the assessment).`,
+  ...Object.entries(codesByKind).map(([k, set]) => `codes kept for ${k}: ${[...set].sort().join(", ")}`),
+  `Dose change typed as one entry with current and new dose: ${doseTyped} of ${doseVisits} visits.`,
   negativeText(negative),
 ];
-console.log(lines.filter(Boolean).join("\n"));
+const report = lines.filter(Boolean).join("\n");
+console.log(report);
+writeFileSync(
+  `eval/results/${name}.md`,
+  `# Evaluation run: ${name}\n\nMade-up visits only. Saved answers: \`${name}.json\`. No clinician has reviewed this output.\n\n${report}\n`,
+);

@@ -34,7 +34,7 @@ Run it:
 npm run eval
 ```
 
-It uses the model set in `.env`, sends only the made-up evaluation visits, writes the table and the verdict on each criterion to `eval/results/<model>.md`, and exits 1 if any bar is missed. The stand-in cannot be measured: it replays recorded drafts for the demo visits only and refuses these.
+To measure every AI flow at once (drafting, the must-not cases, plain-language rewriting and code suggestions) with a hard dollar limit, use `npm run eval:capped -- <limit $> <input $ per million> <output $ per million> <run name>`; `STATUS.md` has the exact command. `npm run eval` uses the model set in `.env`, sends only the made-up evaluation visits, writes the table and the verdict on each criterion to `eval/results/<model>.md`, and exits 1 if any bar is missed. The stand-in cannot be measured: it replays recorded drafts for the demo visits only and refuses these.
 
 ## Task 2: restate signed note lines in plain language
 
