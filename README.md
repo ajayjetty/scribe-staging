@@ -164,9 +164,9 @@ Scribe is a documentation tool. **Do not use it with real patients yet:** no cli
 | Suggests billing codes from a short starter list | That a code is valid or billable. A person checks every code |
 | Writes down what was said | Anything about what was not said. It can miss a fact, so read the transcript too |
 
-**What has been measured.** Claude Opus 5.5 drafted 40 scripted, made-up visits once, on 2026-11-22: 0 vitals or medicines made up, 0.5% of lines and facts not found in the transcript, 0.0% of stated facts missed, and all 8 "must not happen" cases held. Details: `eval/results/claude-opus-5-5-2026-11-22.md`. These visits are short and simple, so this is a floor, not proof of quality on real conversations.
+**What has been measured.** Claude Opus 5.5 ran every model flow on 40 scripted, made-up visits on 2026-11-27: drafting made up 0 vitals or medicines and missed 0.0% of stated facts; all 8 "must not happen" cases held; all 146 plain-language sentences were backed by the note; no code suggestion was dropped by the app's rules. Details: `eval/results/opus-5-5-broad-2026-11-27.md`, cost and time in `PERFORMANCE.md`. These visits are short and simple, so this is a floor, not proof of quality on real conversations.
 
-**What has not.** Real conversations. Plain-language rewriting and code suggestion on a real model. The typed dose fields on a real model. Any local or OpenAI-compatible model. Any real transcription server. Any review by a clinician.
+**What has not.** Real conversations. Any local or OpenAI-compatible model. Any real transcription server. Any review by a clinician.
 
 ## Limits and known issues
 

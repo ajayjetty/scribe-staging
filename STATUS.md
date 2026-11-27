@@ -10,7 +10,7 @@ Scribe moves one version at a time (`VERSIONS.md`). No task of a later version i
 
 | Version | Tasks | Counted as done | Exit gate |
 |---|---|---|---|
-| **V1** (current): works from one command, honest, safe, ready to be made public | 1 to 20 | **20 of 20** | **Not passed.** Needs level 2 of the quality standard. Level 1 is held; 36 of level 2's 47 checks pass, 5 do not apply, 6 are open, all waiting for the owner |
+| **V1** (current): works from one command, honest, safe, ready to be made public | 1 to 20 | **20 of 20** | **Not passed.** Needs level 2 of the quality standard. Level 1 is held; 38 of level 2's 47 checks pass, 5 do not apply, 4 are open, all waiting for the owner |
 | V2: real model, real audio, paperwork on realistic inputs | 21 to 68 | 0 of 48 | Not started. 32 tasks were done early; they wait to be re-verified and do not count |
 | V3: depth and connections | 69 to 151 | 0 of 83 | Not started |
 | V4: enterprise ready, 1.0 | 152 to 200 | 0 of 49 | Not started |
@@ -25,7 +25,7 @@ Everything else in V1 is done. Only these remain, and only the owner or a clinic
 
 | # | What | Who | What it closes |
 |---|---|---|---|
-| 1 | The desk runs the broad real-model test (command below). It covers every AI flow: 8 must-not cases, 40 drafts with the typed dose fields, 40 plain-language rewrites, 40 code suggestions | Desk, on the owner's $350 budget | C6, D2, J3 |
+| 1 | Done 2026-11-27, see "Broad real-model run: result". Left for the desk: the two short runs listed there. The broad run was the test (command below). It covers every AI flow: 8 must-not cases, 40 drafts with the typed dose fields, 40 plain-language rewrites, 40 code suggestions | Desk, on the owner's $350 budget | C6, D2, J3 |
 | 2 | Add the repository secret `NAME_GUARD_WORDS`: one real name or phrase per line that must never appear | Owner | H4, C5 |
 | 3 | Read `README.md`, `KNOWN_ISSUES.md` and `QUALITY-AUDIT.md` | Owner | N3 |
 | 5 | Confirm or move the bars in `eval/README.md` (0 made up, at most 2% not found, at most 10% missed) | Owner | D1 caveat |
@@ -37,6 +37,28 @@ Not needed for V1's gate, wanted at V2: a clinician's first review (`docs/clinic
 **Real-model run, 2026-11-22:** run by the control session on the owner's order. Claude Opus 5.5, 48 requests, 117,122 tokens in, 33,943 out, **$1.1473** of $2.00. 40 of 40 visits; 0.5% not found, 0.0% missed, all 8 must-not cases held. **The 5 "made-up doses" were a grader error:** each was the current dose, in the transcript and in its own quote. Grader fixed with regression tests; re-scored from saved answers with no paid call: **0 made up, all bars met.** **Typed dose change built 2026-11-23, no paid call:** a dose change is one medicine with a current dose and a new dose, each tied to its own transcript words (migration 019). The warning path is gone. Two separate entries at different doses now block signing, and on notes signed earlier they block the document's medicine list until a person types it. Old signatures verify unchanged. The new fields have not been run on a real model. Maintainer confirmed: Ajay, hello@openjetty.ai.
 
 **Decision taken without asking, as ordered:** the 9 model-dependent checks stay in V1's gate, because `QUALITY.md` marks them level 2 and V1 needs level 2. V1 is therefore not tagged, and is not described as holding level 2, until item 1 is done. No paid model call has been made.
+
+## Broad real-model run: result (2026-11-27)
+
+Run by the desk. Claude Opus 5.5, 125 requests, **$1.7133** of the $10 stop, 209,859 tokens in and 43,692 out. Full report: `eval/results/opus-5-5-broad-2026-11-27.md`, with the answers saved beside it.
+
+- Drafting, 39 of 40 visits (1 lost to a connection error): 0 made up, 0.0% of facts missed, 0.8% of items not found. Bars met, except "every visit is drafted".
+- All 8 must-not cases held. Rewriting: 146 sentences, all backed by the note. Codes: 34 picks, none dropped, the knee codes on the right side every time. All 5 dose changes typed as one medicine with a current and a new dose.
+- **The 0.8% not found were all one thing:** each dose-change plan line said "from 10 mg to 20 mg" while quoting only the sentence with the new dose. The check was right to flag it, but every real dose change would stop for a clinician. **Fixed in the prompt** (a plan line names only the new dose), with a test; not yet run on a real model.
+
+**Two short runs for the desk** (about $0.20 together). First, finish the broad run: this retries the one failed visit and its rewrite and codes, and pays for nothing done.
+
+```bash
+MODEL_PROVIDER=anthropic MODEL_NAME=claude-opus-5-5 MODEL_API_KEY="$(sed -n 's/^ANTHROPIC_API_KEY=//p' ~/OpenJetty-local/local.env | tr -d '"')" npm run eval:capped -- 10 4 20 opus-5-5-broad-2026-11-27
+```
+
+Then check the prompt fix on the 5 dose-change visits only:
+
+```bash
+MODEL_PROVIDER=anthropic MODEL_NAME=claude-opus-5-5 MODEL_API_KEY="$(sed -n 's/^ANTHROPIC_API_KEY=//p' ~/OpenJetty-local/local.env | tr -d '"')" npm run eval:capped -- 2 4 20 opus-5-5-dose-retest-2026-11-27 0 blood_pressure_follow_up
+```
+
+Expected for the second run: "Not found: 0.0%" and "Dose change typed as one entry with current and new dose: 5 of 5 visits". Commit the `.json` and `.md` files each run writes.
 
 ## The broad real-model test, for the desk (2026-11-27)
 
@@ -185,7 +207,7 @@ A task is ticked only when the thing in this column exists. Run the format check
 | 62 | `tests/documents2.test.ts`: "fill-all makes each called-for document once" |
 | 63 | `tests/documents2.test.ts`: "comes from its typed plan items", "a visit with a test ordered" |
 
-Quality: Scribe has been checked against the 84 checks of the project's quality standard. It holds level 1, private build (17 of 19 pass, 2 do not apply) and no higher. Of the 47 checks level 2 adds, 36 pass, 5 do not apply and 6 wait for the owner. `quality/EVIDENCE.md` has each verdict.
+Quality: Scribe has been checked against the 84 checks of the project's quality standard. It holds level 1, private build (17 of 19 pass, 2 do not apply) and no higher. Of the 47 checks level 2 adds, 38 pass, 5 do not apply and 4 are open: C6 (a real transcription server), H4 and C5 (the name-guard list), N3 (the owner's read). `quality/EVIDENCE.md` has each verdict.
 
 ## Not proven
 

@@ -49,6 +49,9 @@ describe("a model's draft", () => {
     const p = draftPrompt("Patient: made up words.", "dap");
     expect(p.system).toMatch(/exact words/);
     expect(p.system).toMatch(/no medical advice and make no diagnosis/);
+    // Found by the broad real-model run: a plan line said "from 10 mg to 20 mg" while quoting only the new dose.
+    expect(p.system).toMatch(/An item states only the numbers that are in its own quote/);
+    expect(p.system).toMatch(/for a dose change, a plan item names only the new dose/);
     expect(p.user).toContain("- data: Data");
     expect(p.user).toContain("Patient: made up words.");
   });

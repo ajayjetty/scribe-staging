@@ -15,7 +15,7 @@ Scribe moves one version at a time. Each version solves the user's problem furth
 
 | Version | Tasks | Counted as done | Gate | Tag |
 |---|---|---|---|---|
-| **V1** (current) | 1 to 20 | 20 of 20 | **Not passed.** Level 2 is not held: 6 of its checks are open, all waiting for the owner | none |
+| **V1** (current) | 1 to 20 | 20 of 20 | **Not passed.** Level 2 is not held: 4 of its checks are open | none |
 | V2 | 21 to 68 | 0 of 48 (32 were done early and wait to be re-verified) | Not started | none |
 | V3 | 69 to 151 | 0 of 83 | Not started | none |
 | V4 | 152 to 200 | 0 of 49 | Not started | none |
@@ -42,15 +42,15 @@ Scribe moves one version at a time. Each version solves the user's problem furth
 | Part | Status |
 |---|---|
 | 1. Tasks 1 to 20 | Pass: 20 of 20, evidence in `STATUS.md` |
-| 2. Level 2 held | **Fail.** Level 1 is held (17 pass, 2 do not apply). Of level 2's 47 checks, 36 pass, 5 do not apply, 6 are open |
+| 2. Level 2 held | **Fail.** Level 1 is held (17 pass, 2 do not apply). Of level 2's 47 checks, 38 pass, 5 do not apply, 4 are open |
 | 3. Checks green | Pass on the latest commit checked; must be read again on the commit to be tagged |
 | 4. Owner's yes | Not asked yet |
 
-**Gate items: the 6 open level 2 checks, all waiting for the owner.**
+**Gate items: the 4 open level 2 checks.**
 
 | Waits for | Checks | What is needed |
 |---|---|---|
-| **The owner: a real run of plain-language rewriting and code suggestion** | C6, D2, J3 | Drafting has run. These two AI flows have not. Needs his budget and a key |
+| **A real transcription server** | C6 | Every model flow has run on a real model (2026-11-27). Speech to text has not: it needs a transcription server and made-up recordings |
 | **The owner** | H4, C5 | The list of names that must never appear, added as the repository secret `NAME_GUARD_WORDS`. Until then the name guard prints NOT RUN |
 | **The owner** | N3 | His read of the known issues before a release |
 

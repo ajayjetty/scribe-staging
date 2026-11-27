@@ -1,6 +1,8 @@
 /**
  * Measure the configured Anthropic model on every AI flow, on made-up data, with a hard spending limit:
- *   npm run eval:capped -- <limit in US dollars> <input $ per million> <output $ per million> <run name> [most calls this run]
+ *   npm run eval:capped -- <limit in US dollars> <input $ per million> <output $ per million> <run name> [most calls this run] [one visit kind]
+ *
+ * With a visit kind (for example blood_pressure_follow_up) only that kind's visits are run, with no negative cases.
  *
  * In order: the 8 "must not happen" cases, the 40 evaluation visits drafted as SOAP, then for each drafted visit the
  * plain-language rewrite of its assessment and plan, and code suggestions from its assessment. The rewrite and the
@@ -25,7 +27,8 @@ import { figuresNotIn, locate } from "../server/provenance";
 const [limit, priceIn, priceOut] = process.argv.slice(2, 5).map(Number);
 const name = process.argv[5] ?? "";
 const most = Number(process.argv[6] ?? 0);
-if (!(limit > 0) || !(priceIn > 0) || !(priceOut > 0) || !/^[a-z0-9-]+$/.test(name)) {
+const onlyKind = process.argv[7] ?? "";
+if (!(limit > 0) || !(priceIn > 0) || !(priceOut > 0) || !/^[a-z0-9-]+$/.test(name) || (onlyKind && !EVAL_KINDS.includes(onlyKind))) {
   console.error("Usage: npm run eval:capped -- <limit $> <input $ per million> <output $ per million> <run name> [most calls this run]");
   process.exit(1);
 }
@@ -69,8 +72,10 @@ globalThis.fetch = async (input, init) => {
 };
 
 // Every negative case first, then one visit of each kind, then a second of each, and so on.
-const visitsInTurn = [...EVAL_VISITS].sort((a, b) => Number(a.id.split("-").at(-1)) - Number(b.id.split("-").at(-1)));
-const work = [...NEGATIVE_CASES.map((c) => ({ id: `negative:${c.id}`, transcript: c.transcript })), ...visitsInTurn];
+const visitsInTurn = [...EVAL_VISITS]
+  .filter((v) => !onlyKind || v.kind === onlyKind)
+  .sort((a, b) => Number(a.id.split("-").at(-1)) - Number(b.id.split("-").at(-1)));
+const work = [...(onlyKind ? [] : NEGATIVE_CASES.map((c) => ({ id: `negative:${c.id}`, transcript: c.transcript }))), ...visitsInTurn];
 const model = getModel();
 if (!model.leavesServer || !model.name.startsWith("anthropic:")) {
   console.error("Set MODEL_PROVIDER=anthropic for this run.");
