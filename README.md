@@ -50,7 +50,7 @@ With Docker instead (the app plus PostgreSQL):
 docker compose up
 ```
 
-This path runs on every push in the automatic checks, on a hosted machine. Nobody has run it by hand.
+This path was run on a hosted machine until 2026-11-29. Those hosted checks are now off, the builders' laptop cannot run Docker, and nobody has run it by hand.
 
 ## What it does
 
@@ -197,7 +197,7 @@ The tests need no model key, no network and no database server. To run the same 
 TEST_DATABASE_URL=postgres://user@localhost:5432/postgres npm run test:postgres
 ```
 
-Everything the automatic checks run, including formatting, types and the build checks:
+Everything checked before a commit, including formatting, types and the build checks:
 
 ```bash
 npm run verify

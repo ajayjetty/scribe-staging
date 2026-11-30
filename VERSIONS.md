@@ -34,7 +34,7 @@ Scribe moves one version at a time. Each version solves the user's problem furth
 
 1. Tasks 1 to 20 are ticked, each with its evidence in `STATUS.md`.
 2. **Level 2 of the quality standard (public release) is held:** all 19 level 1 checks and all 47 level 2 checks pass or do not apply, in `quality/EVIDENCE.md`.
-3. `npm run verify` passes, and the automatic checks are green on the commit to be tagged: tests on the in-process database, the same tests on a real PostgreSQL, the secret scan over the history, and `docker compose up` with a sign-in.
+3. `npm run verify` passes on the commit to be tagged, run locally with its result recorded in `STATUS.md`. Hosted checks are off (owner's rule, 2026-11-30). What has to hold: tests on the in-process database, the same tests on a real PostgreSQL, the secret scan over the history, and `docker compose up` with a sign-in.
 4. The owner has read `README.md`, `KNOWN_ISSUES.md` and `QUALITY-AUDIT.md` and said yes to the tag. Publishing is a separate decision and is the owner's alone.
 
 **Gate status today: FAIL.**
@@ -116,7 +116,7 @@ Also for the owner before V1 is tagged: confirm the maintainer line in `CONTRIBU
 1. Tasks 152 to 200 are ticked with evidence.
 2. **Level 3 of the quality standard (enterprise ready) is held:** all 84 checks pass or do not apply.
 3. An outside security review is done and its findings are fixed or listed.
-4. An upgrade from the V1 tag, and from each later tag, runs on a copy of old data in the automatic checks.
+4. An upgrade from the V1 tag, and from each later tag, runs on a copy of old data.
 5. A round of clinician review on the evaluation set is published with the reviewers' consent.
 6. The owner's yes to the tag and, separately, to the release.
 

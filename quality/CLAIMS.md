@@ -24,11 +24,11 @@ Every numbered step and every bullet in `README.md` has a row here. The first co
 | An audit trail. | `tests/http.test.ts` "works a visit from draft to signed note to approved download, with each step in the audit trail" and "the audit trail cannot be rewritten: no update, no delete, even from inside the organisation" |
 | A yes that is enforced. | `tests/notes.test.ts` "a signed note cannot be changed: not by the app, and not by a direct write to the database"; `tests/paperwork.test.ts` "cannot be made from a note that is not signed: refused by the app and by the database" |
 | Copy `.env.example` to `.env`. | `tests/quality.test.ts` "is refused without a session secret of your own, and allowed with one; demo mode needs none"; `scripts/check-settings.mjs` holds `.env.example` to the settings the code reads |
-| Start it: `docker compose up -d`. | `.github/workflows/checks.yml` jobs `compose` (demo) and `real-use` (`scripts/ci-real-use.sh`, with `DEMO_MODE=0`) on every push. On a hosted runner; nobody has run it by hand |
-| Create your organisation and first admin: | `scripts/ci-real-use.sh` runs this command in the container and signs in as that admin, on every push |
+| Start it: `docker compose up -d`. | `.github/workflows/checks.yml` jobs `compose` (demo) and `real-use` (`scripts/ci-real-use.sh`, with `DEMO_MODE=0`) (hosted checks, last run 2026-11-29 and now off). Nobody has run it by hand |
+| Create your organisation and first admin: | `scripts/ci-real-use.sh` runs this command in the container and signs in as that admin, (hosted checks, last run 2026-11-29 and now off) |
 | Put the app behind your own https reverse proxy | `scripts/ci-real-use.sh` signs in over https through nginx with `TRUST_PROXY=1` and checks the session cookie is https only; `docker-compose.yml` publishes the app on `127.0.0.1` only |
 | Sign in as the admin, add your clinicians and staff | `tests/http.test.ts` "reads the audit trail of their own organisation only, and adds a person who can then sign in"; `tests/pdf.test.ts` "is uploaded by an admin, shows its fields for mapping, and the map can be changed" |
-| Read `SECURITY.md` and `KNOWN_ISSUES.md`. | `SECURITY.md`, `KNOWN_ISSUES.md`. Backup and restore: `UPGRADING.md`, run by `scripts/ci-real-use.sh` on every push |
+| Read `SECURITY.md` and `KNOWN_ISSUES.md`. | `SECURITY.md`, `KNOWN_ISSUES.md`. Backup and restore: `UPGRADING.md`, run by `scripts/ci-real-use.sh` (hosted checks, last run 2026-11-29 and now off) |
 | Start from a finished flow | `tests/http.test.ts` "works a visit from draft to signed note to approved download, with each step in the audit trail" |
 | Change the note formats and record kinds in one file | `server/kinds.ts`, `server/paperwork.ts`; `tests/kinds.test.ts` holds each declared field to its column |
 | Tests run with no key and no database server | `npm test` on a machine with neither; `.github/workflows/checks.yml` job `test` sets no model key |

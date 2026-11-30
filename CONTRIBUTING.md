@@ -33,7 +33,7 @@ npm test
 npm run verify
 ```
 
-`verify` is what the automatic checks run: formatting, types, the build checks in `scripts/check-*.mjs`, and every test.
+`verify` is run on the builder's own machine before every commit: formatting, types, the build checks in `scripts/check-*.mjs`, and every test.
 
 Tests need no key, no network and no database server. Please keep it that way: a new model feature needs a stand-in path and a test that feeds the code a made-up model answer.
 

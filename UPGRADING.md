@@ -57,11 +57,11 @@ The role is made first because a backup of one database does not carry it. Then 
 
 ## What has been proven
 
-- `tests/structure.test.ts`, "upgrading a database made by the first version (K1)": a database is built with the first migration alone, filled as the first version would have filled it (a signed note, an approved document, an audit row), then every later migration is run and today's code reads it. The old signature still verifies and the old approval still holds. This runs on every push, on the in-process database and on a real PostgreSQL.
+- `tests/structure.test.ts`, "upgrading a database made by the first version (K1)": a database is built with the first migration alone, filled as the first version would have filled it (a signed note, an approved document, an audit row), then every later migration is run and today's code reads it. The old signature still verifies and the old approval still holds. It is run locally, on the in-process database and on a real PostgreSQL.
 - `tests/upgrade.test.ts`: a migration that fails is undone, the error names the file, the migrations before it stay, none after it runs, and once the file is fixed the next start carries on from it and runs nothing twice. (On the in-process database only.)
 - `npm run check:settings`: every setting the code reads is in `.env.example` and is passed to the app by the compose file.
 
-- `scripts/ci-real-use.sh`, on every push: the backup, throwing the database away, and the restore above, then signing in to what was restored.
+- `scripts/ci-real-use.sh` (hosted checks, last run 2026-11-29 and now off): the backup, throwing the database away, and the restore above, then signing in to what was restored.
 
 ## What has not been proven
 

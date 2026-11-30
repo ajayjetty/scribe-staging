@@ -91,6 +91,12 @@ Quickstart checked again after the fixes, from a clean clone at `8fd0116`: `npm 
 
 The README now covers what Scribe is, who it is for, a real screenshot, a quickstart, configuration, architecture, use cases, clinical safety limits, known issues, tests, roadmap and contributing. Issue forms and a pull request template are in `.github/`. Quickstart proof: from a clean clone at `933de73` on Node 22.20, `npm ci`, `npm run demo`, a sign-in and all 220 tests passed. Nothing was published and no paid call was made.
 
+## Rule: no GitHub Actions (owner, 2026-11-30, permanent)
+
+No GitHub Actions on any project. Trigger no workflow, add no workflow file, never turn Actions back on, never wait for or cite a hosted run as proof of new work. Actions is off in this repository. Checks run on the laptop, one heavy job at a time, 3 cores, nice 19, 4 GB, and each entry here gives the command and its result. Commits and pushes to the private repository go on. Pass this rule to any session you start.
+
+Earlier entries in this file and in `quality/EVIDENCE.md` that point at a hosted run say what was true when written. Three things ran only there and are **not checked now**: `docker compose up`, `scripts/ci-real-use.sh` (both need Docker, which this laptop does not have) and the gitleaks scan (not installed here). V1's gate needs another way to show them, which is for the owner to decide.
+
 ## Branch `v2-work` (started 2026-11-29)
 
 `main` is the hand-test build and stays as it is. New roadmap work is on `v2-work`, pushed after each item, so it cannot disturb the hand test. This follows the desk's instruction to go on with the next roadmap items before V1 is tagged; it changes the earlier rule that V2 waits. Every tick here is marked "early" and counts only when V2 becomes current. Merge to `main` after the hand test, with the owner's yes.
