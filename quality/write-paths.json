@@ -20,7 +20,8 @@
     "audit_events": "server/audit.ts",
     "model_calls": "server/modelCalls.ts",
     "app_secrets": "server/auth.ts",
-    "schema_migrations": "server/db.ts"
+    "schema_migrations": "server/db.ts",
+    "recipients": "server/recipients.ts"
   },
   "tableNamedAtRunTime": {
     "server/notes.ts": "The four fact tables (medications, vitals, problems, plan_items) are written through one set of functions that take the table name from the contract in server/kinds.ts, a closed list. Those functions take a `FactKind` (FACT_KINDS in server/notes.ts), so the type check refuses the patient and visit contracts."

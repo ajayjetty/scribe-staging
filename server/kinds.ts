@@ -60,6 +60,7 @@ export const VITAL_KINDS = [
 ] as const;
 export const VITAL_UNITS = ["mmHg", "bpm", "F", "C", "breaths_per_min", "percent", "lb", "kg", "in", "cm"] as const;
 export const PLAN_KINDS = ["referral", "prior_authorization", "follow_up", "test", "medication_change", "instruction", "other"] as const;
+const RECIPIENT_KINDS = ["specialist", "payer", "facility", "other"] as const;
 const SOURCES = ["transcript", "record", "clinician", "untraced"] as const;
 export type Source = (typeof SOURCES)[number];
 
@@ -88,6 +89,18 @@ export const KINDS = {
       visitType: choice("visit_type", "Visit type", VISIT_TYPES, true),
       reason: text("reason", "Reason for visit", 500),
       transcript: text("transcript", "Transcript", 400_000, true),
+    },
+  },
+  recipient: {
+    table: "recipients",
+    label: "Recipient",
+    fields: {
+      kind: choice("kind", "Kind", RECIPIENT_KINDS, true),
+      name: text("name", "Name", 200, true),
+      specialty: text("specialty", "Specialty", 200),
+      address: text("address", "Address", 400),
+      phone: text("phone", "Phone", 40),
+      fax: text("fax", "Fax", 40),
     },
   },
   medication: {

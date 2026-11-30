@@ -17,6 +17,7 @@ import {
   plainSourceLines,
 } from "../paperwork";
 import { logged } from "../modelCalls";
+import { addRecipient, listRecipients, removeRecipient } from "../recipients";
 import * as pages from "../views/pages";
 import { id, type Routes } from "./context";
 
@@ -26,17 +27,21 @@ export function register(c: Routes): void {
   post("/notes/:id/documents", async (req, res) => {
     only(req.user!, "clinician", "staff");
     const nid = id(req.params.id),
-      tid = id(req.body.templateId);
+      tid = id(req.body.templateId),
+      rid = req.body.recipientId ? id(req.body.recipientId) : undefined;
     const { ctx, needsPlain } = await walled(req, async (q) => {
       const t = await getTemplate(q, tid);
-      return { ctx: await loadContext(q, nid), needsPlain: Object.values(t.blank_map as Record<string, string>).includes("summary.plain") };
+      return {
+        ctx: await loadContext(q, nid, rid),
+        needsPlain: Object.values(t.blank_map as Record<string, string>).includes("summary.plain"),
+      };
     });
     if (ctx.full.note.status !== "signed") throw new Refused("A document can only be made from the current signed note.", 409);
     if (needsPlain) {
       const lines = plainSourceLines(ctx.full);
       ctx.plain = await logged(db, req.user!, getModel(), "plain", lines.join("\n").length, () => getModel().plain(lines));
     }
-    const did = await walled(req, async (q, u) => createDocument(q, u, { ...(await loadContext(q, nid)), plain: ctx.plain }, tid));
+    const did = await walled(req, async (q, u) => createDocument(q, u, { ...(await loadContext(q, nid, rid)), plain: ctx.plain }, tid));
     flashTo(res, `/documents/${did}`, "Document filled. Check each blank and its source.");
   });
   post("/notes/:id/documents/all", async (req, res) => {
@@ -91,6 +96,20 @@ export function register(c: Routes): void {
     );
     res.setHeader("Content-Disposition", `attachment; filename="${f.fileName}"`);
     res.send(f.file);
+  });
+
+  // ── Who letters go to ──
+  get("/recipients", async (req, res) => {
+    const rows = await walled(req, (q) => listRecipients(q));
+    await show(req, res, "Recipients", pages.recipientsPage(rows, req.user!, req.session!.csrf));
+  });
+  post("/recipients", async (req, res) => {
+    await walled(req, (q, u) => addRecipient(q, u, req.body));
+    flashTo(res, "/recipients", "Recipient added.");
+  });
+  post("/recipients/:id/remove", async (req, res) => {
+    await walled(req, (q, u) => removeRecipient(q, u, id(req.params.id)));
+    flashTo(res, "/recipients", "Recipient removed. Letters already made keep what they say.");
   });
 
   // ── Billing code suggestions ──

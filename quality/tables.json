@@ -1,5 +1,5 @@
 {
-  "underContract": "patients, visits, medications, vitals, problems, plan_items: each field is declared with its type in server/kinds.ts, and tests/kinds.test.ts checks every declared field against the column's real type.",
+  "underContract": "patients, visits, medications, vitals, problems, plan_items, recipients: each field is declared with its type in server/kinds.ts, and tests/kinds.test.ts checks every declared field against the column's real type.",
   "reviewed": {
     "orgs": "An organisation's own details and settings. Typed columns: text names, a checked choice for the recording rule, whole numbers for days and the monthly ceiling.",
     "users": "Sign-ins. Typed columns with checked choices for role, drafting style and length. The password is a hash.",

@@ -34,4 +34,4 @@ When a release is made, its section says what a person upgrading must do, and ev
 
 ### Schema
 
-Migrations `001` to `020`. None drops a table or a column; `011` renames one column. A test builds a database from the first migration alone, fills it, runs the rest, and reads it with today's code.
+Migrations `001` to `021`. None drops a table or a column; `011` renames one column. A test builds a database from the first migration alone, fills it, runs the rest, and reads it with today's code.

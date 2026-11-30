@@ -135,6 +135,7 @@ export function visitPage(a: {
   versions: Row[];
   documents: Row[];
   templates: Row[];
+  recipients: Row[];
   codes: Row[];
   clinicians: Row[];
   user: User;
@@ -248,7 +249,7 @@ export function visitPage(a: {
       <form class="inline" method="post" action="/notes/${full.note.id}/documents/all">${csrfField(csrf)}<button class="small">Fill all of these</button></form></div>`
         : ""
     }
-    <form method="post" action="/notes/${full.note.id}/documents" class="row" style="margin-top:10px">${csrfField(csrf)}<select name="templateId" aria-label="Document to fill">${a.templates.map((t) => option(String(t.id), t.name)).join("")}</select><button>Fill this document</button></form>
+    <form method="post" action="/notes/${full.note.id}/documents" class="row" style="margin-top:10px">${csrfField(csrf)}<select name="templateId" aria-label="Document to fill">${a.templates.map((t) => option(String(t.id), t.name)).join("")}</select>${a.recipients.length ? `<select name="recipientId" aria-label="Who it goes to">${option("", "no recipient")}${a.recipients.map((r) => option(String(r.id), r.specialty ? `${r.name} (${r.specialty})` : r.name)).join("")}</select>` : ""}<button>Fill this document</button></form>
     <h2>Suggested billing codes</h2><p class="muted">Suggestions only, from a short starter list of ICD-10-CM codes. A person who is qualified to code decides. Each shows the words of the signed note it came from.</p>
     <table class="stack">${
       a.codes
@@ -453,6 +454,20 @@ export function settingsPage(org: Row, csrf: string, serverKeeps: boolean): Html
   <label>One word or phrase per line: names of medicines, clinics and people as you spell them</label><textarea aria-label="One word or phrase per line: names of medicines, clinics and people as you spell them" name="vocabulary" rows="8">${esc(org.vocabulary)}</textarea>
   <p><button class="quiet">Save word list</button></p>
   <p class="muted">The list is given to the transcriber as a hint, and after transcription any listed word found in another letter case is written exactly as listed. It does not correct a word the transcriber heard as a different word.</p></form></div>`;
+}
+
+export function recipientsPage(rows: Row[], user: User, csrf: string): Html {
+  const keeps = user.role !== "clinician";
+  return `<h1>Recipients</h1><p class="muted">Specialists, payers and facilities your letters go to. Pick one when you fill a document and it fills the blanks [Recipient Name], [Recipient Address], [Recipient Phone], [Recipient Fax] and [Recipient Specialty]. Scribe sends nothing: a person does.</p>
+  <div class="card"><table class="stack"><tr><th>Name</th><th>Kind</th><th>Specialty</th><th>Address</th><th>Phone</th><th>Fax</th><th></th></tr>${
+    rows
+      .map(
+        (r) =>
+          `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.kind)}</td><td>${esc(r.specialty)}</td><td>${esc(r.address)}</td><td>${esc(r.phone)}</td><td>${esc(r.fax)}</td><td>${keeps ? `<form class="inline" method="post" action="/recipients/${r.id}/remove">${csrfField(csrf)}<button class="small quiet">Remove</button></form>` : ""}</td></tr>`,
+      )
+      .join("") || `<tr><td class="muted" colspan="7">None yet.</td></tr>`
+  }</table></div>
+  ${keeps ? `<div class="card"><h2 style="margin-top:0">Add a recipient</h2><form method="post" action="/recipients">${csrfField(csrf)}<div class="grid">${kindInputs(KINDS.recipient.fields)}</div><p><button>Add recipient</button></p></form></div>` : ""}`;
 }
 
 export function formatsPage(custom: Row[], csrf: string): Html {

@@ -38,6 +38,8 @@ const AUDIT_ACTIONS = [
   "print_note",
   "edit_patient",
   "edit_visit",
+  "add_recipient",
+  "remove_recipient",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

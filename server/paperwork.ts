@@ -14,6 +14,7 @@ import { makeDocx, type Para } from "./docxBuild";
 import { fillDocx, letterheadWords, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
 import { formatOf, NotValid, type Part, NotFound } from "./kinds";
+import { getRecipient } from "./recipients";
 import { getNote, requireIntact, sayMedication, unclearDoses, type FullNote, type User } from "./notes";
 import { figuresNotIn, locate } from "./provenance";
 import { fillPdf, isPdf, pdfFields } from "./pdfForms";
@@ -45,7 +46,8 @@ export const TEMPLATE_KIND_LABEL: Record<TemplateKind, string> = {
 
 // ── The fields a blank can be mapped to ─────────────────────────────────────────────────────────
 
-export type Context = { org: Row; patient: Row; visit: Row; clinician: Row; full: FullNote; plain?: PlainLine[] };
+/** `recipient`: who the letter goes to, when a person picked one from the directory. */
+export type Context = { org: Row; patient: Row; visit: Row; clinician: Row; full: FullNote; plain?: PlainLine[]; recipient?: Row };
 export type Filled = { value: string | null; source: "record" | "note" | "untraced"; ref: string; words?: string | null };
 
 const record = (ref: string, value: unknown): Filled => ({
@@ -163,6 +165,11 @@ export const FIELDS: Record<string, { label: string; fill: (ctx: Context) => Fil
   "plan.followUp": { label: "Follow up", fill: (c) => planOf(c, "follow_up", "description") },
   "plan.instructions": { label: "Instructions for the patient", fill: (c) => planOf(c, "instruction", "description") },
   "plan.tests": { label: "Tests ordered", fill: (c) => planOf(c, "test", "description") },
+  "recipient.name": { label: "Recipient name", fill: (c) => record("recipients.name", c.recipient?.name) },
+  "recipient.specialty": { label: "Recipient specialty", fill: (c) => record("recipients.specialty", c.recipient?.specialty) },
+  "recipient.address": { label: "Recipient address", fill: (c) => record("recipients.address", c.recipient?.address) },
+  "recipient.phone": { label: "Recipient phone", fill: (c) => record("recipients.phone", c.recipient?.phone) },
+  "recipient.fax": { label: "Recipient fax", fill: (c) => record("recipients.fax", c.recipient?.fax) },
   "document.date": {
     label: "Date this document was made",
     fill: () => record("the day it was filled", new Date().toISOString().slice(0, 10)),
@@ -211,6 +218,11 @@ const STANDARD: Record<string, string> = {
   "[Record Number]": "patient.recordNumber",
   "[Insurer]": "patient.insurerName",
   "[Member ID]": "patient.memberId",
+  "[Recipient Name]": "recipient.name",
+  "[Recipient Specialty]": "recipient.specialty",
+  "[Recipient Address]": "recipient.address",
+  "[Recipient Phone]": "recipient.phone",
+  "[Recipient Fax]": "recipient.fax",
   "[Clinician Name]": "clinician.name",
   "[Clinician Credentials]": "clinician.credentials",
   "[Visit Date]": "visit.date",
@@ -547,13 +559,13 @@ export async function mapTemplate(q: Q, user: User, id: number, map: Record<stri
 
 // ── Documents ───────────────────────────────────────────────────────────────────────────────────
 
-export async function loadContext(q: Q, noteId: number): Promise<Context> {
+export async function loadContext(q: Q, noteId: number, recipientId?: number): Promise<Context> {
   const full = await getNote(q, noteId);
   const visit = (await q("SELECT *, visit_date::text AS visit_date FROM visits WHERE id = $1", [full.note.visit_id]))[0];
   const patient = (await q("SELECT *, date_of_birth::text AS date_of_birth FROM patients WHERE id = $1", [visit.patient_id]))[0];
   const clinician = (await q("SELECT id, name, credentials FROM users WHERE id = $1", [full.note.signed_by ?? visit.clinician_id]))[0];
   const org = (await q("SELECT * FROM orgs WHERE id = current_org_id()"))[0];
-  return { org, patient, visit, clinician, full };
+  return { org, patient, visit, clinician, full, ...(recipientId ? { recipient: await getRecipient(q, recipientId) } : {}) };
 }
 
 /** A new draft document from the current signed note. A blank with no mapped field starts empty, for a person to fill. */
@@ -563,8 +575,8 @@ export async function createDocument(q: Q, user: User, ctx: Context, templateId:
   const t = await getTemplate(q, templateId);
   const doc = (
     await q(
-      "INSERT INTO documents (org_id, note_id, note_version, template_id, kind, title, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id",
-      [user.orgId, ctx.full.note.id, ctx.full.note.version, t.id, t.kind, t.name, user.id],
+      "INSERT INTO documents (org_id, note_id, note_version, template_id, kind, title, created_by, recipient_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
+      [user.orgId, ctx.full.note.id, ctx.full.note.version, t.id, t.kind, t.name, user.id, ctx.recipient?.id ?? null],
     )
   )[0];
   // Filling again replaces the earlier draft. An approved one stays in force until this one is approved.

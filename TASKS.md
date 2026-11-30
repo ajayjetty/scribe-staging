@@ -84,7 +84,7 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 63. [x] Suggest which documents a signed note calls for, from its typed plan items. Proof: test: knee visit suggests referral and prior authorization. **(early, re-verify at V2; does not count yet)**
 64. [x] Document versions: a refilled document keeps the earlier one, marked replaced. Proof: test. **(early, re-verify at V2; does not count yet)**
 65. [ ] Second approver rule an organisation can turn on for chosen document kinds. Proof: test: download refused until both yeses.
-66. [ ] Recipient directory (specialists, payers) as typed records used by letters. Proof: kind in `server/kinds.ts`; letter fills the address.
+66. [x] Recipient directory (specialists, payers) as typed records used by letters. Proof: kind in `server/kinds.ts`; letter fills the address. **(early, re-verify at V2; does not count yet)**
 67. [ ] Template library page with made-up examples a builder can copy. Proof: `docs/templates/`.
 68. [ ] Blog draft 4: fill the form you already have. Proof: `docs/blog/04-your-own-forms.md`.
 

@@ -7,6 +7,7 @@ import { extractText, MAX_FILE_MB } from "../engine/readFile";
 import { NotFound, NotValid, parseKind } from "../kinds";
 import { renameSpeakers, speakersOf } from "../speakers";
 import { getNote, notesOfVisit, removedFrom } from "../notes";
+import { listRecipients } from "../recipients";
 import { saveRecording } from "../recordings";
 import { createPatient, createVisit, editVisit, getVisit, setClinicianLabel, setTranscriptMarks, updatePatient } from "../visits";
 import { documentsCalledFor, TEMPLATE_KIND_LABEL } from "../paperwork";
@@ -271,6 +272,7 @@ export function register(c: Routes): void {
             ])
           : [],
         templates: await q("SELECT id, name FROM form_templates ORDER BY id"),
+        recipients: await listRecipients(q),
         codes: full ? await suggestionsOf(q, full.note.id) : [],
         clinicians: await q("SELECT id, name FROM users WHERE role = 'clinician' AND removed_at IS NULL ORDER BY name"),
         customFormats: await q("SELECT id, label FROM note_formats WHERE removed_at IS NULL ORDER BY label"),
