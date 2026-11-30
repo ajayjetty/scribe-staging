@@ -61,7 +61,7 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 43. [ ] Chunked upload so a long recording survives a dropped connection. Proof: test resumes at the last chunk.
 44. [x] Dictation mode: the clinician speaks the note, not the visit. Proof: a format that treats the speaker as the author; test. **(early, re-verify at V2; does not count yet)**
 45. [x] Telehealth: upload the call's audio or its caption file. Proof: tests for .vtt and .srt with speakers. **(early, re-verify at V2; does not count yet)**
-46. [ ] Word error rate harness on made-up recordings read by volunteers or synthetic voices. Proof: `npm run eval:audio` prints a table.
+46. [x] Word error rate harness on made-up recordings read by volunteers or synthetic voices. Proof: `npm run eval:audio` prints a table. **(early, re-verify at V2; does not count yet)**
 47. [x] Medical vocabulary hints for the transcriber from the organisation's own list. Proof: test: a listed drug name is spelled as listed. **(early, re-verify at V2; does not count yet)**
 48. [x] Transcript correction screen before drafting. Proof: test: corrections are logged with who and when. **(early, re-verify at V2; does not count yet)**
 49. [x] Delete-the-audio policy per organisation (never keep, keep for N days, keep). Proof: scheduled job test. **(early, re-verify at V2; does not count yet)**
@@ -85,8 +85,8 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 64. [x] Document versions: a refilled document keeps the earlier one, marked replaced. Proof: test. **(early, re-verify at V2; does not count yet)**
 65. [x] Second approver rule an organisation can turn on for chosen document kinds. Proof: test: download refused until both yeses. **(early, re-verify at V2; does not count yet)**
 66. [x] Recipient directory (specialists, payers) as typed records used by letters. Proof: kind in `server/kinds.ts`; letter fills the address. **(early, re-verify at V2; does not count yet)**
-67. [ ] Template library page with made-up examples a builder can copy. Proof: `docs/templates/`.
-68. [ ] Blog draft 4: fill the form you already have. Proof: `docs/blog/04-your-own-forms.md`.
+67. [x] Template library page with made-up examples a builder can copy. Proof: `docs/templates/`. **(early, re-verify at V2; does not count yet)**
+68. [x] Blog draft 4: fill the form you already have. Proof: `docs/blog/04-your-own-forms.md`. **(early, re-verify at V2; does not count yet)**
 
 ## April 2027: Coding and billing support
 

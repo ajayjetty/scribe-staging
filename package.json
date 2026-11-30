@@ -35,6 +35,7 @@
     "eval": "tsx scripts/eval.ts",
     "calls": "tsx scripts/calls.ts",
     "seed:large": "tsx scripts/seed-large.ts",
+    "eval:audio": "tsx scripts/eval-audio.ts",
     "eval:capped": "tsx scripts/eval-capped.ts",
     "build-examples": "tsx scripts/build-examples.ts"
   },
@@ -65,5 +66,10 @@
     "prettier": "^3.10.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
+  },
+  "knip": {
+    "ignoreBinaries": [
+      "say"
+    ]
   }
 }

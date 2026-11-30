@@ -103,6 +103,9 @@ The README now covers what Scribe is, who it is for, a real screenshot, a quicks
 | 64 | A document filled again keeps the earlier one, marked replaced. An approved one stays in force until the new one is approved. Migration 020 | `tests/versions.test.ts` "a document filled again" |
 | 65 | A second, different clinician for chosen document kinds. The rule in force at the first yes is kept on the document, and the database refuses the same person. Migration 022 | `tests/second.test.ts` |
 | 66 | Recipient directory (specialists, payers, facilities) as typed records; a picked recipient fills the letter, which keeps its words if the entry is removed. Migration 021 | `tests/recipients.test.ts` |
+| 46 | Word error rate on made-up recordings; on a Mac it makes them with the system's synthetic voices. The table prints; no real transcriber has been run, so no rate is known | `tests/wer.test.ts`; `npm run eval:audio -- --make 2` on 2026-11-29 |
+| 67 | Template library page, every example built and uploaded by a test | `docs/templates/README.md`, `tests/templatelibrary.test.ts` |
+| 68 | Blog draft 4, not published | `docs/blog/04-your-own-forms.md` |
 
 ## What this is
 

@@ -138,5 +138,10 @@
     "count": 4,
     "formatOnly": "Graders of the evaluation, not product code. They compare a model's typed result with what each made-up case fixed in advance: a typed kind, a named medicine, a planted marker. The model decides meaning; nothing here decides it for the product.",
     "reviewed": "2026-11-22"
+  },
+  "eval/wer.ts": {
+    "count": 3,
+    "formatOnly": "Splitting text into words to compare one by one: case, punctuation and quote marks. It reads no meaning.",
+    "reviewed": "2026-11-29"
   }
 }

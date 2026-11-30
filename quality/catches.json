@@ -83,5 +83,10 @@
     "count": 1,
     "whatHappens": "A draft that fails is saved as failed with the kind of error only, and counts against the run's verdict. When the spending limit stopped the request, the run ends at once.",
     "reviewed": "2026-11-22"
+  },
+  "scripts/eval-audio.ts": {
+    "count": 1,
+    "whatHappens": "A recording the transcriber could not handle is listed as not transcribed and counted apart from the score.",
+    "reviewed": "2026-11-29"
   }
 }

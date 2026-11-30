@@ -46,7 +46,7 @@ Criterion: for a note whose right codes are known, the suggestions include them 
 
 ## Task 4: turn a recording into a transcript
 
-Criterion: word error rate on recordings whose words are known. **Not measured.** It needs a real transcription server and made-up recordings read aloud (task 46 in `TASKS.md`).
+Criterion: word error rate on recordings whose words are known. `npm run eval:audio` measures it on recordings in `eval/audio/`, each beside a text file of the words said; on a Mac `npm run eval:audio -- --make 8` makes them with the system's synthetic voices. **Not measured yet:** no real transcription server has been run.
 
 ## What this evaluation does not cover
 
