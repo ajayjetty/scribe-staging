@@ -143,5 +143,10 @@
     "count": 3,
     "formatOnly": "Splitting text into words to compare one by one: case, punctuation and quote marks. It reads no meaning.",
     "reviewed": "2026-11-29"
+  },
+  "server/uploads.ts": {
+    "count": 2,
+    "formatOnly": "The shape of a SHA-256 (64 hexadecimal characters). It reads no words.",
+    "reviewed": "2026-11-29"
   }
 }

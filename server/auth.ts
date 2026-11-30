@@ -184,9 +184,9 @@ export function requireUser(req: Request, res: Response, next: NextFunction): vo
   next();
 }
 
-/** Every POST carries the session's own token in the form. Runs after the body is read. */
+/** Every POST carries the session's own token, in the form or, for a part of a recording, in a header another site cannot set. */
 export function requireCsrf(req: Request, res: Response, next: NextFunction): void {
-  const given = Buffer.from(String(req.body?._csrf ?? ""));
+  const given = Buffer.from(String(req.get("x-csrf-token") ?? req.body?._csrf ?? ""));
   const want = Buffer.from(req.session?.csrf ?? "");
   if (!want.length || given.length !== want.length || !timingSafeEqual(given, want)) {
     res.status(403).send("This form has expired. Go back, reload the page and try again.");

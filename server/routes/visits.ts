@@ -1,4 +1,5 @@
 /** Patients and visits: lists, new visits (typed, file, captions or a recording), details, speakers, and the visit page. */
+import { raw } from "express";
 import { env } from "../env";
 import { audit, changed } from "../audit";
 import { Refused } from "../approvals";
@@ -14,6 +15,7 @@ import { documentsCalledFor, TEMPLATE_KIND_LABEL } from "../paperwork";
 import { DEMO_RECORDING_KEYS } from "../demo/recordings";
 import { getTranscriber, inTurn, isAudio, transcriptionsWaiting } from "../transcribe";
 import { applyVocabulary, isCaptionFile, marksFromSegments, readCaptions, type Mark } from "../transcribe/captions";
+import { addPart, beginUpload, emptyUpload, PART_BYTES, wholeUpload } from "../uploads";
 import * as pages from "../views/pages";
 import { id, type Routes } from "./context";
 
@@ -165,6 +167,19 @@ export function register(c: Routes): void {
       }),
     );
   });
+  // ── A recording in parts ──
+  post("/uploads", async (req, res) => {
+    res.json(await walled(req, (q, u) => beginUpload(q, u, req.body)));
+  });
+  post(
+    "/uploads/:id/parts",
+    async (req, res) => {
+      const uid = id(req.params.id);
+      const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      res.json(await walled(req, (q, u) => addPart(q, u, uid, Number(req.query.start ?? NaN), bytes)));
+    },
+    raw({ type: "application/octet-stream", limit: PART_BYTES }),
+  );
   post(
     "/visits",
     async (req, res) => {
@@ -172,7 +187,8 @@ export function register(c: Routes): void {
       let transcript = String(req.body.transcript ?? "").trim();
       let source = "typed";
       let transcribedBy: string | null = null;
-      const file = req.file;
+      const uploadId = req.body.uploadId ? id(req.body.uploadId) : null;
+      const file = uploadId ? await walled(req, (q, u) => wholeUpload(q, u, uploadId)) : req.file;
       const audio = !transcript && file && isAudio(file.originalname, file.mimetype) ? file : undefined;
       let marks: Mark[] | null = null;
       let vocabularyNote = "";
@@ -242,6 +258,7 @@ export function register(c: Routes): void {
           { kind: "visit", id: visitId },
           `transcript ${source}${transcribedBy ? `, transcribed by ${transcribedBy}, recording ${keep ? "kept" : "not kept"}${vocabularyNote}` : ""}`,
         );
+        if (uploadId) await emptyUpload(q, uploadId);
         return visitId;
       });
       flashTo(

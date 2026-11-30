@@ -14,7 +14,9 @@
     "model_calls": "One row per model call: whole numbers for sizes and time, a checked choice for purpose and failure. Never content.",
     "note_formats": "An organisation's own note formats.",
     "app_secrets": "The session key in demo mode. No grant to the role the app works as.",
-    "schema_migrations": "Which migrations have run."
+    "schema_migrations": "Which migrations have run.",
+    "uploads": "A recording arriving in parts: whole numbers for its size, a checked fingerprint, who began it and when its audio was emptied.",
+    "upload_parts": "One part of a recording: where it starts, its length, its bytes. The bytes are emptied when the visit is saved or a day later."
   },
   "jsonColumns": {
     "notes.format_def": "The sections of a custom format, copied onto the note so a later change to the format cannot change the note. Structure, not figures.",

@@ -21,7 +21,21 @@ import { allowance } from "./modelCalls";
 import { ModelDeclined, ModelTimedOut, ModelUnreadable } from "./model/types";
 import { StandinCannot } from "./model/standin";
 import { inOrg } from "./wall";
-import { CSS, esc, ICON, JS, MANIFEST, OFFLINE, bindLabels, page, PWA_JS, RECORD_JS, SW_JS, type PageOpts } from "./views/layout";
+import {
+  CSS,
+  esc,
+  ICON,
+  JS,
+  MANIFEST,
+  OFFLINE,
+  bindLabels,
+  page,
+  PWA_JS,
+  RECORD_JS,
+  SW_JS,
+  UPLOAD_JS,
+  type PageOpts,
+} from "./views/layout";
 import { register as account } from "./routes/account";
 import { register as visits } from "./routes/visits";
 import { register as notes } from "./routes/notes";
@@ -104,7 +118,7 @@ export function createApp(db: Db): express.Express {
     res.send(OFFLINE);
   });
   app.get("/record.js", (_req, res) => {
-    res.type("js").send(RECORD_JS);
+    res.type("js").send(RECORD_JS + UPLOAD_JS);
   });
   app.use(cookieParser());
   app.use(express.urlencoded({ extended: false, limit: "1mb" }));

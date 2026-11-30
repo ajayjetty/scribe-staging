@@ -7,6 +7,7 @@ import { lockDemoSignIns, seedDemo } from "./demo/seed";
 import { getModel } from "./model";
 import { log } from "./log";
 import { purgeRecordings } from "./recordings";
+import { emptyOldUploads } from "./uploads";
 
 async function main(): Promise<void> {
   const problems = startupProblems(env);
@@ -42,8 +43,15 @@ async function main(): Promise<void> {
       })
       .catch((e) => log.error("job.failed", safeErrorLine("JOB", "remove recordings past their keep time", e)));
   };
+  const emptyOld = (): void => {
+    emptyOldUploads(db).catch((e) => log.error("job.failed", safeErrorLine("JOB", "empty uploads nobody finished", e)));
+  };
   purge();
-  const purging = setInterval(purge, 3600_000);
+  emptyOld();
+  const purging = setInterval(() => {
+    purge();
+    emptyOld();
+  }, 3600_000);
   purging.unref();
   const stop = (): void => {
     server.close(() => {

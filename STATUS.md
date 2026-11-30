@@ -104,9 +104,23 @@ The README now covers what Scribe is, who it is for, a real screenshot, a quicks
 | 64 | A document filled again keeps the earlier one, marked replaced. An approved one stays in force until the new one is approved. Migration 020 | `tests/versions.test.ts` "a document filled again" |
 | 65 | A second, different clinician for chosen document kinds. The rule in force at the first yes is kept on the document, and the database refuses the same person. Migration 022 | `tests/second.test.ts` |
 | 66 | Recipient directory (specialists, payers, facilities) as typed records; a picked recipient fills the letter, which keeps its words if the entry is removed. Migration 021 | `tests/recipients.test.ts` |
+| 43 | A long recording is sent in parts and goes on after a dropped connection; its SHA-256 is checked before use; its audio is emptied when the visit is saved or after a day. Migration 024. In a browser on 2026-11-29, a 2.5 MB recording whose second part was cut went on from where it was | `tests/uploads.test.ts` |
 | 46 | Word error rate on made-up recordings; on a Mac it makes them with the system's synthetic voices. The table prints; no real transcriber has been run, so no rate is known | `tests/wer.test.ts`; `npm run eval:audio -- --make 2` on 2026-11-29 |
 | 67 | Template library page, every example built and uploaded by a test | `docs/templates/README.md`, `tests/templatelibrary.test.ts` |
 | 68 | Blog draft 4, not published | `docs/blog/04-your-own-forms.md` |
+
+**V2 tasks left, each waiting for someone or something:** 21 and 22 (a key on file here, a local model server), 37 (a download: whisper.cpp or faster-whisper), 39 (a real transcriber that returns times, with a kept recording, and a listen), 51 (the offline worker in a real phone browser). The broad model run is done; the two short runs under "Broad real-model run: result" are still to be run.
+
+**Proposed next items, for the desk to choose (none started):**
+
+1. Retry once on a dropped connection, counted in the call log: 1 of 125 real requests failed that way and lost a draft. Small, no paid run needed.
+2. Tasks 155 and 154: password reset by a one-time link, then a second sign-in factor. The two sign-in gaps listed first in `KNOWN_ISSUES.md`.
+3. Task 160: retention and removing a patient's data on request, with a signed record. Needs the owner's decision first, because the rule is that rows are never wiped.
+4. Task 131: search across patients, visits and documents inside the wall.
+5. Task 159: audit trail filter and export.
+6. Tasks 119 and 128: a work queue per role, and a manager's daily counts.
+
+My order would be 1, 2, 4, 5, 6, and 3 when the owner has decided.
 
 ## What this is
 

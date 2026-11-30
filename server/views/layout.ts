@@ -104,6 +104,24 @@ button,.btn{padding:9px 14px}button.small{padding:6px 10px;font-size:13px}input,
 
 /** One small script: clicking a note line shows its words in the transcript. No framework. */
 /** Recording in the browser: start, pause, resume, stop, discard. The finished recording is put into the form's file box; nothing is sent until the form is saved. */
+/** Sends a recording in parts when the visit is saved, and goes on from where it was after a dropped connection. */
+export const UPLOAD_JS = `
+(function(){var form=document.querySelector('form[action="/visits"]');if(!form||!window.crypto||!crypto.subtle)return;
+var file=form.querySelector('input[type=file][name=file]'),say=document.createElement('p');say.className='muted';say.setAttribute('role','status');form.appendChild(say);
+var csrf=form.querySelector('[name=_csrf]').value,busy=false;
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function ask(url,opt){for(;;){var res;try{res=await fetch(url,opt)}catch(e){say.textContent='The connection dropped. The recording is safe in this page. Trying again...';await wait(3000);continue}
+if(res.ok)return res.json();throw new Error('The recording could not be uploaded. Your form is still here; press Save visit to try again.')}}
+form.addEventListener('submit',function(e){var f=file&&file.files[0];if(busy){e.preventDefault();return}
+if(!f||f.type.indexOf('audio/')!==0||f.size<2097152)return;e.preventDefault();busy=true;
+(async function(){try{say.textContent='Preparing the recording...';var buf=await f.arrayBuffer();var hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf))).map(function(b){return('0'+b.toString(16)).slice(-2)}).join('');
+var begin=function(){return ask('/uploads',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','x-csrf-token':csrf},body:new URLSearchParams({name:f.name,mime:f.type,size:String(f.size),sha256:hash})})};
+var up=await begin(),at=up.received;
+while(at<f.size){say.textContent='Uploading the recording: '+Math.floor(100*at/f.size)+'%';
+var r=await ask('/uploads/'+up.id+'/parts?start='+at,{method:'POST',headers:{'content-type':'application/octet-stream','x-csrf-token':csrf},body:buf.slice(at,Math.min(at+up.part,f.size))});at=r.received}
+say.textContent='Uploaded. Turning it into a transcript...';var h=document.createElement('input');h.type='hidden';h.name='uploadId';h.value=up.id;form.appendChild(h);file.value='';form.submit();
+}catch(err){busy=false;say.textContent=err.message}})()})})();
+`;
 export const RECORD_JS = `
 (function(){var box=document.getElementById('recorder');if(!box)return;var file=document.querySelector('input[type=file][name=file]');
 var state=box.querySelector('[data-state]'),clock=box.querySelector('[data-clock]'),B=function(n){return box.querySelector('[data-do='+n+']')};

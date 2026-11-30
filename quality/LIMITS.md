@@ -10,6 +10,8 @@ Reviewed 2026-11-21. The rule: cost and size are measured and warned about. They
 | Transcript sent to a model in one call | 24,000 characters | `server/model/llm.ts` (`PART_CHARS`) | Not a cut: a longer visit is drafted in parts, between speakers' turns, and joined. `tests/model.test.ts` "a long visit" |
 | Model calls in a month | Set by the organisation's admin; none by default | `server/modelCalls.ts` | A warning on every page from four fifths; at the limit a new draft is refused before any call, with the reason and who can raise it. A call already running is never stopped. Notes can still be written and signed by hand |
 | Time one request to the model may take | 300 seconds, or `MODEL_TIMEOUT_SECONDS` | `server/model/llm.ts` | The person is told the model did not answer within that many seconds and that nothing was drafted. Not sent again. Logged as timed out |
+| One part of a recording | 1 MB | `server/uploads.ts` | A larger part is refused with the reason. The page sends parts of the size the server asks for |
+| An upload nobody finishes | 1 day | `server/uploads.ts` | Its audio is emptied; the person uploads again |
 | Time one recording may take to transcribe | 600 seconds, or `TRANSCRIBE_TIMEOUT_SECONDS` | `server/transcribe/index.ts` | The person is told the server did not answer within that many seconds and that nothing was saved |
 | Word list for the transcriber | 500 entries | `server/routes/admin.ts` | Saving a longer list is refused with the count. The whole saved list is sent as the hint; nothing is trimmed |
 | Reminder beside the record button | 600 characters | `server/routes/admin.ts` | Saving a longer one is refused with the count |

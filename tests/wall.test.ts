@@ -30,6 +30,8 @@ const WALLED = [
   "model_calls",
   "note_formats",
   "recipients",
+  "uploads",
+  "upload_parts",
 ];
 
 describe("the wall", () => {

@@ -30,8 +30,8 @@
     "reviewed": "2026-11-21"
   },
   "server/index.ts": {
-    "count": 2,
-    "whatHappens": "A failed run of the recording removal job is written to the log in the safe one-line form. A failure during start is printed and the process exits.",
+    "count": 3,
+    "whatHappens": "A failed run of the recording removal job is written to the log in the safe one-line form. A failure during start is printed and the process exits. The third writes the same safe line when emptying unfinished uploads fails; the next hourly run tries again.",
     "reviewed": "2026-11-21"
   },
   "server/model/llm.ts": {
