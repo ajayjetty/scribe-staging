@@ -186,7 +186,9 @@ describe("refusals on documents and codes", () => {
     const id = await inA((q) => createDocument(q, doc, ctx, templateId));
     for (const f of (await inA((q) => getDocument(q, id))).fields.filter((x) => !x.value || x.source === "untraced"))
       await inA((q) => editField(q, doc, f.id, "Typed by a person"));
-    const stale = await inA((q) => createDocument(q, doc, ctx, templateId));
+    const otherTemplate = (await inA((q) => q("SELECT id FROM form_templates WHERE kind = 'lab_requisition' ORDER BY id LIMIT 1")))[0]
+      .id as number;
+    const stale = await inA((q) => createDocument(q, doc, ctx, otherTemplate));
     for (const f of (await inA((q) => getDocument(q, stale))).fields.filter((x) => !x.value || x.source === "untraced"))
       await inA((q) => editField(q, doc, f.id, "Typed by a person"));
     await inA((q) => approveDocument(q, doc, id, true));

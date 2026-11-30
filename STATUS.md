@@ -91,6 +91,15 @@ Quickstart checked again after the fixes, from a clean clone at `8fd0116`: `npm 
 
 The README now covers what Scribe is, who it is for, a real screenshot, a quickstart, configuration, architecture, use cases, clinical safety limits, known issues, tests, roadmap and contributing. Issue forms and a pull request template are in `.github/`. Quickstart proof: from a clean clone at `933de73` on Node 22.20, `npm ci`, `npm run demo`, a sign-in and all 220 tests passed. Nothing was published and no paid call was made.
 
+## Branch `v2-work` (started 2026-11-29)
+
+`main` is the hand-test build and stays as it is. New roadmap work is on `v2-work`, pushed after each item, so it cannot disturb the hand test. This follows the desk's instruction to go on with the next roadmap items before V1 is tagged; it changes the earlier rule that V2 waits. Every tick here is marked "early" and counts only when V2 becomes current. Merge to `main` after the hand test, with the owner's yes.
+
+| Task | What | Proof |
+|---|---|---|
+| 61 | A letterhead is never written into unless a blank is marked in it. Found on the way: a blank marked only in a header was neither listed nor filled, so a letter could leave with it standing. Both fixed | `tests/versions.test.ts` "an organisation's letterhead" |
+| 64 | A document filled again keeps the earlier one, marked replaced. An approved one stays in force until the new one is approved. Migration 020 | `tests/versions.test.ts` "a document filled again" |
+
 ## What this is
 
 Scribe: a free, open-source (MIT) AI scribe for healthcare that also fills the paperwork after the visit. The clinician reviews and signs every note. Read `README.md`, then `DESIGN.md`.

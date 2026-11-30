@@ -79,10 +79,10 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 58. [ ] Underscore and bracket-free blanks in uploaded Word templates, named by the admin. Proof: test on a template with `Name: ______`.
 59. [ ] Optional clauses in a template, included by a typed rule. Proof: test: clause appears only when a plan item of that kind exists.
 60. [ ] Tables in documents (medication list, problem list) filled as real table rows. Proof: test opens the file and counts rows.
-61. [ ] Letterhead check: header and footer of the organisation's file are never written into unless a blank is marked. Proof: test.
+61. [x] Letterhead check: header and footer of the organisation's file are never written into unless a blank is marked. Proof: test. **(early, re-verify at V2; does not count yet)**
 62. [x] Batch: fill every document a signed note calls for in one step. Proof: test: referral and prior authorization both drafted from one note with both plan items. **(early, re-verify at V2; does not count yet)**
 63. [x] Suggest which documents a signed note calls for, from its typed plan items. Proof: test: knee visit suggests referral and prior authorization. **(early, re-verify at V2; does not count yet)**
-64. [ ] Document versions: a refilled document keeps the earlier one, marked replaced. Proof: test.
+64. [x] Document versions: a refilled document keeps the earlier one, marked replaced. Proof: test. **(early, re-verify at V2; does not count yet)**
 65. [ ] Second approver rule an organisation can turn on for chosen document kinds. Proof: test: download refused until both yeses.
 66. [ ] Recipient directory (specialists, payers) as typed records used by letters. Proof: kind in `server/kinds.ts`; letter fills the address.
 67. [ ] Template library page with made-up examples a builder can copy. Proof: `docs/templates/`.

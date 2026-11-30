@@ -11,7 +11,7 @@ import type { Q, Row } from "./db";
 import { audit, changed } from "./audit";
 import { fingerprint, Refused, requireApproval } from "./approvals";
 import { makeDocx, type Para } from "./docxBuild";
-import { fillDocx, textOf, wordText } from "./engine/docx";
+import { fillDocx, letterheadWords, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
 import { formatOf, NotValid, type Part, NotFound } from "./kinds";
 import { getNote, requireIntact, sayMedication, unclearDoses, type FullNote, type User } from "./notes";
@@ -198,7 +198,7 @@ export const plainSourceLines = (full: FullNote): string[] => {
 /** Blanks are written in square brackets: [Patient Name]. A format a blank is written in, never a reading of words. */
 export function blanksOf(docx: Buffer): string[] {
   const seen = new Set<string>();
-  for (const m of textOf(docx).matchAll(/\[[^\[\]\n]{1,80}\]/g)) seen.add(m[0]);
+  for (const m of `${textOf(docx)}\n${letterheadWords(docx)}`.matchAll(/\[[^\[\]\n]{1,80}\]/g)) seen.add(m[0]);
   return [...seen];
 }
 
@@ -567,6 +567,12 @@ export async function createDocument(q: Q, user: User, ctx: Context, templateId:
       [user.orgId, ctx.full.note.id, ctx.full.note.version, t.id, t.kind, t.name, user.id],
     )
   )[0];
+  // Filling again replaces the earlier draft. An approved one stays in force until this one is approved.
+  await q("UPDATE documents SET status = 'replaced' WHERE note_id = $1 AND template_id = $2 AND status = 'draft' AND id <> $3", [
+    ctx.full.note.id,
+    t.id,
+    doc.id,
+  ]);
   for (const token of t.tokens) {
     const key: string | undefined = t.blank_map[token];
     const f = key && FIELDS[key] ? FIELDS[key].fill(ctx) : { value: null, source: "record" as const, ref: "", words: null };
@@ -636,7 +642,7 @@ export async function getDocument(q: Q, id: number): Promise<FullDocument> {
       field: f.field,
     })),
   );
-  const current = doc.note_status === "signed" && doc.status !== "out_of_date";
+  const current = doc.note_status === "signed" && doc.status !== "out_of_date" && doc.status !== "replaced";
   if (t.file_type === "pdf") {
     // A PDF form's preview is its fields in the form's order: the page itself is seen in the downloaded file.
     const text = t.tokens.map((name) => `${name}: ${values[name] ?? "(empty)"}`).join("\n");
@@ -674,6 +680,7 @@ export async function getDocument(q: Q, id: number): Promise<FullDocument> {
 export async function editField(q: Q, user: User, fieldId: number, value: string): Promise<number> {
   const f = (await q("SELECT f.*, d.status FROM document_fields f JOIN documents d ON d.id = f.document_id WHERE f.id = $1", [fieldId]))[0];
   if (!f) throw new NotFound("That blank was not found.");
+  if (f.status === "replaced") throw new Refused("This document was replaced by a newer one and cannot be changed.", 409);
   if (f.status !== "draft") throw new Refused("An approved document cannot be changed.", 409);
   await q("UPDATE document_fields SET value = $1, source = 'clinician', edited_by = $2, edited_at = now() WHERE id = $3", [
     value.trim() || null,
@@ -695,6 +702,7 @@ export async function editField(q: Q, user: User, fieldId: number, value: string
 export async function approveDocument(q: Q, user: User, id: number, saidYes: boolean): Promise<void> {
   requireApproval("approve_document", user.role, saidYes);
   const d = await getDocument(q, id);
+  if (d.doc.status === "replaced") throw new Refused("This document was replaced by a newer one. Open the newer one.", 409);
   if (d.doc.status === "approved") throw new Refused("This document is already approved.", 409);
   if (!d.current)
     throw new Refused("The note was corrected after this document was made. Make the document again from the current signed note.", 409);
@@ -703,6 +711,12 @@ export async function approveDocument(q: Q, user: User, id: number, saidYes: boo
   await q("UPDATE documents SET status = 'approved', approved_by = $1, approved_at = now(), approved_hash = $2 WHERE id = $3", [
     user.id,
     docFingerprint(d.doc, d.fields),
+    id,
+  ]);
+  // The one approved before it, if any, is no longer the one in force.
+  await q("UPDATE documents SET status = 'replaced' WHERE note_id = $1 AND template_id = $2 AND status = 'approved' AND id <> $3", [
+    d.doc.note_id,
+    d.doc.template_id,
     id,
   ]);
   await audit(q, user, "approve_document", { kind: "document", id }, d.doc.title, [
@@ -714,6 +728,7 @@ export async function approveDocument(q: Q, user: User, id: number, saidYes: boo
 export async function exportDocument(q: Q, user: User, id: number): Promise<{ fileName: string; file: Buffer; fileType: "docx" | "pdf" }> {
   requireApproval("export_document", user.role, true);
   const d = await getDocument(q, id);
+  if (d.doc.status === "replaced") throw new Refused("This document was replaced by a newer one. Open the newer one.", 409);
   if (d.doc.status !== "approved")
     throw new Refused(
       d.doc.status === "out_of_date"
@@ -756,8 +771,12 @@ export async function createCalledFor(
       continue;
     }
     if (
-      (await q("SELECT 1 FROM documents WHERE note_id = $1 AND template_id = $2 AND status <> 'out_of_date'", [ctx.full.note.id, t.id]))
-        .length
+      (
+        await q("SELECT 1 FROM documents WHERE note_id = $1 AND template_id = $2 AND status NOT IN ('out_of_date', 'replaced')", [
+          ctx.full.note.id,
+          t.id,
+        ])
+      ).length
     )
       continue;
     made.push({ id: await createDocument(q, user, ctx, t.id), title: t.name });

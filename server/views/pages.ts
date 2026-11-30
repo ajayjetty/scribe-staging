@@ -331,9 +331,11 @@ export function documentPage(d: FullDocument, user: User, csrf: string): Html {
   const status =
     d.doc.status === "approved"
       ? `<p>${tag("approved")} Approved by <b>${esc(d.doc.approved_by_name)}</b> on ${esc(when(d.doc.approved_at))}. ${d.current ? `<a class="btn" href="/documents/${d.doc.id}/download">Download ${d.fileType === "pdf" ? "PDF" : "Word file"}</a>${d.fileType === "docx" ? ` <a class="btn quiet" href="/documents/${d.doc.id}/download?as=pdf">Download as plain PDF</a>` : ""}` : ""}</p>`
-      : d.doc.status === "out_of_date"
-        ? `<p class="flash bad">This document is out of date: the note was corrected after it was made. It cannot be approved or downloaded. Make it again from the current signed note.</p>`
-        : "";
+      : d.doc.status === "replaced"
+        ? `<p class="flash bad">This document was replaced by a newer one. It is kept as a record and cannot be edited, approved or downloaded.</p>`
+        : d.doc.status === "out_of_date"
+          ? `<p class="flash bad">This document is out of date: the note was corrected after it was made. It cannot be approved or downloaded. Make it again from the current signed note.</p>`
+          : "";
   return `<p><a href="/visits/${d.doc.visit_id}">Back to the visit</a></p><h1>${esc(d.doc.title)} ${tag(d.doc.status)}</h1>${status}
     <div class="flash ${d.check.problems ? "bad" : ""}">${esc(d.check.headline)}</div>
     ${d.warnings.map((x) => `<div class="flash bad">${esc(x)}</div>`).join("")}

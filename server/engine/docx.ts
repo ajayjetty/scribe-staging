@@ -251,6 +251,16 @@ export function textOf(buffer: Buffer): string {
   return wordText(buffer, "form");
 }
 const LETTERHEAD_PART = /^word\/(header|footer)\d*\.xml$/;
+/** The words in a file's headers and footers, so a blank marked only there is found too. */
+export function letterheadWords(buffer: Buffer): string {
+  const zip = new PizZip(buffer);
+  return zip
+    .file(LETTERHEAD_PART)
+    .map((part) => xmlToText(part.asText()))
+    .join("\n");
+}
+/** A blank in square brackets. In a letterhead it is replaced where it stands; nothing else there is written into. */
+const inBrackets = (t: string): boolean => t.startsWith("[") && t.endsWith("]");
 function writtenAsBlank(token: string): boolean {
   const t = String(token ?? "").trim();
   if (t.length < 2) return false;
@@ -475,7 +485,11 @@ export function fillDocx(
     !naming[t]!.part &&
     (naming[t]!.everyPlace === true || (naming[t]!.ofRecord === true && naming[t]!.everyPlace !== false));
   const forLetterhead = Object.entries(values).filter(
-    ([t, v]) => (v ?? "").trim() && (writtenAsBlank(t) || sameEverywhere(t)) && !refused.has(t) && (!naming?.[t]?.part || everywhere(t)),
+    ([t, v]) =>
+      (v ?? "").trim() &&
+      (writtenAsBlank(t) || inBrackets(t) || sameEverywhere(t)) &&
+      !refused.has(t) &&
+      (!naming?.[t]?.part || everywhere(t)),
   );
   if (forLetterhead.length) {
     for (const part of zip.file(LETTERHEAD_PART)) {
@@ -486,7 +500,7 @@ export function fillDocx(
       );
       let wrote = false;
       for (const [t, v] of forLetterhead) {
-        if (!writtenAsBlank(t)) {
+        if (!writtenAsBlank(t) && !inBrackets(t)) {
           const next = replaceWholeWords(px, t, v.trim());
           if (next === px) continue;
           px = next;

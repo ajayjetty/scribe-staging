@@ -15,4 +15,6 @@ Patterns rewritten small from the engine, not copied: `server/wall.ts` (from `se
 
 On 2026-11-21 every function in these files that Scribe does not use was removed (`docx.ts`, `redline.ts`, `loginLimit.ts`), so they are now cut-down copies: a fix in the engine has to be carried across by hand, function by function. `npm run check:unused` keeps unused code from coming back.
 
+On 2026-11-29 `docx.ts` gained `letterheadWords` and fills bracketed blanks in headers and footers; the engine itself does not.
+
 If you change `docx.ts`, run `npm test`: the template tests fill real Word files.
