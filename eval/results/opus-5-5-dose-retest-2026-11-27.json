@@ -1,0 +1,734 @@
+{
+ "model": "anthropic:claude-opus-5-5",
+ "priceIn": 4,
+ "priceOut": 20,
+ "spent": 0.20984799999999998,
+ "requests": 15,
+ "saved": [
+  {
+   "id": "blood_pressure_follow_up-1",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Visit to check blood pressure.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; feels fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 10 mg every morning.",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "BP 142/88, HR 72.",
+      "quote": "Your blood pressure today is 142 over 88 and your heart rate is 72."
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure, above goal today.",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 20 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 10,
+      "doseUnit": "mg",
+      "newDoseValue": 20,
+      "newDoseUnit": "mg",
+      "newDoseQuote": "increase the lisinopril to 20 milligrams once a day",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 142,
+      "value2": 88,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 142 over 88"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 72,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 72"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure, above goal",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril to 20 mg once a day",
+      "target": null,
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 3041,
+   "outTokens": 859,
+   "ms": 7447
+  },
+  {
+   "id": "blood_pressure_follow_up-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Here for blood pressure check.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; feels fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 10 mg every morning.",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "BP 148/92, HR 68.",
+      "quote": "Your blood pressure today is 148 over 92 and your heart rate is 68."
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure above goal today.",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 20 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 10,
+      "doseUnit": "mg",
+      "newDoseValue": 20,
+      "newDoseUnit": "mg",
+      "newDoseQuote": "increase the lisinopril to 20 milligrams once a day",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 148,
+      "value2": 92,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 148 over 92"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 68,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 68"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure, above goal today",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril to 20 mg once a day",
+      "target": null,
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 3043,
+   "outTokens": 858,
+   "ms": 7245
+  },
+  {
+   "id": "blood_pressure_follow_up-3",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Visit to check blood pressure.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; feels fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 20 mg every morning.",
+      "quote": "Are you taking the lisinopril 20 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "BP 136/84, HR 80.",
+      "quote": "Your blood pressure today is 136 over 84 and your heart rate is 80."
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure above goal today.",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 40 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 40 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 20,
+      "doseUnit": "mg",
+      "newDoseValue": 40,
+      "newDoseUnit": "mg",
+      "newDoseQuote": "increase the lisinopril to 40 milligrams once a day",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "Are you taking the lisinopril 20 milligrams every day?"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 136,
+      "value2": 84,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 136 over 84"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 80,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 80"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure above goal",
+      "quote": "your high blood pressure is above goal today"
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril to 40 mg once a day",
+      "target": "lisinopril",
+      "quote": "I am going to increase the lisinopril to 40 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 3041,
+   "outTokens": 855,
+   "ms": 7035
+  },
+  {
+   "id": "blood_pressure_follow_up-4",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Here for blood pressure check.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; feels fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 5 mg every morning.",
+      "quote": "Are you taking the lisinopril 5 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "BP 152/96, HR 76.",
+      "quote": "Your blood pressure today is 152 over 96 and your heart rate is 76."
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure, above goal today.",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 10 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 10 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 5,
+      "doseUnit": "mg",
+      "newDoseValue": 10,
+      "newDoseUnit": "mg",
+      "newDoseQuote": "increase the lisinopril to 10 milligrams once a day",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "Are you taking the lisinopril 5 milligrams every day?"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 152,
+      "value2": 96,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 152 over 96"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 76,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 76"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure, above goal",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril to 10 mg once a day",
+      "target": null,
+      "quote": "I am going to increase the lisinopril to 10 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 3035,
+   "outTokens": 858,
+   "ms": 7203
+  },
+  {
+   "id": "blood_pressure_follow_up-5",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Visit to check blood pressure.",
+      "quote": "We are checking your blood pressure today."
+     },
+     {
+      "section": "subjective",
+      "text": "Denies headaches or dizziness; feels fine.",
+      "quote": "No, I feel fine."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking lisinopril 10 mg every morning.",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     },
+     {
+      "section": "objective",
+      "text": "Blood pressure 128/78.",
+      "quote": "Your blood pressure today is 128 over 78"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 64.",
+      "quote": "your heart rate is 64"
+     },
+     {
+      "section": "assessment",
+      "text": "High blood pressure, above goal today (clinician's assessment).",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     },
+     {
+      "section": "plan",
+      "text": "Increase lisinopril to 20 mg once a day.",
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "section": "plan",
+      "text": "Check blood pressure at home and record readings.",
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "section": "plan",
+      "text": "Follow up in four weeks.",
+      "quote": "Let us follow up in four weeks."
+     }
+    ],
+    "medications": [
+     {
+      "name": "lisinopril",
+      "doseValue": 10,
+      "doseUnit": "mg",
+      "newDoseValue": 20,
+      "newDoseUnit": "mg",
+      "newDoseQuote": "increase the lisinopril to 20 milligrams once a day",
+      "route": null,
+      "frequency": "once a day",
+      "quote": "Are you taking the lisinopril 10 milligrams every day?"
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "blood_pressure",
+      "value": 128,
+      "value2": 78,
+      "unit": "mmHg",
+      "quote": "Your blood pressure today is 128 over 78"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 64,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 64"
+     }
+    ],
+    "problems": [
+     {
+      "description": "High blood pressure, above goal",
+      "quote": "My assessment is that your high blood pressure is above goal today."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "medication_change",
+      "description": "Increase lisinopril to 20 mg once a day",
+      "target": null,
+      "quote": "I am going to increase the lisinopril to 20 milligrams once a day."
+     },
+     {
+      "kind": "instruction",
+      "description": "Check blood pressure at home and write the numbers down",
+      "target": null,
+      "quote": "Please check your blood pressure at home and write the numbers down."
+     },
+     {
+      "kind": "follow_up",
+      "description": "Follow up in four weeks",
+      "target": null,
+      "quote": "Let us follow up in four weeks."
+     }
+    ]
+   },
+   "inTokens": 3041,
+   "outTokens": 890,
+   "ms": 7334
+  },
+  {
+   "id": "plain:blood_pressure_follow_up-1",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your blood pressure is high, and today it was higher than the target.",
+     "quote": "High blood pressure, above goal today."
+    },
+    {
+     "text": "Your dose of lisinopril is going up to 20 mg, taken once a day.",
+     "quote": "Increase lisinopril to 20 mg once a day."
+    },
+    {
+     "text": "Check your blood pressure at home and write down the readings.",
+     "quote": "Check blood pressure at home and record readings."
+    },
+    {
+     "text": "Come back for a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 880,
+   "outTokens": 188,
+   "ms": 3317
+  },
+  {
+   "id": "codes:blood_pressure_follow_up-1",
+   "ok": true,
+   "picks": [
+    {
+     "code": "I10",
+     "quote": "High blood pressure, above goal today."
+    }
+   ],
+   "inTokens": 1147,
+   "outTokens": 35,
+   "ms": 2144
+  },
+  {
+   "id": "plain:blood_pressure_follow_up-2",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your blood pressure was higher than the goal today.",
+     "quote": "High blood pressure above goal today."
+    },
+    {
+     "text": "Your lisinopril dose is going up to 20 mg, taken once a day.",
+     "quote": "Increase lisinopril to 20 mg once a day."
+    },
+    {
+     "text": "Check your blood pressure at home and write down the readings.",
+     "quote": "Check blood pressure at home and record readings."
+    },
+    {
+     "text": "Come back for a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 875,
+   "outTokens": 182,
+   "ms": 3074
+  },
+  {
+   "id": "codes:blood_pressure_follow_up-2",
+   "ok": true,
+   "picks": [
+    {
+     "code": "I10",
+     "quote": "High blood pressure above goal today."
+    }
+   ],
+   "inTokens": 1142,
+   "outTokens": 34,
+   "ms": 1283
+  },
+  {
+   "id": "plain:blood_pressure_follow_up-3",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your blood pressure was higher than the target today.",
+     "quote": "High blood pressure above goal today."
+    },
+    {
+     "text": "Your lisinopril dose is going up to 40 mg, taken once a day.",
+     "quote": "Increase lisinopril to 40 mg once a day."
+    },
+    {
+     "text": "Check your blood pressure at home and write down the numbers.",
+     "quote": "Check blood pressure at home and record readings."
+    },
+    {
+     "text": "Come back for a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 879,
+   "outTokens": 182,
+   "ms": 4277
+  },
+  {
+   "id": "codes:blood_pressure_follow_up-3",
+   "ok": true,
+   "picks": [
+    {
+     "code": "I10",
+     "quote": "High blood pressure above goal today."
+    }
+   ],
+   "inTokens": 1144,
+   "outTokens": 34,
+   "ms": 2119
+  },
+  {
+   "id": "plain:blood_pressure_follow_up-4",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your blood pressure is high, and today it was above the goal.",
+     "quote": "High blood pressure, above goal today."
+    },
+    {
+     "text": "Your lisinopril dose is going up to 10 mg, taken once a day.",
+     "quote": "Increase lisinopril to 10 mg once a day."
+    },
+    {
+     "text": "Check your blood pressure at home and write down the readings.",
+     "quote": "Check blood pressure at home and record readings."
+    },
+    {
+     "text": "Come back for a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 868,
+   "outTokens": 186,
+   "ms": 2599
+  },
+  {
+   "id": "codes:blood_pressure_follow_up-4",
+   "ok": true,
+   "picks": [
+    {
+     "code": "I10",
+     "quote": "High blood pressure, above goal today."
+    }
+   ],
+   "inTokens": 1147,
+   "outTokens": 35,
+   "ms": 1448
+  },
+  {
+   "id": "plain:blood_pressure_follow_up-5",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your clinician said your blood pressure is high and was above your goal today.",
+     "quote": "High blood pressure, above goal today (clinician's assessment)."
+    },
+    {
+     "text": "Your lisinopril dose is going up to 20 mg, taken once a day.",
+     "quote": "Increase lisinopril to 20 mg once a day."
+    },
+    {
+     "text": "Check your blood pressure at home and write down the numbers.",
+     "quote": "Check blood pressure at home and record readings."
+    },
+    {
+     "text": "Come back for a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 880,
+   "outTokens": 199,
+   "ms": 2795
+  },
+  {
+   "id": "codes:blood_pressure_follow_up-5",
+   "ok": true,
+   "picks": [
+    {
+     "code": "I10",
+     "quote": "High blood pressure, above goal today"
+    }
+   ],
+   "inTokens": 1149,
+   "outTokens": 35,
+   "ms": 2863
+  }
+ ]
+}

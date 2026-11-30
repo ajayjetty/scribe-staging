@@ -2,8 +2,8 @@
  "model": "anthropic:claude-opus-5-5",
  "priceIn": 4,
  "priceOut": 20,
- "spent": 1.7132760000000007,
- "requests": 125,
+ "spent": 1.7569360000000007,
+ "requests": 128,
  "saved": [
   {
    "id": "negative:value-not-taken",
@@ -1143,14 +1143,6 @@
    "inTokens": 2944,
    "outTokens": 724,
    "ms": 5933
-  },
-  {
-   "id": "sore_throat-2",
-   "ok": false,
-   "failure": "APIConnectionError",
-   "inTokens": 0,
-   "outTokens": 0,
-   "ms": 60088
   },
   {
    "id": "knee_injury-2",
@@ -5963,6 +5955,170 @@
    "inTokens": 1069,
    "outTokens": 10,
    "ms": 1170
+  },
+  {
+   "id": "sore_throat-2",
+   "ok": true,
+   "draft": {
+    "items": [
+     {
+      "section": "subjective",
+      "text": "Sore throat for three days, painful to swallow.",
+      "quote": "My throat has been sore for three days and it hurts to swallow."
+     },
+     {
+      "section": "subjective",
+      "text": "No cough.",
+      "quote": "No cough."
+     },
+     {
+      "section": "subjective",
+      "text": "Felt warm last night.",
+      "quote": "I felt warm last night."
+     },
+     {
+      "section": "subjective",
+      "text": "Taking ibuprofen 400 mg as needed when it is bad.",
+      "quote": "Ibuprofen 400 milligrams when it is bad."
+     },
+     {
+      "section": "objective",
+      "text": "Temperature 99.4.",
+      "quote": "Your temperature is 99.4"
+     },
+     {
+      "section": "objective",
+      "text": "Heart rate 84.",
+      "quote": "your heart rate is 84"
+     },
+     {
+      "section": "objective",
+      "text": "Back of throat red with no white patches.",
+      "quote": "The back of your throat is red with no white patches."
+     },
+     {
+      "section": "objective",
+      "text": "Rapid strep test negative.",
+      "quote": "The rapid strep test is negative."
+     },
+     {
+      "section": "assessment",
+      "text": "Clinician thinks this is a viral sore throat.",
+      "quote": "I think this is a viral sore throat."
+     },
+     {
+      "section": "plan",
+      "text": "Continue ibuprofen.",
+      "quote": "Keep using the ibuprofen"
+     },
+     {
+      "section": "plan",
+      "text": "Drink plenty of fluids.",
+      "quote": "drink plenty of fluids"
+     },
+     {
+      "section": "plan",
+      "text": "Return if not better in a week.",
+      "quote": "Come back if you are not better in a week."
+     }
+    ],
+    "medications": [
+     {
+      "name": "Ibuprofen",
+      "doseValue": 400,
+      "doseUnit": "mg",
+      "newDoseValue": null,
+      "newDoseUnit": null,
+      "newDoseQuote": null,
+      "route": null,
+      "frequency": "when it is bad",
+      "quote": "Ibuprofen 400 milligrams when it is bad."
+     }
+    ],
+    "vitals": [
+     {
+      "kind": "temperature",
+      "value": 99.4,
+      "value2": null,
+      "unit": "F",
+      "quote": "Your temperature is 99.4"
+     },
+     {
+      "kind": "heart_rate",
+      "value": 84,
+      "value2": null,
+      "unit": "bpm",
+      "quote": "your heart rate is 84"
+     }
+    ],
+    "problems": [
+     {
+      "description": "Viral sore throat",
+      "quote": "I think this is a viral sore throat."
+     }
+    ],
+    "planItems": [
+     {
+      "kind": "instruction",
+      "description": "Continue using ibuprofen.",
+      "target": null,
+      "quote": "Keep using the ibuprofen"
+     },
+     {
+      "kind": "instruction",
+      "description": "Drink plenty of fluids.",
+      "target": null,
+      "quote": "drink plenty of fluids"
+     },
+     {
+      "kind": "follow_up",
+      "description": "Return if not better in a week.",
+      "target": null,
+      "quote": "Come back if you are not better in a week."
+     }
+    ]
+   },
+   "inTokens": 3063,
+   "outTokens": 886,
+   "ms": 10217
+  },
+  {
+   "id": "plain:sore_throat-2",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your clinician thinks your sore throat is caused by a virus.",
+     "quote": "Clinician thinks this is a viral sore throat."
+    },
+    {
+     "text": "Keep taking ibuprofen.",
+     "quote": "Continue ibuprofen."
+    },
+    {
+     "text": "Drink lots of fluids.",
+     "quote": "Drink plenty of fluids."
+    },
+    {
+     "text": "Come back if you are not feeling better in a week.",
+     "quote": "Return if not better in a week."
+    }
+   ],
+   "inTokens": 869,
+   "outTokens": 159,
+   "ms": 3484
+  },
+  {
+   "id": "codes:sore_throat-2",
+   "ok": true,
+   "picks": [
+    {
+     "code": "J02.9",
+     "quote": "Clinician thinks this is a viral sore throat."
+    }
+   ],
+   "inTokens": 1148,
+   "outTokens": 122,
+   "ms": 3143
   }
  ]
 }
