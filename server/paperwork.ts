@@ -11,7 +11,7 @@ import type { Q, Row } from "./db";
 import { audit, changed } from "./audit";
 import { fingerprint, Refused, requireApproval } from "./approvals";
 import { makeDocx, type Para } from "./docxBuild";
-import { fillDocx, letterheadWords, textOf, wordText } from "./engine/docx";
+import { fillDocx, letterheadWords, nameUnderscores, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
 import { formatOf, NotValid, type Part, NotFound, PLAN_KINDS } from "./kinds";
 import { getRecipient } from "./recipients";
@@ -487,6 +487,7 @@ export async function addTemplate(
     if (!tokens.length) throw new NotValid("That PDF has no text fields to fill. It needs to be a fillable form.");
   } else {
     try {
+      file = nameUnderscores(file).buffer;
       tokens = blanksOf(file);
     } catch {
       throw new NotValid("That file could not be read as a Word (.docx) file or a PDF form.");
@@ -499,7 +500,10 @@ export async function addTemplate(
     } catch {
       throw new NotValid("An optional block in that file is opened and not closed, or closed and not opened.");
     }
-    if (!tokens.length) throw new NotValid("No blanks were found in that file. Write each blank in square brackets, like [Patient Name].");
+    if (!tokens.length)
+      throw new NotValid(
+        "No blanks were found in that file. Write each blank in square brackets, like [Patient Name], or as a line of underscores.",
+      );
   }
   const id = await insertTemplate(q, {
     orgId: user.orgId,
@@ -564,7 +568,13 @@ export async function getTemplate(q: Q, id: number): Promise<Row & { file: Buffe
   return { ...t, file, tokens: blanksOf(file), untouched: [] };
 }
 
-export async function mapTemplate(q: Q, user: User, id: number, map: Record<string, string>): Promise<void> {
+export async function mapTemplate(
+  q: Q,
+  user: User,
+  id: number,
+  map: Record<string, string>,
+  names: Record<string, string> = {},
+): Promise<void> {
   if (user.role !== "admin") throw new Refused("Only an admin can change templates.");
   const t = await getTemplate(q, id);
   const clean: Record<string, string> = {};
@@ -574,14 +584,27 @@ export async function mapTemplate(q: Q, user: User, id: number, map: Record<stri
     if (!FIELDS[field]) throw new NotValid(`"${field}" is not a field.`);
     clean[token] = field;
   }
-  await q("UPDATE form_templates SET blank_map = ($1::text)::jsonb WHERE id = $2", [JSON.stringify(clean), id]);
+  const called: Record<string, string> = {};
+  for (const token of t.tokens) {
+    const name = (names[token] ?? "").trim();
+    if (name.length > 80) throw new NotValid("A blank's name can be up to 80 characters.");
+    if (name && name !== token.slice(1, -1)) called[token] = name;
+  }
+  await q("UPDATE form_templates SET blank_map = ($1::text)::jsonb, blank_names = ($2::text)::jsonb WHERE id = $3", [
+    JSON.stringify(clean),
+    JSON.stringify(called),
+    id,
+  ]);
   await audit(
     q,
     user,
     "map_template",
     { kind: "template", id },
     undefined,
-    changed({ blank_map: t.blank_map }, { blank_map: clean }, ["blank_map"]),
+    changed({ blank_map: t.blank_map, blank_names: t.blank_names }, { blank_map: clean, blank_names: called }, [
+      "blank_map",
+      "blank_names",
+    ]),
   );
 }
 
@@ -623,7 +646,7 @@ export async function createDocument(q: Q, user: User, ctx: Context, templateId:
         user.orgId,
         doc.id,
         token,
-        key && FIELDS[key] ? FIELDS[key].label : token.slice(1, -1),
+        t.blank_names[token] ?? (key && FIELDS[key] ? FIELDS[key].label : token.slice(1, -1)),
         key ?? null,
         f.value,
         f.source,

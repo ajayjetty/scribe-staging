@@ -76,7 +76,7 @@ Rules that hold for every task: made-up data only; the clinician reviews and sig
 55. [x] Field mapping screen for PDF templates. Proof: admin maps each PDF field to a Scribe field; test. **(early, re-verify at V2; does not count yet)**
 56. [x] Export a filled Word document as PDF. Proof: test: PDF text matches the preview. **(early, re-verify at V2; does not count yet)**
 57. [x] More document kinds: work or school note, results letter, durable medical equipment order, lab requisition, records request. Proof: five default templates, each with a test and an example. **(early, re-verify at V2; does not count yet)**
-58. [ ] Underscore and bracket-free blanks in uploaded Word templates, named by the admin. Proof: test on a template with `Name: ______`.
+58. [x] Underscore and bracket-free blanks in uploaded Word templates, named by the admin. Proof: test on a template with `Name: ______`. **(early, re-verify at V2; does not count yet)**
 59. [x] Optional clauses in a template, included by a typed rule. Proof: test: clause appears only when a plan item of that kind exists. **(early, re-verify at V2; does not count yet)**
 60. [ ] Tables in documents (medication list, problem list) filled as real table rows. Proof: test opens the file and counts rows.
 61. [x] Letterhead check: header and footer of the organisation's file are never written into unless a blank is marked. Proof: test. **(early, re-verify at V2; does not count yet)**

@@ -43,13 +43,15 @@ export function register(c: Routes): void {
     await show(req, res, t.name, pages.templatePage(t, req.session!.csrf));
   });
   post("/templates/:id", async (req, res) => {
-    const map: Record<string, string> = {};
+    const map: Record<string, string> = {},
+      names: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.body as Record<string, string>)) {
       const m = k.match(/^token(\d+)$/);
       if (m && req.body[`field${m[1]}`] && FIELDS[req.body[`field${m[1]}`]]) map[v] = req.body[`field${m[1]}`];
+      if (m) names[v] = String(req.body[`name${m[1]}`] ?? "");
     }
     const tid = id(req.params.id);
-    await walled(req, (q, u) => mapTemplate(q, u, tid, map));
+    await walled(req, (q, u) => mapTemplate(q, u, tid, map, names));
     flashTo(res, `/templates/${tid}`, "Map saved.");
   });
   get("/team", async (req, res) => {

@@ -250,6 +250,44 @@ export function wordText(buffer: Buffer, mode: WordTextMode): string {
 export function textOf(buffer: Buffer): string {
   return wordText(buffer, "form");
 }
+/**
+ * A blank drawn as a line of underscores ("Name: ______") becomes a blank in square brackets named after the words
+ * just before it on its line, so it can be listed, mapped and filled. A file with none comes back unchanged.
+ * Three or more underscores in a row is the format read; what the words before it mean is not.
+ */
+export function nameUnderscores(buffer: Buffer): { buffer: Buffer; named: string[] } {
+  const zip = new PizZip(buffer);
+  const original = zip.file(DOC_PART)?.asText() ?? "";
+  if (!/_{3,}/.test(xmlToText(original))) return { buffer, named: [] };
+  const named: string[] = [];
+  const xml = mergeRuns(original).replace(PARAGRAPH, (para) => {
+    const text = readParagraph(para).text;
+    const lines = [...text.matchAll(/_{3,}/g)];
+    const tokens = lines.map((m, i) => {
+      const since = i ? lines[i - 1].index + lines[i - 1][0].length : 0;
+      const before =
+        text
+          .slice(since, m.index)
+          .split(/[\n\t]/)
+          .at(-1) ?? "";
+      const base =
+        before
+          .replace(/[[\]]/g, "")
+          .replace(/[\s:.,;]+$/, "")
+          .replace(/^[\s:.,;]+/, "")
+          .slice(-60)
+          .trim() || "Blank";
+      let token = `[${base}]`;
+      for (let n = 2; named.includes(token); n++) token = `[${base} ${n}]`;
+      named.push(token);
+      return token;
+    });
+    // From the last to the first, so the places of the earlier ones still hold.
+    return lines.reduceRight((p, m, i) => putInRange(p, m.index, m.index + m[0].length, tokens[i]), para);
+  });
+  zip.file(DOC_PART, xml);
+  return { buffer: zip.generate({ type: "nodebuffer", compression: "DEFLATE" }), named };
+}
 const LETTERHEAD_PART = /^word\/(header|footer)\d*\.xml$/;
 /** The words in a file's headers and footers, so a blank marked only there is found too. */
 export function letterheadWords(buffer: Buffer): string {

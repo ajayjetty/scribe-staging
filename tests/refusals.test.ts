@@ -149,7 +149,7 @@ describe("refusals on templates and formats", () => {
     );
     await refuses(
       () => inA((q) => addTemplate(q, admin, "x", kind, makeDocx([{ text: "no blanks here" }]))),
-      "No blanks were found in that file. Write each blank in square brackets, like [Patient Name].",
+      "No blanks were found in that file. Write each blank in square brackets, like [Patient Name], or as a line of underscores.",
     );
     await refuses(
       () => inA((q) => addTemplate(q, admin, "x", kind, Buffer.from("%PDF-1.7 broken"))),

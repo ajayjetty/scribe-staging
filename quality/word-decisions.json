@@ -25,8 +25,8 @@
     "reviewed": "2026-11-21"
   },
   "server/engine/docx.ts": {
-    "count": 110,
-    "formatOnly": "The structure of a Word file's markup and the marks a template writes a blank with (brackets, underscores, runs, paragraphs, entities). Copied from the OpenJetty engine, where each pattern is commented as parse-only. It never reads what a document says. Also whether a blank is written in square brackets, so it is found and filled in a letterhead.",
+    "count": 119,
+    "formatOnly": "The structure of a Word file's markup and the marks a template writes a blank with (brackets, underscores, runs, paragraphs, entities). Copied from the OpenJetty engine, where each pattern is commented as parse-only. It never reads what a document says. Also whether a blank is written in square brackets, so it is found and filled in a letterhead. Also a run of three or more underscores as a blank, and trimming the punctuation round the words before it.",
     "reviewed": "2026-11-21"
   },
   "server/engine/readFile.ts": {

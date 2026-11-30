@@ -356,7 +356,7 @@ export function documentPage(d: FullDocument, user: User, csrf: string): Html {
 }
 
 export function templatesPage(templates: Row[], csrf: string): Html {
-  return `<h1>Templates</h1><p class="muted">A template is your own Word (.docx) file with each blank written in square brackets, like [Patient Name], or a fillable PDF form, whose own text fields are the blanks. Your letterhead and layout are kept as they are.</p>
+  return `<h1>Templates</h1><p class="muted">A template is your own Word (.docx) file with each blank written in square brackets, like [Patient Name], or drawn as a line of underscores, like Name: ______, or a fillable PDF form, whose own text fields are the blanks. Your letterhead and layout are kept as they are.</p>
   <div class="card"><table class="stack"><tr><th>Name</th><th>Kind</th><th>Blanks mapped</th></tr>${templates.map((t) => `<tr><td><a href="/templates/${t.id}">${esc(t.name)}</a> ${t.file_type === "pdf" ? tag("draft", "PDF form") : ""}</td><td>${esc(TEMPLATE_KIND_LABEL[t.kind as keyof typeof TEMPLATE_KIND_LABEL] ?? t.kind)}</td><td>${Object.keys(t.blank_map ?? {}).length}</td></tr>`).join("")}</table></div>
   <div class="card"><h2>Add a template</h2><form method="post" action="/templates" enctype="multipart/form-data">${csrfField(csrf)}
   <div class="grid"><div><label>Name</label><input aria-label="Name" name="name" required></div><div><label>Kind</label><select aria-label="Kind" name="kind">${TEMPLATE_KINDS.map((k) => option(k, TEMPLATE_KIND_LABEL[k])).join("")}</select></div>
@@ -366,11 +366,11 @@ export function templatesPage(templates: Row[], csrf: string): Html {
 export function templatePage(t: Row & { tokens: string[]; untouched?: string[] }, csrf: string): Html {
   return `<p><a href="/templates">Back to templates</a></p><h1>${esc(t.name)}</h1>
   <div class="card"><h2 style="margin-top:0">Which field fills each blank</h2><p class="muted">A blank left as "filled by hand" starts empty on each document and a person types it.${t.untouched?.length ? ` This PDF also has tick boxes or choices that Scribe does not fill: ${esc(t.untouched.join(", "))}.` : ""}</p>
-  <form method="post" action="/templates/${t.id}">${csrfField(csrf)}<table class="stack"><tr><th>Blank in the file</th><th>Filled from</th></tr>
+  <form method="post" action="/templates/${t.id}">${csrfField(csrf)}<table class="stack"><tr><th>Blank in the file</th><th>What you call it</th><th>Filled from</th></tr>
   ${t.tokens
     .map(
       (token, i) =>
-        `<tr><td><code>${esc(token)}</code><input type="hidden" name="token${i}" value="${esc(token)}"></td><td><select name="field${i}" aria-label="What fills ${esc(token)}">${option("", "filled by hand")}${Object.entries(
+        `<tr><td><code>${esc(token)}</code><input type="hidden" name="token${i}" value="${esc(token)}"></td><td><input name="name${i}" maxlength="80" aria-label="What you call ${esc(token)}" value="${esc(t.blank_names?.[token] ?? "")}" placeholder="${esc(token.slice(1, -1))}"></td><td><select name="field${i}" aria-label="What fills ${esc(token)}">${option("", "filled by hand")}${Object.entries(
           FIELDS,
         )
           .map(([k, f]) => option(k, f.label, t.blank_map?.[token] === k))
