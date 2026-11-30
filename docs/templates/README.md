@@ -9,6 +9,7 @@ Made-up examples to copy. Paste one into Word, add your letterhead, save it as .
 | `[Patient Name]` | Fills it. Names on the list below are mapped for you; you can map any other name yourself |
 | `Name: ______` | Three or more underscores become a blank named after the words before it |
 | `[[clause:referral]]` ... `[[/clause]]` | Keeps what is between only when the note has a plan item of that kind: referral, prior_authorization, follow_up, test, medication_change, instruction or other |
+| `[[row:medication]]` or `[[row:problem]]` in a table row | Repeats that row once per entry. In a medication row use `[Name]`, `[Dose]`, `[New Dose]`, `[Route]`, `[Frequency]`; in a problem row `[Problem]`. A value nobody stated reads "not stated"; with no entries the row reads "None stated" |
 
 A blank nobody fills stays on the page, is listed, and blocks approval until a person types it. Scribe never guesses one. Blanks in a header or footer are found too, and nothing else in your letterhead is touched.
 

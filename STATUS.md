@@ -99,6 +99,7 @@ The README now covers what Scribe is, who it is for, a real screenshot, a quicks
 |---|---|---|
 | 58 | Blanks drawn as underscores in an uploaded Word file, named after the words before them; the admin can call each what they like. Migration 023 | `tests/underscores.test.ts` |
 | 59 | Optional blocks in a template, kept only when the note has a plan item of that typed kind; a block taken out takes its blanks with it. Found on the way: taking a block out could remove an identical paragraph elsewhere; fixed | `tests/clauses.test.ts` |
+| 60 | Medication and problem lists as real Word table rows, each cell with its own source words | `tests/rows.test.ts` |
 | 61 | A letterhead is never written into unless a blank is marked in it. Found on the way: a blank marked only in a header was neither listed nor filled, so a letter could leave with it standing. Both fixed | `tests/versions.test.ts` "an organisation's letterhead" |
 | 64 | A document filled again keeps the earlier one, marked replaced. An approved one stays in force until the new one is approved. Migration 020 | `tests/versions.test.ts` "a document filled again" |
 | 65 | A second, different clinician for chosen document kinds. The rule in force at the first yes is kept on the document, and the database refuses the same person. Migration 022 | `tests/second.test.ts` |

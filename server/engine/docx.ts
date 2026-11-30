@@ -288,6 +288,43 @@ export function nameUnderscores(buffer: Buffer): { buffer: Buffer; named: string
   zip.file(DOC_PART, xml);
   return { buffer: zip.generate({ type: "nodebuffer", compression: "DEFLATE" }), named };
 }
+const ROW_MARK = /\[\[row:([a-z]+)\]\]/i;
+/** The kinds of table row a file asks to have repeated, and whether one sits in a table inside a table (not supported). */
+export function repeatedRows(buffer: Buffer): { kinds: string[]; nested: boolean } {
+  const xml = mergeRuns(new PizZip(buffer).file(DOC_PART)?.asText() ?? "");
+  const rows = (xml.match(/<w:tr\b[\s\S]*?<\/w:tr>/g) ?? []).filter((r) => ROW_MARK.test(xmlToText(r)));
+  return {
+    kinds: [...new Set([...xmlToText(xml).matchAll(new RegExp(ROW_MARK.source, "gi"))].map((m) => m[1].toLowerCase()))],
+    nested: rows.some((r) => r.includes("<w:tbl")) || (ROW_MARK.test(xmlToText(xml)) && !rows.length),
+  };
+}
+/**
+ * Repeats each table row that carries a mark like [[row:medication]], once per entry. In the copies every blank gets
+ * its number, "[Dose]" becoming "[Dose #2]". With no entries the row stays once and says "None stated".
+ */
+export function repeatRows(buffer: Buffer, counts: Record<string, number>): Buffer {
+  const zip = new PizZip(buffer);
+  const original = zip.file(DOC_PART)?.asText() ?? "";
+  if (!ROW_MARK.test(xmlToText(original)) && !ROW_MARK.test(xmlToText(mergeRuns(original)))) return buffer;
+  const xml = mergeRuns(original).replace(/<w:tr\b[\s\S]*?<\/w:tr>/g, (row) => {
+    const kind = ROW_MARK.exec(xmlToText(row))?.[1].toLowerCase();
+    if (!kind) return row;
+    const n = counts[kind] ?? 0;
+    const write = (i: number): string =>
+      row.replace(PARAGRAPH, (para) => {
+        const text = readParagraph(para).text;
+        const found = [...text.matchAll(/\[\[row:[a-z]+\]\]|\[[^[\]\n]{1,60}\]/gi)];
+        return found.reduceRight((p, m) => {
+          const mark = m[0].startsWith("[[");
+          const now = mark ? (n ? "" : "None stated") : n ? `${m[0].slice(0, -1)} #${i}]` : "";
+          return putInRange(p, m.index, m.index + m[0].length, now);
+        }, para);
+      });
+    return n ? Array.from({ length: n }, (_, i) => write(i + 1)).join("") : write(0);
+  });
+  zip.file(DOC_PART, xml);
+  return zip.generate({ type: "nodebuffer", compression: "DEFLATE" });
+}
 const LETTERHEAD_PART = /^word\/(header|footer)\d*\.xml$/;
 /** The words in a file's headers and footers, so a blank marked only there is found too. */
 export function letterheadWords(buffer: Buffer): string {

@@ -11,9 +11,9 @@ import type { Q, Row } from "./db";
 import { audit, changed } from "./audit";
 import { fingerprint, Refused, requireApproval } from "./approvals";
 import { makeDocx, type Para } from "./docxBuild";
-import { fillDocx, letterheadWords, nameUnderscores, textOf, wordText } from "./engine/docx";
+import { fillDocx, letterheadWords, nameUnderscores, repeatedRows, repeatRows, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
-import { formatOf, NotValid, type Part, NotFound, PLAN_KINDS } from "./kinds";
+import { formatOf, NotValid, type Part, NotFound, PLAN_KINDS, KINDS } from "./kinds";
 import { getRecipient } from "./recipients";
 import { getNote, requireIntact, sayMedication, unclearDoses, type FullNote, type User } from "./notes";
 import { figuresNotIn, locate } from "./provenance";
@@ -211,14 +211,58 @@ function clausesIn(docx: Buffer): string[] {
   return [...new Set([...textOf(docx).matchAll(CLAUSE_NAMED)].map((m) => m[1].toLowerCase()))];
 }
 
-/** The file with each optional block kept or taken out for this note. A file with none is given back as it is. */
-function forNote(docx: Buffer, planKinds: string[]): Buffer {
-  return clausesIn(docx).length ? fillDocx(docx, {}, planKinds).buffer : docx;
+/** What each column of a repeated table row holds. A value nobody stated says so: in a list, that is the truth, not a gap to type. */
+const ROWS: Record<string, Record<string, (r: Row) => string | null>> = {
+  medication: {
+    Name: (m) => m.name,
+    Dose: (m) => (m.dose_value != null ? `${num(m.dose_value)} ${m.dose_unit ?? ""}`.trim() : null),
+    "New Dose": (m) => (m.new_dose_value != null ? `${num(m.new_dose_value)} ${m.new_dose_unit ?? m.dose_unit ?? ""}`.trim() : null),
+    Route: (m) => m.route,
+    Frequency: (m) => m.frequency,
+  },
+  problem: { Problem: (p) => p.description },
+};
+const ROW_KINDS = Object.keys(ROWS);
+type NoteParts = { planKinds: string[]; rows: Record<string, Row[]> };
+
+/** The file as this note shapes it: optional blocks kept or taken out, and list rows repeated. A file with neither is given back as it is. */
+function forNote(docx: Buffer, parts: NoteParts): Buffer {
+  const kept = clausesIn(docx).length ? fillDocx(docx, {}, parts.planKinds).buffer : docx;
+  return repeatRows(kept, Object.fromEntries(ROW_KINDS.map((k) => [k, (parts.rows[k] ?? []).length])));
 }
-const planKindsOf = async (q: Q, noteId: number): Promise<string[]> =>
-  (await q("SELECT DISTINCT kind FROM plan_items WHERE note_id = $1 AND removed_at IS NULL", [noteId])).map((r) => r.kind);
+
+/** What fills a blank in a repeated row, like "[Dose #2]": that entry's own value, with its own source words. */
+function rowValue(token: string, parts: NoteParts): (Filled & { label: string }) | null {
+  const m = token.match(/^\[(.+) #(\d+)\]$/);
+  const kind = m && ROW_KINDS.find((k) => ROWS[k][m[1]]);
+  if (!m || !kind) return null;
+  const rows = parts.rows[kind] ?? [];
+  const r = rows[Number(m[2]) - 1];
+  if (!r) return null;
+  const unclear =
+    kind === "medication" && unclearDoses(rows as Array<{ name: unknown; dose_value: unknown }>).has(String(r.name).trim().toLowerCase());
+  return {
+    value: ROWS[kind][m[1]](r) ?? "not stated",
+    source: unclear ? "untraced" : "note",
+    ref: kind === "medication" ? "medications" : "problems",
+    words: (m[1] === "New Dose" ? r.new_as_said : r.as_said) ?? null,
+    label: `${KINDS[kind as "medication" | "problem"].label} ${m[2]}: ${m[1].toLowerCase()}`,
+  };
+}
+async function partsOf(q: Q, noteId: number): Promise<NoteParts> {
+  return {
+    planKinds: (await q("SELECT DISTINCT kind FROM plan_items WHERE note_id = $1 AND removed_at IS NULL", [noteId])).map((r) => r.kind),
+    rows: {
+      medication: await q("SELECT * FROM medications WHERE note_id = $1 AND removed_at IS NULL ORDER BY id", [noteId]),
+      problem: await q("SELECT * FROM problems WHERE note_id = $1 AND removed_at IS NULL ORDER BY id", [noteId]),
+    },
+  };
+}
 
 /** Blanks are written in square brackets: [Patient Name]. A format a blank is written in, never a reading of words. */
+/** A template as its list rows look with no entries, so the blanks inside them are not offered for mapping. */
+const forRows = (docx: Buffer): Buffer => repeatRows(docx, {});
+
 export function blanksOf(docx: Buffer): string[] {
   const seen = new Set<string>();
   for (const m of `${textOf(docx)}\n${letterheadWords(docx)}`
@@ -488,10 +532,14 @@ export async function addTemplate(
   } else {
     try {
       file = nameUnderscores(file).buffer;
-      tokens = blanksOf(file);
+      tokens = blanksOf(forRows(file));
     } catch {
       throw new NotValid("That file could not be read as a Word (.docx) file or a PDF form.");
     }
+    const repeated = repeatedRows(file);
+    const oddRow = repeated.kinds.find((k) => !ROW_KINDS.includes(k));
+    if (oddRow) throw new NotValid(`"${oddRow}" is not a list Scribe can repeat. A repeated row can be: ${ROW_KINDS.join(", ")}.`);
+    if (repeated.nested) throw new NotValid("A repeated row has to be a row of a plain table, not of a table inside another table.");
     const unknown = clausesIn(file).filter((c) => !(PLAN_KINDS as readonly string[]).includes(c));
     if (unknown.length)
       throw new NotValid(`"${unknown[0]}" is not a kind of plan item. An optional block can be: ${PLAN_KINDS.join(", ")}.`);
@@ -500,7 +548,7 @@ export async function addTemplate(
     } catch {
       throw new NotValid("An optional block in that file is opened and not closed, or closed and not opened.");
     }
-    if (!tokens.length)
+    if (!tokens.length && !repeated.kinds.length)
       throw new NotValid(
         "No blanks were found in that file. Write each blank in square brackets, like [Patient Name], or as a line of underscores.",
       );
@@ -565,7 +613,7 @@ export async function getTemplate(q: Q, id: number): Promise<Row & { file: Buffe
     const f = await pdfFields(file);
     return { ...t, file, tokens: f.text, untouched: f.other };
   }
-  return { ...t, file, tokens: blanksOf(file), untouched: [] };
+  return { ...t, file, tokens: blanksOf(forRows(file)), untouched: [] };
 }
 
 export async function mapTemplate(
@@ -636,17 +684,19 @@ export async function createDocument(q: Q, user: User, ctx: Context, templateId:
     t.id,
     doc.id,
   ]);
-  const tokens = t.file_type === "pdf" ? t.tokens : blanksOf(forNote(t.file, await planKindsOf(q, ctx.full.note.id)));
+  const parts = await partsOf(q, ctx.full.note.id);
+  const tokens = t.file_type === "pdf" ? t.tokens : blanksOf(forNote(t.file, parts));
   for (const token of tokens) {
     const key: string | undefined = t.blank_map[token];
-    const f = key && FIELDS[key] ? FIELDS[key].fill(ctx) : { value: null, source: "record" as const, ref: "", words: null };
+    const row = rowValue(token, parts);
+    const f = row ?? (key && FIELDS[key] ? FIELDS[key].fill(ctx) : { value: null, source: "record" as const, ref: "", words: null });
     await q(
       "INSERT INTO document_fields (org_id, document_id, token, label, field, value, source, source_ref, source_words) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
       [
         user.orgId,
         doc.id,
         token,
-        t.blank_names[token] ?? (key && FIELDS[key] ? FIELDS[key].label : token.slice(1, -1)),
+        row?.label ?? t.blank_names[token] ?? (key && FIELDS[key] ? FIELDS[key].label : token.slice(1, -1)),
         key ?? null,
         f.value,
         f.source,
@@ -728,7 +778,7 @@ export async function getDocument(q: Q, id: number): Promise<FullDocument> {
       current,
     };
   }
-  const filled = fillDocx(forNote(t.file, await planKindsOf(q, doc.note_id)), values);
+  const filled = fillDocx(forNote(t.file, await partsOf(q, doc.note_id)), values);
   return {
     doc,
     fields,

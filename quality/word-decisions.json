@@ -25,8 +25,8 @@
     "reviewed": "2026-11-21"
   },
   "server/engine/docx.ts": {
-    "count": 119,
-    "formatOnly": "The structure of a Word file's markup and the marks a template writes a blank with (brackets, underscores, runs, paragraphs, entities). Copied from the OpenJetty engine, where each pattern is commented as parse-only. It never reads what a document says. Also whether a blank is written in square brackets, so it is found and filled in a letterhead. Also a run of three or more underscores as a blank, and trimming the punctuation round the words before it.",
+    "count": 133,
+    "formatOnly": "The structure of a Word file's markup and the marks a template writes a blank with (brackets, underscores, runs, paragraphs, entities). Copied from the OpenJetty engine, where each pattern is commented as parse-only. It never reads what a document says. Also whether a blank is written in square brackets, so it is found and filled in a letterhead. Also a run of three or more underscores as a blank, and trimming the punctuation round the words before it. Also the mark of a repeated table row ([[row:kind]]) and the blanks inside it.",
     "reviewed": "2026-11-21"
   },
   "server/engine/readFile.ts": {
@@ -65,8 +65,8 @@
     "reviewed": "2026-11-21"
   },
   "server/paperwork.ts": {
-    "count": 14,
-    "formatOnly": "Membership of keys in lists; the square-bracket shape of a blank in a template; making a safe file name; and comparing a blank's own name (a placeholder such as [Patient Name], made of letters only) with the list of standard placeholder names. That last one proposes which field fills a blank; an admin confirms the map. It reads placeholder names, never prose. Also whether a document kind is on the stored second-approval list (a closed choice). Also the marks of an optional block ([[clause:kind]]), whose kind is checked against the typed plan kinds.",
+    "count": 17,
+    "formatOnly": "Membership of keys in lists; the square-bracket shape of a blank in a template; making a safe file name; and comparing a blank's own name (a placeholder such as [Patient Name], made of letters only) with the list of standard placeholder names. That last one proposes which field fills a blank; an admin confirms the map. It reads placeholder names, never prose. Also whether a document kind is on the stored second-approval list (a closed choice). Also the marks of an optional block ([[clause:kind]]), whose kind is checked against the typed plan kinds. Also the number on a blank in a repeated row, and whether a row mark names a list on the closed list.",
     "reviewed": "2026-11-21"
   },
   "server/pdfForms.ts": {
