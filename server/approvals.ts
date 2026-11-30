@@ -17,6 +17,8 @@ export const APPROVALS = {
   sign_note: { who: ["clinician"] as Role[], says: "I have read this note and it is accurate." },
   /** A filled document becomes final. */
   approve_document: { who: ["clinician"] as Role[], says: "I have read this document and approve it." },
+  /** A second, different clinician confirms a document whose kind the organisation asks two yeses for. */
+  second_approve_document: { who: ["clinician"] as Role[], says: "I am a second clinician. I have read this document and approve it." },
   /** An approved document is downloaded. Scribe itself sends nothing; the file leaves by a person's hand. */
   export_document: { who: ["clinician", "staff", "admin"] as Role[], says: "" },
   /** A signed note is downloaded as a file. Only the current signed version; never a draft. */

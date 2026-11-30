@@ -329,9 +329,19 @@ export function documentPage(d: FullDocument, user: User, csrf: string): Html {
       <p class="muted">A document cannot be downloaded until a clinician approves it. Scribe sends nothing anywhere by itself.</p></div>`
       : `<p class="muted">A clinician must approve this document before it can be downloaded.</p>`
     : "";
+  const waiting = d.doc.needs_second && !d.doc.second_approved_by;
+  const second = d.doc.second_approved_by
+    ? `Second approval by <b>${esc(d.doc.second_approved_by_name)}</b> on ${esc(when(d.doc.second_approved_at))}. `
+    : waiting
+      ? `<b>Waiting for a second clinician.</b> It cannot be downloaded until another clinician approves it too. `
+      : "";
+  const secondForm =
+    d.doc.status === "approved" && waiting && user.role === "clinician" && user.id !== d.doc.approved_by
+      ? `<div class="signbox"><h2 style="margin-top:0">Second approval</h2><form method="post" action="/documents/${d.doc.id}/approve-second">${csrfField(csrf)}<label style="color:var(--ink)"><input type="checkbox" name="yes" value="1" required> ${esc(APPROVALS.second_approve_document.says)}</label><p><button>Approve as second clinician, ${esc(user.name)}</button></p></form></div>`
+      : "";
   const status =
     d.doc.status === "approved"
-      ? `<p>${tag("approved")} Approved by <b>${esc(d.doc.approved_by_name)}</b> on ${esc(when(d.doc.approved_at))}. ${d.current ? `<a class="btn" href="/documents/${d.doc.id}/download">Download ${d.fileType === "pdf" ? "PDF" : "Word file"}</a>${d.fileType === "docx" ? ` <a class="btn quiet" href="/documents/${d.doc.id}/download?as=pdf">Download as plain PDF</a>` : ""}` : ""}</p>`
+      ? `<p>${tag("approved")} Approved by <b>${esc(d.doc.approved_by_name)}</b> on ${esc(when(d.doc.approved_at))}. ${second}${d.current && !waiting ? `<a class="btn" href="/documents/${d.doc.id}/download">Download ${d.fileType === "pdf" ? "PDF" : "Word file"}</a>${d.fileType === "docx" ? ` <a class="btn quiet" href="/documents/${d.doc.id}/download?as=pdf">Download as plain PDF</a>` : ""}` : ""}</p>`
       : d.doc.status === "replaced"
         ? `<p class="flash bad">This document was replaced by a newer one. It is kept as a record and cannot be edited, approved or downloaded.</p>`
         : d.doc.status === "out_of_date"
@@ -340,7 +350,7 @@ export function documentPage(d: FullDocument, user: User, csrf: string): Html {
   return `<p><a href="/visits/${d.doc.visit_id}">Back to the visit</a></p><h1>${esc(d.doc.title)} ${tag(d.doc.status)}</h1>${status}
     <div class="flash ${d.check.problems ? "bad" : ""}">${esc(d.check.headline)}</div>
     ${d.warnings.map((x) => `<div class="flash bad">${esc(x)}</div>`).join("")}
-    <div class="two"><div><div class="card"><h2 style="margin-top:0">Every blank and where its value came from</h2><table class="stack"><tr><th>Blank</th><th>Value</th><th>Source</th></tr>${rows}</table></div>${approve}</div>
+    <div class="two"><div><div class="card"><h2 style="margin-top:0">Every blank and where its value came from</h2><table class="stack"><tr><th>Blank</th><th>Value</th><th>Source</th></tr>${rows}</table></div>${approve}${secondForm}</div>
     <div><div class="card"><h2 style="margin-top:0">${d.fileType === "pdf" ? "The form's fields" : "Preview"}</h2><div class="preview">${esc(d.text)}</div>
       ${d.fileType === "pdf" ? `<p class="muted">This is a PDF form. Its page is seen in the downloaded file.${d.untouched.length ? ` Tick boxes and choices are not filled by Scribe and are left for a person: ${esc(d.untouched.join(", "))}.` : ""}</p>` : ""}</div></div></div>`;
 }
@@ -447,6 +457,9 @@ export function settingsPage(org: Row, csrf: string, serverKeeps: boolean): Html
   <label style="color:var(--ink)"><input type="radio" name="policy" value="keep" ${org.recording_policy === "keep" ? "checked" : ""}> Keep recordings until someone removes them.</label>
   <p><button class="quiet">Save</button></p>
   <p class="muted">A kept recording can be played back from the visit, and each play is in the audit trail. Removal runs about once an hour.${serverKeeps ? ' This server is also set to keep every recording (KEEP_RECORDINGS=1), which overrides "do not keep".' : ""} How long recordings may be kept is your organisation's decision.</p></form></div>
+  <div class="card" style="max-width:640px"><h2 style="margin-top:0">Documents that need two clinicians</h2><form method="post" action="/settings/second-approval">${csrfField(csrf)}
+  ${TEMPLATE_KINDS.map((k) => `<label style="color:var(--ink)"><input type="checkbox" name="kind_${k}" value="1" ${(org.second_approval_kinds as string[]).includes(k) ? "checked" : ""}> ${esc(TEMPLATE_KIND_LABEL[k])}</label>`).join("")}
+  <p><button class="quiet">Save</button></p><p class="muted">A document of a ticked kind cannot be downloaded until a second, different clinician approves it. A document already waiting keeps waiting if you untick its kind.</p></form></div>
   <div class="card" style="max-width:640px"><h2 style="margin-top:0">Reminder beside the record button</h2><form method="post" action="/settings/consent">${csrfField(csrf)}
   <label>Your organisation's own words about telling patients and getting their agreement before recording</label><textarea aria-label="Your organisation's own words about telling patients and getting their agreement before recording" name="consent" rows="3" maxlength="600" required>${esc(org.consent_reminder)}</textarea>
   <p><button class="quiet">Save reminder</button></p><p class="muted">Scribe supplies no legal wording. What must be said and agreed before recording is your organisation's decision.</p></form></div>

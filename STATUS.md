@@ -99,6 +99,7 @@ The README now covers what Scribe is, who it is for, a real screenshot, a quicks
 |---|---|---|
 | 61 | A letterhead is never written into unless a blank is marked in it. Found on the way: a blank marked only in a header was neither listed nor filled, so a letter could leave with it standing. Both fixed | `tests/versions.test.ts` "an organisation's letterhead" |
 | 64 | A document filled again keeps the earlier one, marked replaced. An approved one stays in force until the new one is approved. Migration 020 | `tests/versions.test.ts` "a document filled again" |
+| 65 | A second, different clinician for chosen document kinds. The rule in force at the first yes is kept on the document, and the database refuses the same person. Migration 022 | `tests/second.test.ts` |
 | 66 | Recipient directory (specialists, payers, facilities) as typed records; a picked recipient fills the letter, which keeps its words if the entry is removed. Migration 021 | `tests/recipients.test.ts` |
 
 ## What this is

@@ -119,7 +119,13 @@ describe("every route, sent malformed input", () => {
 
   // A form with nothing in it is a valid choice on these: it clears a setting. The rubbish form carries none of their
   // own fields except a limit that is not a number, which must be refused.
-  const EMPTY_IS_A_CHOICE = new Set(["/logout", "/settings/consent", "/settings/vocabulary", "/model-use/limit"]);
+  const EMPTY_IS_A_CHOICE = new Set([
+    "/settings/second-approval",
+    "/logout",
+    "/settings/consent",
+    "/settings/vocabulary",
+    "/model-use/limit",
+  ]);
 
   it("with an empty form or a form of rubbish, where the route takes no id, refuses in plain words or is one of the few where empty is a choice", async () => {
     const before = await rowCounts();

@@ -69,6 +69,12 @@ export async function setRecordingRule(q: Q, policy: string, days: number | null
 export async function setConsentReminder(q: Q, words: string): Promise<void> {
   await q("UPDATE orgs SET consent_reminder = $1 WHERE id = current_org_id()", [words]);
 }
+/** The document kinds that need a second clinician's yes before they can be downloaded. */
+export async function setSecondApprovalKinds(q: Q, kinds: string[]): Promise<void> {
+  await q("UPDATE orgs SET second_approval_kinds = array_remove(string_to_array($1, ','), '') WHERE id = current_org_id()", [
+    kinds.join(","),
+  ]);
+}
 export async function setVocabulary(q: Q, words: string): Promise<void> {
   await q("UPDATE orgs SET vocabulary = $1 WHERE id = current_org_id()", [words]);
 }

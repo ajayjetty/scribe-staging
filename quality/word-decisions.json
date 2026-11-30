@@ -65,8 +65,8 @@
     "reviewed": "2026-11-21"
   },
   "server/paperwork.ts": {
-    "count": 9,
-    "formatOnly": "Membership of keys in lists; the square-bracket shape of a blank in a template; making a safe file name; and comparing a blank's own name (a placeholder such as [Patient Name], made of letters only) with the list of standard placeholder names. That last one proposes which field fills a blank; an admin confirms the map. It reads placeholder names, never prose.",
+    "count": 10,
+    "formatOnly": "Membership of keys in lists; the square-bracket shape of a blank in a template; making a safe file name; and comparing a blank's own name (a placeholder such as [Patient Name], made of letters only) with the list of standard placeholder names. That last one proposes which field fills a blank; an admin confirms the map. It reads placeholder names, never prose. Also whether a document kind is on the stored second-approval list (a closed choice).",
     "reviewed": "2026-11-21"
   },
   "server/pdfForms.ts": {
@@ -130,8 +130,8 @@
     "reviewed": "2026-11-21"
   },
   "server/views/pages.ts": {
-    "count": 1,
-    "formatOnly": "Membership of a field name in a list of fields to leave out of a form.",
+    "count": 2,
+    "formatOnly": "Membership of a field name in a list of fields to leave out of a form. Also whether a kind is ticked on the stored second-approval list.",
     "reviewed": "2026-11-21"
   },
   "eval/negative.ts": {

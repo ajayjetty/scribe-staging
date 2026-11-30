@@ -15,6 +15,7 @@ import {
   getTemplate,
   loadContext,
   plainSourceLines,
+  secondApproveDocument,
 } from "../paperwork";
 import { logged } from "../modelCalls";
 import { addRecipient, listRecipients, removeRecipient } from "../recipients";
@@ -79,6 +80,11 @@ export function register(c: Routes): void {
     const did = id(req.params.id);
     await walled(req, (q, u) => approveDocument(q, u, did, req.body.yes === "1"));
     flashTo(res, `/documents/${did}`, "Document approved. It can now be downloaded.");
+  });
+  post("/documents/:id/approve-second", async (req, res) => {
+    const did = id(req.params.id);
+    await walled(req, (q, u) => secondApproveDocument(q, u, did, req.body.yes === "1"));
+    flashTo(res, `/documents/${did}`, "Second approval recorded. The document can now be downloaded.");
   });
   get("/documents/:id/download", async (req, res) => {
     const f = await walled(req, async (q, u) => {

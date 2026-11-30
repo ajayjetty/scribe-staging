@@ -631,7 +631,8 @@ const docFingerprint = (doc: Row, fields: Row[]): string =>
 export async function getDocument(q: Q, id: number): Promise<FullDocument> {
   const doc = (
     await q(
-      `SELECT d.*, d.approved_at::text AS approved_at, a.name AS approved_by_name, n.status AS note_status, n.visit_id
+      `SELECT d.*, d.approved_at::text AS approved_at, a.name AS approved_by_name, d.second_approved_at::text AS second_approved_at,
+        (SELECT name FROM users WHERE id = d.second_approved_by) AS second_approved_by_name, n.status AS note_status, n.visit_id
     FROM documents d JOIN notes n ON n.id = d.note_id LEFT JOIN users a ON a.id = d.approved_by WHERE d.id = $1`,
       [id],
     )
@@ -720,19 +721,42 @@ export async function approveDocument(q: Q, user: User, id: number, saidYes: boo
     throw new Refused("The note was corrected after this document was made. Make the document again from the current signed note.", 409);
   if (!d.check.readyToApprove) throw new Refused(d.check.headline, 409);
   requireIntact(await getNote(q, d.doc.note_id));
-  await q("UPDATE documents SET status = 'approved', approved_by = $1, approved_at = now(), approved_hash = $2 WHERE id = $3", [
-    user.id,
-    docFingerprint(d.doc, d.fields),
-    id,
-  ]);
-  // The one approved before it, if any, is no longer the one in force.
-  await q("UPDATE documents SET status = 'replaced' WHERE note_id = $1 AND template_id = $2 AND status = 'approved' AND id <> $3", [
-    d.doc.note_id,
-    d.doc.template_id,
-    id,
-  ]);
+  const rule: string[] = (await q("SELECT second_approval_kinds FROM orgs WHERE id = current_org_id()"))[0].second_approval_kinds;
+  const needsSecond = rule.includes(d.doc.kind);
+  await q(
+    "UPDATE documents SET status = 'approved', approved_by = $1, approved_at = now(), approved_hash = $2, needs_second = $3 WHERE id = $4",
+    [user.id, docFingerprint(d.doc, d.fields), needsSecond, id],
+  );
+  if (!needsSecond) await takeOver(q, d.doc, id);
   await audit(q, user, "approve_document", { kind: "document", id }, d.doc.title, [
     { field: "status", before: "draft", after: "approved" },
+  ]);
+}
+
+/** The document approved before this one, if any, is no longer the one in force. */
+async function takeOver(q: Q, doc: Row, id: number): Promise<void> {
+  await q("UPDATE documents SET status = 'replaced' WHERE note_id = $1 AND template_id = $2 AND status = 'approved' AND id <> $3", [
+    doc.note_id,
+    doc.template_id,
+    id,
+  ]);
+}
+
+/** THE SECOND CLINICIAN'S YES, for kinds the organisation asks two for. Never the same person; what they confirm must be what was approved. */
+export async function secondApproveDocument(q: Q, user: User, id: number, saidYes: boolean): Promise<void> {
+  requireApproval("second_approve_document", user.role, saidYes);
+  const d = await getDocument(q, id);
+  if (d.doc.status !== "approved" || !d.doc.needs_second || d.doc.second_approved_by)
+    throw new Refused("This document is not waiting for a second clinician.", 409);
+  if (d.doc.approved_by === user.id) throw new Refused("A second clinician has to approve this. You already approved it.", 409);
+  if (!d.current) throw new Refused("The note was corrected after this document was approved. It cannot be approved again.", 409);
+  if (docFingerprint(d.doc, d.fields) !== d.doc.approved_hash)
+    throw new Refused("This document no longer matches what the first clinician approved.", 409);
+  requireIntact(await getNote(q, d.doc.note_id));
+  await q("UPDATE documents SET second_approved_by = $1, second_approved_at = now() WHERE id = $2", [user.id, id]);
+  await takeOver(q, d.doc, id);
+  await audit(q, user, "second_approve_document", { kind: "document", id }, d.doc.title, [
+    { field: "second_approved_by", before: null, after: user.id },
   ]);
 }
 
@@ -748,6 +772,8 @@ export async function exportDocument(q: Q, user: User, id: number): Promise<{ fi
         : "A clinician has not approved this document yet.",
       409,
     );
+  if (d.doc.needs_second && !d.doc.second_approved_by)
+    throw new Refused("A second clinician has to approve this document before it can be downloaded.", 409);
   if (!d.current) throw new Refused("The note was corrected after this document was approved. It cannot be exported.", 409);
   requireIntact(await getNote(q, d.doc.note_id));
   if (docFingerprint(d.doc, d.fields) !== d.doc.approved_hash)

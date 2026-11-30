@@ -40,6 +40,7 @@ const AUDIT_ACTIONS = [
   "edit_visit",
   "add_recipient",
   "remove_recipient",
+  "second_approve_document",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

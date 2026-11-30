@@ -4,8 +4,16 @@ import { audit, changed } from "../audit";
 import { hashPassword, MIN_PASSWORD } from "../auth";
 import { addFormat, removeFormat } from "../formats";
 import { NotFound, NotValid, parseFormat } from "../kinds";
-import { createPerson, removePerson, setConsentReminder, setModelCallLimit, setRecordingRule, setVocabulary } from "../people";
-import { addTemplate, FIELDS, getTemplate, mapTemplate, type TemplateKind } from "../paperwork";
+import {
+  createPerson,
+  removePerson,
+  setConsentReminder,
+  setModelCallLimit,
+  setRecordingRule,
+  setSecondApprovalKinds,
+  setVocabulary,
+} from "../people";
+import { addTemplate, FIELDS, getTemplate, mapTemplate, TEMPLATE_KINDS, type TemplateKind } from "../paperwork";
 import { allowance } from "../modelCalls";
 import * as pages from "../views/pages";
 import { id, type Routes } from "./context";
@@ -92,7 +100,7 @@ export function register(c: Routes): void {
     const org = (
       await walled(req, (q) =>
         q(
-          "SELECT name, address, phone, recording_policy, recording_keep_days, vocabulary, consent_reminder FROM orgs WHERE id = current_org_id()",
+          "SELECT name, address, phone, recording_policy, recording_keep_days, vocabulary, consent_reminder, second_approval_kinds FROM orgs WHERE id = current_org_id()",
         ),
       )
     )[0];
@@ -114,6 +122,23 @@ export function register(c: Routes): void {
         undefined,
         `recordings: ${policy}${days ? ` ${days} days` : ""}`,
         changed(before, { recording_policy: policy, recording_keep_days: days }, ["recording_policy", "recording_keep_days"]),
+      );
+    });
+    flashTo(res, "/settings", "Saved.");
+  });
+  post("/settings/second-approval", async (req, res) => {
+    only(req.user!, "admin");
+    const kinds = TEMPLATE_KINDS.filter((k) => req.body[`kind_${k}`] === "1");
+    await walled(req, async (q, u) => {
+      const before = (await q("SELECT second_approval_kinds FROM orgs WHERE id = current_org_id()"))[0];
+      await setSecondApprovalKinds(q, kinds);
+      await audit(
+        q,
+        u,
+        "change_settings",
+        undefined,
+        "second approver",
+        changed(before, { second_approval_kinds: kinds }, ["second_approval_kinds"]),
       );
     });
     flashTo(res, "/settings", "Saved.");
