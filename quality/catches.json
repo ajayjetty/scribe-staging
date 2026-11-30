@@ -50,8 +50,8 @@
     "reviewed": "2026-11-21"
   },
   "server/paperwork.ts": {
-    "count": 2,
-    "whatHappens": "A template file that cannot be read as a PDF form or as a Word file is refused with a plain sentence.",
+    "count": 3,
+    "whatHappens": "A template file that cannot be read as a PDF form or as a Word file is refused with a plain sentence. The third refuses an uploaded template whose optional block is not opened and closed properly, in plain words.",
     "reviewed": "2026-11-21"
   },
   "server/pdfText.ts": {

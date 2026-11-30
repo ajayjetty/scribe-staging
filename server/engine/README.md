@@ -17,4 +17,6 @@ On 2026-11-21 every function in these files that Scribe does not use was removed
 
 On 2026-11-29 `docx.ts` gained `letterheadWords` and fills bracketed blanks in headers and footers; the engine itself does not.
 
+The same day, optional blocks (`applyClauseBlocks`) were changed to replace each paragraph where it stands: before, an identical paragraph elsewhere in the file could be the one removed.
+
 If you change `docx.ts`, run `npm test`: the template tests fill real Word files.

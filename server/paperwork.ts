@@ -13,7 +13,7 @@ import { fingerprint, Refused, requireApproval } from "./approvals";
 import { makeDocx, type Para } from "./docxBuild";
 import { fillDocx, letterheadWords, textOf, wordText } from "./engine/docx";
 import { checkFilled, type Check, type FilledField } from "./engine/verify";
-import { formatOf, NotValid, type Part, NotFound } from "./kinds";
+import { formatOf, NotValid, type Part, NotFound, PLAN_KINDS } from "./kinds";
 import { getRecipient } from "./recipients";
 import { getNote, requireIntact, sayMedication, unclearDoses, type FullNote, type User } from "./notes";
 import { figuresNotIn, locate } from "./provenance";
@@ -202,10 +202,30 @@ export const plainSourceLines = (full: FullNote): string[] => {
 
 // ── Templates ───────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Optional blocks: [[clause:referral]] ... [[/clause]] is kept only when the note has a plan item of that kind.
+ * The kind is a typed plan kind, never a reading of words. Gives back the kinds a file names.
+ */
+const CLAUSE_NAMED = /\[\[clause:([^\[\]\n]*)\]\]/gi;
+function clausesIn(docx: Buffer): string[] {
+  return [...new Set([...textOf(docx).matchAll(CLAUSE_NAMED)].map((m) => m[1].toLowerCase()))];
+}
+
+/** The file with each optional block kept or taken out for this note. A file with none is given back as it is. */
+function forNote(docx: Buffer, planKinds: string[]): Buffer {
+  return clausesIn(docx).length ? fillDocx(docx, {}, planKinds).buffer : docx;
+}
+const planKindsOf = async (q: Q, noteId: number): Promise<string[]> =>
+  (await q("SELECT DISTINCT kind FROM plan_items WHERE note_id = $1 AND removed_at IS NULL", [noteId])).map((r) => r.kind);
+
 /** Blanks are written in square brackets: [Patient Name]. A format a blank is written in, never a reading of words. */
 export function blanksOf(docx: Buffer): string[] {
   const seen = new Set<string>();
-  for (const m of `${textOf(docx)}\n${letterheadWords(docx)}`.matchAll(/\[[^\[\]\n]{1,80}\]/g)) seen.add(m[0]);
+  for (const m of `${textOf(docx)}\n${letterheadWords(docx)}`
+    .replace(CLAUSE_NAMED, "")
+    .replace(/\[\[\/clause\]\]/gi, "")
+    .matchAll(/\[[^\[\]\n]{1,80}\]/g))
+    seen.add(m[0]);
   return [...seen];
 }
 
@@ -471,6 +491,14 @@ export async function addTemplate(
     } catch {
       throw new NotValid("That file could not be read as a Word (.docx) file or a PDF form.");
     }
+    const unknown = clausesIn(file).filter((c) => !(PLAN_KINDS as readonly string[]).includes(c));
+    if (unknown.length)
+      throw new NotValid(`"${unknown[0]}" is not a kind of plan item. An optional block can be: ${PLAN_KINDS.join(", ")}.`);
+    try {
+      fillDocx(file, {}, []);
+    } catch {
+      throw new NotValid("An optional block in that file is opened and not closed, or closed and not opened.");
+    }
     if (!tokens.length) throw new NotValid("No blanks were found in that file. Write each blank in square brackets, like [Patient Name].");
   }
   const id = await insertTemplate(q, {
@@ -585,7 +613,8 @@ export async function createDocument(q: Q, user: User, ctx: Context, templateId:
     t.id,
     doc.id,
   ]);
-  for (const token of t.tokens) {
+  const tokens = t.file_type === "pdf" ? t.tokens : blanksOf(forNote(t.file, await planKindsOf(q, ctx.full.note.id)));
+  for (const token of tokens) {
     const key: string | undefined = t.blank_map[token];
     const f = key && FIELDS[key] ? FIELDS[key].fill(ctx) : { value: null, source: "record" as const, ref: "", words: null };
     await q(
@@ -676,7 +705,7 @@ export async function getDocument(q: Q, id: number): Promise<FullDocument> {
       current,
     };
   }
-  const filled = fillDocx(t.file, values);
+  const filled = fillDocx(forNote(t.file, await planKindsOf(q, doc.note_id)), values);
   return {
     doc,
     fields,

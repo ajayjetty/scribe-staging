@@ -25,7 +25,7 @@
     "reviewed": "2026-11-21"
   },
   "server/engine/docx.ts": {
-    "count": 109,
+    "count": 110,
     "formatOnly": "The structure of a Word file's markup and the marks a template writes a blank with (brackets, underscores, runs, paragraphs, entities). Copied from the OpenJetty engine, where each pattern is commented as parse-only. It never reads what a document says. Also whether a blank is written in square brackets, so it is found and filled in a letterhead.",
     "reviewed": "2026-11-21"
   },
@@ -65,8 +65,8 @@
     "reviewed": "2026-11-21"
   },
   "server/paperwork.ts": {
-    "count": 10,
-    "formatOnly": "Membership of keys in lists; the square-bracket shape of a blank in a template; making a safe file name; and comparing a blank's own name (a placeholder such as [Patient Name], made of letters only) with the list of standard placeholder names. That last one proposes which field fills a blank; an admin confirms the map. It reads placeholder names, never prose. Also whether a document kind is on the stored second-approval list (a closed choice).",
+    "count": 14,
+    "formatOnly": "Membership of keys in lists; the square-bracket shape of a blank in a template; making a safe file name; and comparing a blank's own name (a placeholder such as [Patient Name], made of letters only) with the list of standard placeholder names. That last one proposes which field fills a blank; an admin confirms the map. It reads placeholder names, never prose. Also whether a document kind is on the stored second-approval list (a closed choice). Also the marks of an optional block ([[clause:kind]]), whose kind is checked against the typed plan kinds.",
     "reviewed": "2026-11-21"
   },
   "server/pdfForms.ts": {

@@ -563,6 +563,13 @@ function applyClauseBlocks(
   if (!paragraphs.length) return { xml, removed: [] };
   const removed: string[] = [];
   let out = xml;
+  // Each paragraph is replaced where it stands, so an identical paragraph elsewhere is never the one removed.
+  let from = 0;
+  const put = (para: string, now: string): void => {
+    const at = out.indexOf(para, from);
+    out = out.slice(0, at) + now + out.slice(at + para.length);
+    from = at + now.length;
+  };
   let inside: string | null = null;
   let keeping = true;
   const MARKER = new RegExp(`${CLAUSE_OPEN.source}|${CLAUSE_CLOSE.source}`, "gi");
@@ -571,7 +578,7 @@ function applyClauseBlocks(
     const plain = xmlToText(para);
     const markers = Array.from(plain.matchAll(MARKER));
     if (!markers.length) {
-      if (inside !== null && !keeping) out = out.replace(para, "");
+      put(para, inside !== null && !keeping ? "" : para);
       continue;
     }
     let cursor = 0;
@@ -596,11 +603,11 @@ function applyClauseBlocks(
     }
     take(plain.length);
     if (!keptText.trim()) {
-      out = out.replace(para, "");
+      put(para, "");
     } else if (keptText.replace(/\s+/g, "") === plain.replace(MARKER, "").replace(/\s+/g, "")) {
-      out = out.replace(para, stripMarkers(para));
+      put(para, stripMarkers(para));
     } else {
-      out = out.replace(para, replaceParagraphText(para, keptText));
+      put(para, replaceParagraphText(para, keptText));
     }
   }
   if (inside !== null) {
