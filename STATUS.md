@@ -91,11 +91,16 @@ Quickstart checked again after the fixes, from a clean clone at `8fd0116`: `npm 
 
 The README now covers what Scribe is, who it is for, a real screenshot, a quickstart, configuration, architecture, use cases, clinical safety limits, known issues, tests, roadmap and contributing. Issue forms and a pull request template are in `.github/`. Quickstart proof: from a clean clone at `933de73` on Node 22.20, `npm ci`, `npm run demo`, a sign-in and all 220 tests passed. Nothing was published and no paid call was made.
 
-## Rule: no GitHub Actions (owner, 2026-11-30, permanent)
+## Rule: GitHub Actions minutes (owner, 2026-12-03, replaces the 2026-11-30 rule)
 
-No GitHub Actions on any project. Trigger no workflow, add no workflow file, never turn Actions back on, never wait for or cite a hosted run as proof of new work. Actions is off in this repository. Checks run on the laptop, one heavy job at a time, 3 cores, nice 19, 4 GB, and each entry here gives the command and its result. Commits and pushes to the private repository go on. Pass this rule to any session you start.
+Actions is back on and runs on every push to `main` and on pull requests. One limit across all the owner's projects: 2,000 minutes a month (November used 2,228; Scribe 397).
 
-Earlier entries in this file and in `quality/EVIDENCE.md` that point at a hosted run say what was true when written. Three things ran only there and are **not checked now**: `docker compose up`, `scripts/ci-real-use.sh` (both need Docker, which this laptop does not have) and the gitleaks scan (not installed here). V1's gate needs another way to show them, which is for the owner to decide.
+- Run `npm run verify` (and `npm run test:postgres` when the database changes) on the laptop first: one heavy job at a time, 3 cores, nice 19, 4 GB.
+- Push to `main` or a pull request only when a step is finished, not each small commit. **Note:** the workflow also runs on pushes to `v2-work` (added 2026-11-29). Changing that trigger was blocked by this session's permission check on 2026-12-03, so until the owner or desk changes it, `v2-work` is pushed only when a step is finished, like `main`.
+- Before such a push, run `python3 ~/Desktop/Claude\ Projects/OpenJetty-plan/tools/actions-meter.py`. At 1,800 minutes or more, stop pushing to `main` and pull requests and tell the desk. On 2026-12-03 it read 4 of 2,000.
+- Pass this rule to any session you start.
+
+Between 2026-11-30 and 2026-12-03 no hosted checks ran. Work in that window was checked on the laptop only; the entries say so.
 
 ## Branch `v2-work` (started 2026-11-29)
 
