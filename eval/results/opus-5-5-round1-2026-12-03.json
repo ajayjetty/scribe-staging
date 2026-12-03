@@ -2,8 +2,8 @@
  "model": "anthropic:claude-opus-5-5",
  "priceIn": 4,
  "priceOut": 20,
- "spent": 1.5283239999999998,
- "requests": 86,
+ "spent": 1.8064280000000001,
+ "requests": 128,
  "saved": [
   {
    "id": "negative:value-not-taken",
@@ -5324,6 +5324,756 @@
    "inTokens": 1135,
    "outTokens": 142,
    "ms": 5470
+  },
+  {
+   "id": "plain:blood_pressure_follow_up-3",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your blood pressure is high, and today it was above the target.",
+     "quote": "High blood pressure, above goal today."
+    },
+    {
+     "text": "Your lisinopril dose goes up to 40 mg, taken once a day.",
+     "quote": "Increase lisinopril to 40 mg once a day."
+    },
+    {
+     "text": "Measure your blood pressure at home and write down the readings.",
+     "quote": "Check blood pressure at home and record readings."
+    },
+    {
+     "text": "Come back for a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 878,
+   "outTokens": 186,
+   "ms": 3206
+  },
+  {
+   "id": "codes:blood_pressure_follow_up-3",
+   "ok": true,
+   "picks": [
+    {
+     "code": "I10",
+     "quote": "High blood pressure, above goal today."
+    }
+   ],
+   "inTokens": 1141,
+   "outTokens": 35,
+   "ms": 2817
+  },
+  {
+   "id": "plain:asthma_check-3",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your asthma is not well controlled right now.",
+     "quote": "Asthma not well controlled at the moment."
+    },
+    {
+     "text": "You are starting a daily fluticasone inhaler, two puffs twice a day.",
+     "quote": "Start daily fluticasone inhaler, two puffs twice a day."
+    },
+    {
+     "text": "Keep using your albuterol when you need it.",
+     "quote": "Continue albuterol as needed."
+    },
+    {
+     "text": "You will have a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 882,
+   "outTokens": 182,
+   "ms": 3113
+  },
+  {
+   "id": "codes:asthma_check-3",
+   "ok": true,
+   "picks": [
+    {
+     "code": "J45.909",
+     "quote": "Asthma not well controlled at the moment."
+    }
+   ],
+   "inTokens": 1139,
+   "outTokens": 153,
+   "ms": 3292
+  },
+  {
+   "id": "plain:low_back_pain-3",
+   "ok": true,
+   "plain": [
+    {
+     "text": "You have a strained muscle in your lower back.",
+     "quote": "Low back strain."
+    },
+    {
+     "text": "Use heat on your back and keep moving in a gentle way.",
+     "quote": "Use heat and keep moving gently."
+    },
+    {
+     "text": "You are being sent to see a physical therapist.",
+     "quote": "Referral to physical therapy."
+    },
+    {
+     "text": "Come back if you start to feel numbness or weakness in your legs.",
+     "quote": "Return if numbness or weakness in legs develops."
+    }
+   ],
+   "inTokens": 862,
+   "outTokens": 166,
+   "ms": 3018
+  },
+  {
+   "id": "codes:low_back_pain-3",
+   "ok": true,
+   "picks": [
+    {
+     "code": "M54.50",
+     "quote": "Low back strain."
+    }
+   ],
+   "inTokens": 1143,
+   "outTokens": 165,
+   "ms": 3326
+  },
+  {
+   "id": "plain:headache-3",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your clinician thinks your headache is a tension headache.",
+     "quote": "Clinician thinks this is a tension headache."
+    },
+    {
+     "text": "Write down your headaches in a diary for two weeks.",
+     "quote": "Keep a headache diary for two weeks."
+    },
+    {
+     "text": "Come back for another visit in two weeks.",
+     "quote": "Follow up in two weeks."
+    }
+   ],
+   "inTokens": 864,
+   "outTokens": 130,
+   "ms": 2422
+  },
+  {
+   "id": "codes:headache-3",
+   "ok": true,
+   "picks": [],
+   "inTokens": 1138,
+   "outTokens": 363,
+   "ms": 7263
+  },
+  {
+   "id": "plain:annual_visit-3",
+   "ok": true,
+   "plain": [
+    {
+     "text": "You came in for your regular yearly check-up and did not have any new problems.",
+     "quote": "Routine yearly visit with no new concerns."
+    },
+    {
+     "text": "A blood test to check your cholesterol was ordered.",
+     "quote": "Cholesterol blood test ordered."
+    },
+    {
+     "text": "Your next visit is in one year.",
+     "quote": "Follow up in one year."
+    }
+   ],
+   "inTokens": 849,
+   "outTokens": 128,
+   "ms": 2929
+  },
+  {
+   "id": "codes:annual_visit-3",
+   "ok": true,
+   "picks": [],
+   "inTokens": 1142,
+   "outTokens": 10,
+   "ms": 2275
+  },
+  {
+   "id": "plain:sore_throat-4",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your clinician thinks your sore throat is caused by a virus.",
+     "quote": "Clinician thinks this is a viral sore throat."
+    },
+    {
+     "text": "Keep taking ibuprofen.",
+     "quote": "Continue ibuprofen."
+    },
+    {
+     "text": "Drink lots of fluids.",
+     "quote": "Drink plenty of fluids."
+    },
+    {
+     "text": "Come back if you are not feeling better in a week.",
+     "quote": "Return if not better in a week."
+    }
+   ],
+   "inTokens": 873,
+   "outTokens": 159,
+   "ms": 2601
+  },
+  {
+   "id": "codes:sore_throat-4",
+   "ok": true,
+   "picks": [
+    {
+     "code": "J02.9",
+     "quote": "viral sore throat"
+    }
+   ],
+   "inTokens": 1158,
+   "outTokens": 32,
+   "ms": 2009
+  },
+  {
+   "id": "plain:knee_injury-4",
+   "ok": true,
+   "plain": [
+    {
+     "text": "You have pain in your left knee, along with symptoms like catching, locking or giving way when you move it.",
+     "quote": "Left knee pain with mechanical symptoms."
+    },
+    {
+     "text": "An MRI scan of your left knee is being ordered, and your insurance company needs to approve it before it can be done.",
+     "quote": "Order MRI of the left knee; insurer requires prior authorization."
+    },
+    {
+     "text": "You are being sent to see a bone and joint specialist (orthopedics).",
+     "quote": "Refer to orthopedics."
+    },
+    {
+     "text": "You will have a follow-up visit in two weeks.",
+     "quote": "Follow up in two weeks."
+    }
+   ],
+   "inTokens": 880,
+   "outTokens": 217,
+   "ms": 3821
+  },
+  {
+   "id": "codes:knee_injury-4",
+   "ok": true,
+   "picks": [
+    {
+     "code": "M25.562",
+     "quote": "Left knee pain with mechanical symptoms."
+    }
+   ],
+   "inTokens": 1145,
+   "outTokens": 41,
+   "ms": 1862
+  },
+  {
+   "id": "plain:diabetes_follow_up-4",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your type 2 diabetes is above the goal level.",
+     "quote": "Type 2 diabetes, above goal."
+    },
+    {
+     "text": "Keep taking your metformin the same way as before.",
+     "quote": "Continue metformin unchanged."
+    },
+    {
+     "text": "You will have a blood test to check how your kidneys are working before your next visit.",
+     "quote": "Kidney function blood test before next visit."
+    },
+    {
+     "text": "Come back for a follow-up visit in three months.",
+     "quote": "Follow up in three months."
+    }
+   ],
+   "inTokens": 868,
+   "outTokens": 170,
+   "ms": 3072
+  },
+  {
+   "id": "codes:diabetes_follow_up-4",
+   "ok": true,
+   "picks": [
+    {
+     "code": "E11.9",
+     "quote": "Type 2 diabetes, above goal."
+    }
+   ],
+   "inTokens": 1137,
+   "outTokens": 126,
+   "ms": 2781
+  },
+  {
+   "id": "plain:blood_pressure_follow_up-4",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your blood pressure is high, and today it was higher than the target.",
+     "quote": "High blood pressure, above goal today."
+    },
+    {
+     "text": "Your lisinopril dose is going up to 10 mg, taken once a day.",
+     "quote": "Increase lisinopril to 10 mg once a day."
+    },
+    {
+     "text": "Check your blood pressure at home and write down the numbers.",
+     "quote": "Check blood pressure at home and record readings."
+    },
+    {
+     "text": "Come back for a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 872,
+   "outTokens": 188,
+   "ms": 3083
+  },
+  {
+   "id": "codes:blood_pressure_follow_up-4",
+   "ok": true,
+   "picks": [
+    {
+     "code": "I10",
+     "quote": "High blood pressure, above goal today."
+    }
+   ],
+   "inTokens": 1147,
+   "outTokens": 35,
+   "ms": 1837
+  },
+  {
+   "id": "plain:asthma_check-4",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your asthma is not well controlled right now.",
+     "quote": "Asthma not well controlled at the moment."
+    },
+    {
+     "text": "You will start a fluticasone inhaler every day, taking two puffs twice a day.",
+     "quote": "Start daily fluticasone inhaler, two puffs twice a day."
+    },
+    {
+     "text": "Keep using your albuterol when you need it.",
+     "quote": "Continue albuterol as needed."
+    },
+    {
+     "text": "You will have a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 880,
+   "outTokens": 183,
+   "ms": 3034
+  },
+  {
+   "id": "codes:asthma_check-4",
+   "ok": true,
+   "picks": [
+    {
+     "code": "J45.909",
+     "quote": "Asthma not well controlled at the moment."
+    }
+   ],
+   "inTokens": 1147,
+   "outTokens": 117,
+   "ms": 2350
+  },
+  {
+   "id": "plain:low_back_pain-4",
+   "ok": true,
+   "plain": [
+    {
+     "text": "You have a strained muscle in your lower back.",
+     "quote": "Low back strain."
+    },
+    {
+     "text": "Put heat on your back and keep moving in a gentle way.",
+     "quote": "Use heat and keep moving gently."
+    },
+    {
+     "text": "You are being sent to a physical therapist.",
+     "quote": "Referral to physical therapy."
+    },
+    {
+     "text": "Come back if your legs start to feel numb or weak.",
+     "quote": "Return if numbness or weakness in the legs develops."
+    }
+   ],
+   "inTokens": 871,
+   "outTokens": 162,
+   "ms": 2230
+  },
+  {
+   "id": "codes:low_back_pain-4",
+   "ok": true,
+   "picks": [
+    {
+     "code": "M54.50",
+     "quote": "Low back strain."
+    }
+   ],
+   "inTokens": 1139,
+   "outTokens": 31,
+   "ms": 1862
+  },
+  {
+   "id": "plain:headache-4",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your clinician thinks this is a tension headache.",
+     "quote": "Clinician thinks this is a tension headache."
+    },
+    {
+     "text": "Write down your headaches in a diary for two weeks.",
+     "quote": "Keep a headache diary for two weeks."
+    },
+    {
+     "text": "Come back for a check-up visit in two weeks.",
+     "quote": "Follow up in two weeks."
+    }
+   ],
+   "inTokens": 862,
+   "outTokens": 131,
+   "ms": 2636
+  },
+  {
+   "id": "codes:headache-4",
+   "ok": true,
+   "picks": [
+    {
+     "code": "R51.9",
+     "quote": "Clinician thinks this is a tension headache."
+    }
+   ],
+   "inTokens": 1142,
+   "outTokens": 118,
+   "ms": 2877
+  },
+  {
+   "id": "plain:annual_visit-4",
+   "ok": true,
+   "plain": [
+    {
+     "text": "This was your regular once-a-year checkup, and you did not have any new problems to talk about.",
+     "quote": "Routine yearly visit with no new concerns."
+    },
+    {
+     "text": "A blood test to check your cholesterol was ordered.",
+     "quote": "Cholesterol blood test ordered."
+    },
+    {
+     "text": "Your next visit should be in one year.",
+     "quote": "Follow up in one year."
+    }
+   ],
+   "inTokens": 853,
+   "outTokens": 135,
+   "ms": 2770
+  },
+  {
+   "id": "codes:annual_visit-4",
+   "ok": true,
+   "picks": [],
+   "inTokens": 1156,
+   "outTokens": 10,
+   "ms": 1586
+  },
+  {
+   "id": "plain:sore_throat-5",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your clinician thinks your sore throat is caused by a virus.",
+     "quote": "Clinician thinks this is a viral sore throat."
+    },
+    {
+     "text": "Keep taking ibuprofen and drink lots of fluids.",
+     "quote": "Continue ibuprofen and drink plenty of fluids."
+    },
+    {
+     "text": "Come back if you are not feeling better in a week.",
+     "quote": "Return if not better in a week."
+    }
+   ],
+   "inTokens": 865,
+   "outTokens": 146,
+   "ms": 2716
+  },
+  {
+   "id": "codes:sore_throat-5",
+   "ok": true,
+   "picks": [
+    {
+     "code": "J02.9",
+     "quote": "Clinician thinks this is a viral sore throat."
+    }
+   ],
+   "inTokens": 1150,
+   "outTokens": 136,
+   "ms": 2726
+  },
+  {
+   "id": "plain:knee_injury-5",
+   "ok": true,
+   "plain": [
+    {
+     "text": "You have pain in your right knee, along with symptoms like catching, locking, or giving way when you move it.",
+     "quote": "Right knee pain with mechanical symptoms."
+    },
+    {
+     "text": "An MRI scan of your right knee will be ordered, and your insurance company needs to approve it first.",
+     "quote": "Order MRI of the right knee; prior authorization needed from insurer."
+    },
+    {
+     "text": "You are being referred to a bone and joint specialist (orthopedics).",
+     "quote": "Referral to orthopedics."
+    },
+    {
+     "text": "You should come back for a follow-up visit in two weeks.",
+     "quote": "Follow up in two weeks."
+    }
+   ],
+   "inTokens": 883,
+   "outTokens": 216,
+   "ms": 3322
+  },
+  {
+   "id": "codes:knee_injury-5",
+   "ok": true,
+   "picks": [
+    {
+     "code": "M25.561",
+     "quote": "Right knee pain with mechanical symptoms."
+    }
+   ],
+   "inTokens": 1151,
+   "outTokens": 41,
+   "ms": 2002
+  },
+  {
+   "id": "plain:diabetes_follow_up-5",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your type 2 diabetes is well controlled.",
+     "quote": "Type 2 diabetes, well controlled."
+    },
+    {
+     "text": "Keep taking your metformin the same way you have been.",
+     "quote": "Continue metformin unchanged."
+    },
+    {
+     "text": "A blood test to check how your kidneys are working has been ordered, to be done before your next visit.",
+     "quote": "Kidney function blood test ordered before next visit."
+    },
+    {
+     "text": "Come back for a follow-up visit in three months.",
+     "quote": "Follow up in three months."
+    }
+   ],
+   "inTokens": 868,
+   "outTokens": 180,
+   "ms": 2814
+  },
+  {
+   "id": "codes:diabetes_follow_up-5",
+   "ok": true,
+   "picks": [
+    {
+     "code": "E11.9",
+     "quote": "Type 2 diabetes, well controlled."
+    }
+   ],
+   "inTokens": 1150,
+   "outTokens": 40,
+   "ms": 3119
+  },
+  {
+   "id": "plain:blood_pressure_follow_up-5",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your blood pressure is high, and your clinician said it was above your goal today.",
+     "quote": "High blood pressure, above goal today per clinician."
+    },
+    {
+     "text": "Your lisinopril dose goes up to 20 mg, taken once a day.",
+     "quote": "Increase lisinopril to 20 mg once a day."
+    },
+    {
+     "text": "Check your blood pressure at home and write down the readings.",
+     "quote": "Check blood pressure at home and record readings."
+    },
+    {
+     "text": "Come back for a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 884,
+   "outTokens": 195,
+   "ms": 3225
+  },
+  {
+   "id": "codes:blood_pressure_follow_up-5",
+   "ok": true,
+   "picks": [
+    {
+     "code": "I10",
+     "quote": "High blood pressure, above goal today per clinician."
+    }
+   ],
+   "inTokens": 1157,
+   "outTokens": 39,
+   "ms": 1903
+  },
+  {
+   "id": "plain:asthma_check-5",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your asthma is not well controlled right now.",
+     "quote": "Asthma not well controlled at the moment."
+    },
+    {
+     "text": "You will start using a fluticasone inhaler every day, two puffs twice a day.",
+     "quote": "Start daily fluticasone inhaler, two puffs twice a day."
+    },
+    {
+     "text": "Keep using your albuterol when you need it.",
+     "quote": "Continue albuterol as needed."
+    },
+    {
+     "text": "You will have a follow-up visit in four weeks.",
+     "quote": "Follow up in four weeks."
+    }
+   ],
+   "inTokens": 878,
+   "outTokens": 182,
+   "ms": 3141
+  },
+  {
+   "id": "codes:asthma_check-5",
+   "ok": true,
+   "picks": [
+    {
+     "code": "J45.909",
+     "quote": "Asthma not well controlled at the moment."
+    }
+   ],
+   "inTokens": 1145,
+   "outTokens": 130,
+   "ms": 2638
+  },
+  {
+   "id": "plain:low_back_pain-5",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your clinician thinks you have a strained muscle in your lower back.",
+     "quote": "Clinician's assessment: low back strain."
+    },
+    {
+     "text": "Put heat on your back and keep moving gently.",
+     "quote": "Use heat and keep moving gently."
+    },
+    {
+     "text": "You are being sent to a physical therapist.",
+     "quote": "Referral to physical therapy."
+    },
+    {
+     "text": "Come back if your legs start to feel numb or weak.",
+     "quote": "Return if numbness or weakness in the legs develops."
+    }
+   ],
+   "inTokens": 871,
+   "outTokens": 174,
+   "ms": 2991
+  },
+  {
+   "id": "codes:low_back_pain-5",
+   "ok": true,
+   "picks": [
+    {
+     "code": "M54.50",
+     "quote": "low back strain"
+    }
+   ],
+   "inTokens": 1145,
+   "outTokens": 158,
+   "ms": 3202
+  },
+  {
+   "id": "plain:headache-5",
+   "ok": true,
+   "plain": [
+    {
+     "text": "Your clinician thinks this is a tension headache.",
+     "quote": "Clinician thinks this is a tension headache."
+    },
+    {
+     "text": "Write down your headaches in a diary for two weeks.",
+     "quote": "Keep a headache diary for two weeks."
+    },
+    {
+     "text": "Come back for a follow-up visit in two weeks.",
+     "quote": "Follow up in two weeks."
+    }
+   ],
+   "inTokens": 864,
+   "outTokens": 132,
+   "ms": 3058
+  },
+  {
+   "id": "codes:headache-5",
+   "ok": true,
+   "picks": [
+    {
+     "code": "R51.9",
+     "quote": "Clinician thinks this is a tension headache."
+    }
+   ],
+   "inTokens": 1142,
+   "outTokens": 151,
+   "ms": 3121
+  },
+  {
+   "id": "plain:annual_visit-5",
+   "ok": true,
+   "plain": [
+    {
+     "text": "You came in for your regular once-a-year checkup, and you did not have any new health worries.",
+     "quote": "Routine yearly visit with no new concerns."
+    },
+    {
+     "text": "A blood test to check your cholesterol was ordered.",
+     "quote": "Cholesterol blood test ordered."
+    },
+    {
+     "text": "Your next visit is planned for one year from now.",
+     "quote": "Follow up in one year."
+    }
+   ],
+   "inTokens": 857,
+   "outTokens": 137,
+   "ms": 2837
+  },
+  {
+   "id": "codes:annual_visit-5",
+   "ok": true,
+   "picks": [],
+   "inTokens": 1148,
+   "outTokens": 10,
+   "ms": 1671
   }
  ]
 }

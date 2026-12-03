@@ -2,7 +2,31 @@
 
 Updated after every finished task, so another person, account or AI can continue from this repository alone.
 
-Last update: 2026-11-22.
+Last update: 2026-12-03 (saved for the owner's account switch).
+
+## Resume here (2026-12-03)
+
+**Done today, on `v2-work`:** the secret scan runs on the laptop (`npm run check:secrets`, no leaks in 81 commits); Docker is on the owner list (item 8: needs his admin password, no Homebrew here); the plan for roadmap item 17, Meeting to tasks, is written: `docs/plans/17-meeting-to-tasks.md`.
+
+**Proven today:** the desk's paid real-model round 1 (`eval/results/opus-5-5-round1-2026-12-03.md`, made-up visits, $1.81): 40 of 40 visits drafted, 0 made up, 0.0% not found of 639, 0.0% missed of 235, all 8 must-not-happen cases held, dose change typed as one entry 5 of 5. Nothing to fix from it. No clinician has reviewed this output.
+
+**Running:** nothing on the laptop. The desk may run more real-model rounds today; results come to the build session to fix.
+
+**Open:** Docker on this Mac (owner); `scripts/ci-real-use.sh` waits for Docker; `.github/workflows/checks.yml` still runs on pushes to `v2-work` (changing it was blocked for this session); the owner questions in the item 17 plan (may staff accept phone and insurer changes; a paid real-model check of meeting drafting).
+
+**Next:** item 17, step 2 of its plan: migration 025 (`meetings`, `meeting_patients`, `meeting_items`, `tasks`) with guards and the wall, `KINDS` entries, wall test. Then steps 3 to 6. Commit and push after each step.
+
+**Exact commands to resume:**
+
+```bash
+cd ~/Desktop/Claude\ Projects/Scribe && git fetch && git checkout v2-work && git pull
+npm ci
+nice -n 19 npm run verify
+npm run check:secrets
+python3 ~/Desktop/Claude\ Projects/OpenJetty-plan/tools/actions-meter.py
+```
+
+Real Postgres tests (when a migration changes), with Postgres.app: start a scratch server on port 55481, then `TEST_DATABASE_URL=postgres://scribe@127.0.0.1:55481/scribe nice -n 19 npm run test:postgres`. Branch `main` (fdab8c7) is the V1 hand-test build; `HAND-TEST.md` is the owner's 15-minute test.
 
 ## Progress by version
 
@@ -270,7 +294,7 @@ Quality: Scribe has been checked against the 84 checks of the project's quality 
 
 ## In progress
 
-- Nothing half-done. V1's tasks (1 to 20) are complete; V1's gate is not passed. Tasks done ahead of their version (32, all in V2) are marked "early" in `TASKS.md`, do not count, and their code stays.
+- 2026-12-03: roadmap item 17 (Meeting to tasks) on `v2-work`: plan done, code not started. Otherwise nothing half-done. V1's tasks (1 to 20) are complete; V1's gate is not passed. Tasks done ahead of their version (32, all in V2) are marked "early" in `TASKS.md`, do not count, and their code stays.
 
 ## Next task
 
