@@ -37,7 +37,8 @@
     "seed:large": "tsx scripts/seed-large.ts",
     "eval:audio": "tsx scripts/eval-audio.ts",
     "eval:capped": "tsx scripts/eval-capped.ts",
-    "build-examples": "tsx scripts/build-examples.ts"
+    "build-examples": "tsx scripts/build-examples.ts",
+    "check:secrets": "sh scripts/secret-scan.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

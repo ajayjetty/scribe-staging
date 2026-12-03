@@ -30,6 +30,7 @@ Everything else in V1 is done. Only these remain, and only the owner or a clinic
 | 3 | Read `README.md`, `KNOWN_ISSUES.md` and `QUALITY-AUDIT.md` | Owner | N3 |
 | 5 | Confirm or move the bars in `eval/README.md` (0 made up, at most 2% not found, at most 10% missed) | Owner | D1 caveat |
 | 6 | Hand test: `HAND-TEST.md`, five cases, about 15 minutes, each step with its exact expected result | Owner | Manual test |
+| 8 | Install Docker on this Mac (Docker Desktop, or Homebrew then Colima), which needs your admin password, so `docker compose up` and `scripts/ci-real-use.sh` can run here again. Say which; the build session then runs both and records the result | Owner | Docker checks on the laptop |
 | 7 | Say yes to the `v1` tag once 1 to 6 are done. Publishing stays a separate decision | Owner | V1 gate, part 4 |
 
 Not needed for V1's gate, wanted at V2: a clinician's first review (`docs/clinician-review.md`).
@@ -101,6 +102,14 @@ Actions is back on and runs on every push to `main` and on pull requests. One li
 - Pass this rule to any session you start.
 
 Between 2026-11-30 and 2026-12-03 no hosted checks ran. Work in that window was checked on the laptop only; the entries say so.
+
+## Laptop checks that used to run only on hosted machines (2026-12-03)
+
+| Check | Status on the laptop | Command and result |
+|---|---|---|
+| Secret scan over the whole history | **Running.** gitleaks 8.30.1 from its official release, checked against its published SHA-256, kept in `~/.cache/scribe-tools` | `npm run check:secrets`: 81 commits and the working folder scanned, "no leaks found", exit 0 |
+| `docker compose up` | **Not possible yet.** This Mac has no Docker and no Homebrew. Installing Docker Desktop (or Colima) needs an installer and the owner's admin password | Owner list |
+| `scripts/ci-real-use.sh` (real-use start, https proxy, backup, restore) | **Not possible yet.** Needs Docker | Owner list |
 
 ## Branch `v2-work` (started 2026-11-29)
 
