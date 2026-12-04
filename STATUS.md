@@ -2,7 +2,7 @@
 
 Updated after every finished task, so another person, account or AI can continue from this repository alone.
 
-Last update: 2026-12-03 (saved for the owner's account switch).
+Last update: 2026-12-04.
 
 ## Resume here (2026-12-03)
 
@@ -14,7 +14,7 @@ Last update: 2026-12-03 (saved for the owner's account switch).
 
 **Open:** Docker on this Mac (owner); `scripts/ci-real-use.sh` waits for Docker; `.github/workflows/checks.yml` still runs on pushes to `v2-work` (changing it was blocked for this session); the owner questions in the item 17 plan (may staff accept phone and insurer changes; a paid real-model check of meeting drafting).
 
-**Next:** item 17, step 2 of its plan: migration 025 (`meetings`, `meeting_patients`, `meeting_items`, `tasks`) with guards and the wall, `KINDS` entries, wall test. Then steps 3 to 6. Commit and push after each step.
+**Next:** item 17 is built (2026-12-04, see the `v2-work` table). Left on it: a paid real-model check of meeting drafting (owner's yes), and the owner's answer on whether staff may accept insurer and member id changes. Then the next roadmap row the desk gives.
 
 **Exact commands to resume:**
 
@@ -141,6 +141,7 @@ Between 2026-11-30 and 2026-12-03 no hosted checks ran. Work in that window was 
 
 | Task | What | Proof |
 |---|---|---|
+| Roadmap 17 | Meeting to tasks: a huddle, call or meeting notes drafted into tasks, follow-ups and patient record updates (phone, insurer, member id), each with its words; accepted or dropped one by one; a record update changes the record only on accept, audited. Pages `/meetings`, `/tasks`. Migration 025. Plan: `docs/plans/17-meeting-to-tasks.md`. Real model: not run (paid; needs the owner's yes) | `tests/meetings.test.ts`, `tests/meetings.http.test.ts`; verify 266 and test:postgres 266 on the laptop, 2026-12-04 |
 | 58 | Blanks drawn as underscores in an uploaded Word file, named after the words before them; the admin can call each what they like. Migration 023 | `tests/underscores.test.ts` |
 | 59 | Optional blocks in a template, kept only when the note has a plan item of that typed kind; a block taken out takes its blanks with it. Found on the way: taking a block out could remove an identical paragraph elsewhere; fixed | `tests/clauses.test.ts` |
 | 60 | Medication and problem lists as real Word table rows, each cell with its own source words | `tests/rows.test.ts` |
@@ -294,7 +295,7 @@ Quality: Scribe has been checked against the 84 checks of the project's quality 
 
 ## In progress
 
-- 2026-12-03: roadmap item 17 (Meeting to tasks) on `v2-work`: plan done, code not started. Otherwise nothing half-done. V1's tasks (1 to 20) are complete; V1's gate is not passed. Tasks done ahead of their version (32, all in V2) are marked "early" in `TASKS.md`, do not count, and their code stays.
+- Nothing half-done. Roadmap item 17 (Meeting to tasks) is built on `v2-work`, 2026-12-04. V1's tasks (1 to 20) are complete; V1's gate is not passed. Tasks done ahead of their version (32, all in V2) are marked "early" in `TASKS.md`, do not count, and their code stays.
 
 ## Next task
 

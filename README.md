@@ -61,6 +61,7 @@ This path was run on a hosted machine until 2026-11-29. Those hosted checks are 
 5. **Fills the paperwork** from the signed note into your own Word templates and PDF forms. Every blank shows where its value came from: a field on file, the signed note, or a person who typed it.
 6. **Waits again.** A clinician approves each document. Only an approved document can be downloaded. Scribe sends nothing anywhere by itself.
 7. **Suggests billing codes** as suggestions, each with the words of the signed note it came from. A person accepts or rejects each one.
+8. **Turns a meeting into tasks.** Paste the notes or the transcript of a huddle, a phone call or a staff meeting, and pick the patients it was about. Scribe drafts tasks, follow-ups and patient record updates (a new phone number, insurer or member id), each with the exact words it came from. Nothing changes and nothing is sent until a clinician or staff member accepts each one; a record update shows the old and new value and goes into the audit trail.
 
 What the software does to protect the data:
 
@@ -162,6 +163,7 @@ Scribe is a documentation tool. **Do not use it with real patients yet:** no cli
 | Keeps a dose change as a typed current dose and new dose | That the dose is right. Scribe never judges a dose, an interaction or a treatment |
 | Blocks signing while a line is untraced | That a signed note is correct. The signing clinician is responsible for it |
 | Suggests billing codes from a short starter list | That a code is valid or billable. A person checks every code |
+| Drafts tasks and record updates from a meeting, each with its words | That nothing was missed, or that a value was heard right. A person accepts each one |
 | Writes down what was said | Anything about what was not said. It can miss a fact, so read the transcript too |
 
 **What has been measured.** Claude Opus 5.5 ran every model flow on 40 scripted, made-up visits on 2026-11-27: drafting made up 0 vitals or medicines and missed 0.0% of stated facts; all 8 "must not happen" cases held; all 146 plain-language sentences were backed by the note; no code suggestion was dropped by the app's rules. Details: `eval/results/opus-5-5-broad-2026-11-27.md`, cost and time in `PERFORMANCE.md`. These visits are short and simple, so this is a floor, not proof of quality on real conversations.

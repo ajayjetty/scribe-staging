@@ -1,6 +1,8 @@
 # Plan: Meeting to tasks (roadmap item 17)
 
-Status: plan, 2026-12-03. Code follows on branch `v2-work`, marked "early, re-verify at V2".
+Status: built on `v2-work`, 2026-12-04, marked "early, re-verify at V2".
+
+**What changed from the plan while building.** Medications and problems in Scribe belong to a visit's note, and a signed note never changes, so a record update changes only the patient record: phone, insurer and member id. A medication or problem change said in a meeting is drafted as a follow-up for the clinician. Assignee and patient are chosen by id from lists the model is given, and code drops any id not on them. A due date is set by the person accepting, never by the model.
 
 ## What it does
 
