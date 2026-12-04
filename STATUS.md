@@ -21,8 +21,8 @@ Last update: 2026-12-04.
 ```bash
 cd ~/Desktop/Claude\ Projects/Scribe && git fetch && git checkout v2-work && git pull
 npm ci
-nice -n 19 npm run verify
-npm run check:secrets
+"$HOME/Desktop/Claude Projects/OpenJetty-work/heavy-slots/run-heavy.sh" scribe-verify nice -n 10 npm run verify
+"$HOME/Desktop/Claude Projects/OpenJetty-work/heavy-slots/run-heavy.sh" scribe-secrets nice -n 10 npm run check:secrets
 python3 ~/Desktop/Claude\ Projects/OpenJetty-plan/tools/actions-meter.py
 ```
 
@@ -115,6 +115,16 @@ Quickstart checked again after the fixes, from a clean clone at `8fd0116`: `npm 
 ## Documentation, 2026-11-23
 
 The README now covers what Scribe is, who it is for, a real screenshot, a quickstart, configuration, architecture, use cases, clinical safety limits, known issues, tests, roadmap and contributing. Issue forms and a pull request template are in `.github/`. Quickstart proof: from a clean clone at `933de73` on Node 22.20, `npm ci`, `npm run demo`, a sign-in and all 220 tests passed. Nothing was published and no paid call was made.
+
+## Rule: half the laptop (owner, permanent, 2026-12-04)
+
+All lanes together use at most half the laptop's CPU, memory (8 GB) and power. Every build, test or script runs through the shared slot, one heavy job on the whole Mac at a time, for example:
+
+```bash
+"$HOME/Desktop/Claude Projects/OpenJetty-work/heavy-slots/run-heavy.sh" scribe-verify nice -n 10 npm run verify
+```
+
+Test runners use 1 worker (`vitest.config.ts`: `maxForks: 1`). No parallel sub-agents.
 
 ## Rule: GitHub Actions minutes (owner, 2026-12-03, replaces the 2026-11-30 rule)
 
