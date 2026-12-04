@@ -7,6 +7,7 @@
  * and drafts nothing. Reading words to decide meaning is a model's job, never code's.
  */
 import { createHash } from "node:crypto";
+import { DEMO_MEETINGS } from "../demo/meetings";
 import { DEMO_VISITS } from "../demo/visits";
 import { sectionForPart } from "../kinds";
 import type { Model } from "./types";
@@ -38,6 +39,8 @@ const CODES = new Map(
   ]),
 );
 
+const MEETINGS = new Map(Object.values(DEMO_MEETINGS).map((m) => [fingerprint(m.transcript), m.recorded]));
+
 export function standinModel(): Model {
   return {
     name: "stand-in (not a model)",
@@ -56,6 +59,21 @@ export function standinModel(): Model {
       const picks = CODES.get(fingerprint(noteLines.join("\n")));
       if (!picks) throw new StandinCannot("this note's assessment");
       return picks;
+    },
+    // A recorded name becomes the id handed in for exactly that name: a lookup, not a reading.
+    async meeting(transcript, people, patients) {
+      const rec = MEETINGS.get(fingerprint(transcript));
+      if (!rec) throw new StandinCannot("this meeting");
+      const idOf = (list: { id: number; name: string }[], name: string | null) => list.find((x) => x.name === name)?.id ?? null;
+      return rec.map((r) => ({
+        kind: r.kind,
+        text: r.text,
+        assigneeId: idOf(people, r.assignee),
+        patientId: idOf(patients, r.patient),
+        field: r.field,
+        newValue: r.newValue,
+        quote: r.quote,
+      }));
     },
   };
 }

@@ -9,7 +9,17 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { defOf, type FormatRef } from "../kinds";
-import { codesSchema, draftSchema, ModelDeclined, ModelTimedOut, ModelUnreadable, plainSchema, type Model, type Style } from "./types";
+import {
+  codesSchema,
+  draftSchema,
+  meetingSchema,
+  ModelDeclined,
+  ModelTimedOut,
+  ModelUnreadable,
+  plainSchema,
+  type Model,
+  type Style,
+} from "./types";
 
 type Ask = <S extends z.ZodTypeAny>(system: string, user: string, schema: S) => Promise<z.infer<S>>;
 
@@ -167,6 +177,25 @@ ${fenced("note", noteLines.join("\n"))}`,
         codesSchema,
       );
       return r.picks;
+    },
+    async meeting(transcript, people, patients) {
+      const r = await ask(
+        RULES,
+        `The text below is a call or meeting at a clinic, or notes taken during one. List what was said to be done, as proposals for a person to accept or drop:
+- task: something a person in the clinic was asked to do, or said they would do
+- follow_up: something to check again later about a patient
+- record_update: a new phone number, insurer name or member id said for a patient. newValue is the new value exactly as said; it must be in the quote
+
+assigneeId is the id of the person from the people list who was asked or offered to do it, only when that is clear; otherwise null. patientId is the id from the patient list, only when the words name that patient; otherwise null. List only what was said. Send nothing, decide nothing, and add no task that was not said.
+
+${fenced("people", people.map((p) => `${p.id}: ${p.name}`).join("\n"))}
+
+${fenced("patients", patients.map((p) => `${p.id}: ${p.name}`).join("\n"))}
+
+${fenced("meeting", transcript)}`,
+        meetingSchema,
+      );
+      return r.items;
     },
   };
 }

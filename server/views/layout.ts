@@ -44,7 +44,7 @@ export function bindLabels(html: Html): Html {
 export function page(o: PageOpts, body: Html): Html {
   const nav = o.user
     ? `<nav>
-      <a href="/">Visits</a><a href="/patients">Patients</a><a href="/recipients">Recipients</a>
+      <a href="/">Visits</a><a href="/patients">Patients</a><a href="/recipients">Recipients</a>${o.user.role === "admin" ? "" : `<a href="/meetings">Meetings</a><a href="/tasks">Tasks</a>`}
       ${o.user.role === "admin" ? `<a href="/templates">Templates</a><a href="/formats">Formats</a><a href="/team">People</a><a href="/model-use">Model use</a><a href="/settings">Settings</a><a href="/audit">Audit trail</a>` : ""}
       <span class="who"><a href="/account">${esc(o.user.name)}</a> · ${esc(o.user.role)}${o.orgName ? ` · ${esc(o.orgName)}` : ""}</span>
       <form method="post" action="/logout" class="inline"><input type="hidden" name="_csrf" value="${esc(o.csrf)}"><button class="link">Sign out</button></form>

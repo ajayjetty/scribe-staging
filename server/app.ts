@@ -41,6 +41,7 @@ import { register as visits } from "./routes/visits";
 import { register as notes } from "./routes/notes";
 import { register as paperwork } from "./routes/paperwork";
 import { register as admin } from "./routes/admin";
+import { register as meetings } from "./routes/meetings";
 import { type Routes } from "./routes/context";
 
 /**
@@ -177,7 +178,7 @@ export function createApp(db: Db): express.Express {
   };
 
   const routes: Routes = { app, db, get, post, handle, walled, show, flashTo, only, backToNote, upload, uploadVisit };
-  for (const register of [account, visits, notes, paperwork, admin]) register(routes);
+  for (const register of [account, visits, notes, paperwork, admin, meetings]) register(routes);
 
   // ── Errors, said plainly ──
   app.use((req, res) => {

@@ -74,6 +74,26 @@ export const codesSchema = z.object({
 });
 export type CodePick = z.infer<typeof codesSchema>["picks"][number];
 
+export const MEETING_FIELDS = ["phone", "insurer_name", "member_id"] as const;
+export const meetingSchema = z.object({
+  items: z.array(
+    z.object({
+      kind: z.enum(["task", "follow_up", "record_update"]),
+      text: z.string().describe("One short line: what is to be done, checked or changed."),
+      assigneeId: z.number().nullable().describe("The id of the person from the list who was asked to do it; otherwise null."),
+      patientId: z.number().nullable().describe("The id of the patient from the list it is about; otherwise null."),
+      field: z
+        .enum(MEETING_FIELDS)
+        .nullable()
+        .describe("For a record update only: which field of the patient record changes; otherwise null."),
+      newValue: z.string().nullable().describe("For a record update only: the new value, copied exactly as said; otherwise null."),
+      quote,
+    }),
+  ),
+});
+export type MeetingItem = z.infer<typeof meetingSchema>["items"][number];
+export type Named = { id: number; name: string };
+
 export type CatalogCode = { code: string; description: string };
 
 export type Style = {
@@ -96,6 +116,8 @@ export interface Model {
   plain(noteLines: string[]): Promise<PlainLine[]>;
   /** Codes from the given list that the signed note may support. Suggestions only. */
   codes(noteLines: string[], catalog: CatalogCode[]): Promise<CodePick[]>;
+  /** Tasks, follow-ups and patient record updates said in a call or meeting. Proposals for a person to accept or drop. */
+  meeting(transcript: string, people: Named[], patients: Named[]): Promise<MeetingItem[]>;
 }
 
 /** The model declined the request. Never retried: asking again would only ask the same thing. */

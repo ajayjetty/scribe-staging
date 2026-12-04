@@ -41,6 +41,11 @@ const AUDIT_ACTIONS = [
   "add_recipient",
   "remove_recipient",
   "second_approve_document",
+  "create_meeting",
+  "draft_meeting",
+  "accept_meeting_item",
+  "drop_meeting_item",
+  "close_task",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

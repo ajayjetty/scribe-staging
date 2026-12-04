@@ -19,6 +19,8 @@ export const APPROVALS = {
   approve_document: { who: ["clinician"] as Role[], says: "I have read this document and approve it." },
   /** A second, different clinician confirms a document whose kind the organisation asks two yeses for. */
   second_approve_document: { who: ["clinician"] as Role[], says: "I am a second clinician. I have read this document and approve it." },
+  /** A task, follow-up or patient record update drafted from a meeting is accepted. A record update changes the record only here. */
+  accept_meeting_item: { who: ["clinician", "staff"] as Role[], says: "I have read this and it matches what was said." },
   /** An approved document is downloaded. Scribe itself sends nothing; the file leaves by a person's hand. */
   export_document: { who: ["clinician", "staff", "admin"] as Role[], says: "" },
   /** A signed note is downloaded as a file. Only the current signed version; never a draft. */
@@ -46,7 +48,9 @@ export function requireApproval(action: Approval, role: Role, saidYes: boolean):
         ? "You may not export documents."
         : action === "export_note"
           ? "You may not export notes."
-          : "Only a clinician can do this.",
+          : action === "accept_meeting_item"
+            ? "Clinicians and staff accept what a meeting drafted."
+            : "Only a clinician can do this.",
     );
   if (!saidYes) throw new Refused("Tick the box to confirm you have read it.", 400);
 }

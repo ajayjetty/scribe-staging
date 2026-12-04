@@ -32,6 +32,10 @@ const WALLED = [
   "recipients",
   "uploads",
   "upload_parts",
+  "meetings",
+  "meeting_patients",
+  "meeting_items",
+  "tasks",
 ];
 
 describe("the wall", () => {

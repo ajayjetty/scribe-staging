@@ -16,7 +16,11 @@
     "app_secrets": "The session key in demo mode. No grant to the role the app works as.",
     "schema_migrations": "Which migrations have run.",
     "uploads": "A recording arriving in parts: whole numbers for its size, a checked fingerprint, who began it and when its audio was emptied.",
-    "upload_parts": "One part of a recording: where it starts, its length, its bytes. The bytes are emptied when the visit is saved or a day later."
+    "upload_parts": "One part of a recording: where it starts, its length, its bytes. The bytes are emptied when the visit is saved or a day later.",
+    "meetings": "A call or meeting: a checked choice for its kind, a title, the date held, the transcript or notes as text, who made it.",
+    "meeting_patients": "Which patients a person linked to a meeting: two references.",
+    "meeting_items": "A proposal drafted from a meeting: checked choices for kind, field, source and state, references for assignee, patient and who decided. old_value and new_value are text because a phone number, insurer or member id is text.",
+    "tasks": "An accepted task or follow-up: text, references, a due date, a checked choice for its state."
   },
   "jsonColumns": {
     "notes.format_def": "The sections of a custom format, copied onto the note so a later change to the format cannot change the note. Structure, not figures.",

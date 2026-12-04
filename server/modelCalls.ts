@@ -11,7 +11,7 @@ import { ModelDeclined, ModelTimedOut, ModelUnreadable, type Model } from "./mod
 import type { User } from "./notes";
 import { inOrg } from "./wall";
 
-export type Purpose = "draft" | "plain" | "codes";
+export type Purpose = "draft" | "plain" | "codes" | "meeting";
 export type Allowance = { limit: number | null; used: number; warning: string | null };
 
 export async function allowance(db: Db, orgId: number): Promise<Allowance> {

@@ -148,5 +148,10 @@
     "count": 2,
     "formatOnly": "The shape of a SHA-256 (64 hexadecimal characters). It reads no words.",
     "reviewed": "2026-11-29"
+  },
+  "server/meetings.ts": {
+    "count": 6,
+    "formatOnly": "The shape of a date (YYYY-MM-DD), and whether a record update's new value appears, as written, inside its own quoted words. Presence of the same characters, like the number check of provenance; it reads no meaning.",
+    "reviewed": "2026-12-04"
   }
 }
