@@ -18,6 +18,11 @@ When a release is made, its section says what a person upgrading must do, and ev
 
 ### Recent
 
+- Meeting to tasks: notes or a transcript of a huddle, call or staff meeting are drafted into tasks, follow-ups and patient record updates (phone, insurer, member id), each with the words it came from. Each is accepted or dropped by a person; a record update changes the record only on accept and goes into the audit trail. Pages `/meetings` and `/tasks`. Migration `025`. Not yet run on a real model.
+- Word templates: blanks drawn as underscores, optional blocks kept only when the note calls for them, medication and problem lists as table rows, letterheads left untouched unless a blank is marked in them.
+- A document filled again keeps the earlier one, marked replaced. A second, different clinician can be required for chosen document kinds. A recipient directory fills letters.
+- A long recording is uploaded in parts and goes on after a dropped connection.
+- `METRICS.md` lists every measured result with its rule and verdict.
 - A spoken compound number such as "twenty five" no longer also counts as 20 and 5 in the source check.
 - The sign-in form refuses posts from other sites.
 - `.env.example` lists the database password, and the setup steps say to start from a fresh database volume.
@@ -34,4 +39,4 @@ When a release is made, its section says what a person upgrading must do, and ev
 
 ### Schema
 
-Migrations `001` to `024`. None drops a table or a column; `011` renames one column. A test builds a database from the first migration alone, fills it, runs the rest, and reads it with today's code.
+Migrations `001` to `025`. None drops a table or a column; `011` renames one column. A test builds a database from the first migration alone, fills it, runs the rest, and reads it with today's code.

@@ -211,7 +211,7 @@ To measure your own model on the made-up evaluation (this calls your model and c
 npm run eval
 ```
 
-What "working" means is written down in [eval/README.md](eval/README.md). Measured cost and time are in [PERFORMANCE.md](PERFORMANCE.md).
+What "working" means is written down in [eval/README.md](eval/README.md). Every measured result, with its rule and verdict, is in [METRICS.md](METRICS.md); cost and time are in [PERFORMANCE.md](PERFORMANCE.md). Current count: 266 tests pass (2026-12-04). Version history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 

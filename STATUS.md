@@ -2,7 +2,9 @@
 
 Updated after every finished task, so another person, account or AI can continue from this repository alone.
 
-Last update: 2026-12-04.
+Last update: 2026-12-05.
+
+**Published files (owner's rule, 2026-12-05):** `README.md`, `METRICS.md` (every measured result), `STATUS.md`, `CHANGELOG.md`; tests: `npm run verify`, 266 pass. Each is updated in the same commit as the change it describes.
 
 ## Resume here (2026-12-03)
 
