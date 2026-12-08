@@ -12,9 +12,9 @@ Last update: 2026-12-04.
 
 **Running:** nothing on the laptop. The desk may run more real-model rounds today; results come to the build session to fix.
 
-**Open:** Docker on this Mac (owner); `scripts/ci-real-use.sh` waits for Docker; `.github/workflows/checks.yml` still runs on pushes to `v2-work` (changing it was blocked for this session); the owner questions in the item 17 plan (may staff accept phone and insurer changes; a paid real-model check of meeting drafting).
+**Open:** Docker on this Mac (owner); `scripts/ci-real-use.sh` waits for Docker; `.github/workflows/checks.yml` still runs on pushes to `v2-work` (changing it was blocked for this session); the owner question in the item 17 plan (may staff accept phone and insurer changes).
 
-**Next:** item 17 is built (2026-12-04, see the `v2-work` table). Left on it: a paid real-model check of meeting drafting (owner's yes), and the owner's answer on whether staff may accept insurer and member id changes. Then the next roadmap row the desk gives.
+**Next:** item 17 is built (2026-12-04, see the `v2-work` table). Real-model check passed 2026-12-07 (Claude Opus 5.5, demo huddle x3, $0.0809, all 7 bars 0; `METRICS.md`). Left on it: a hand test, and the owner's answer on whether staff may accept insurer and member id changes. Then the next roadmap row the desk gives.
 
 **Exact commands to resume:**
 
@@ -151,7 +151,7 @@ Between 2026-11-30 and 2026-12-03 no hosted checks ran. Work in that window was 
 
 | Task | What | Proof |
 |---|---|---|
-| Roadmap 17 | Meeting to tasks: a huddle, call or meeting notes drafted into tasks, follow-ups and patient record updates (phone, insurer, member id), each with its words; accepted or dropped one by one; a record update changes the record only on accept, audited. Pages `/meetings`, `/tasks`. Migration 025. Plan: `docs/plans/17-meeting-to-tasks.md`. Real model: not run (paid; needs the owner's yes) | `tests/meetings.test.ts`, `tests/meetings.http.test.ts`; verify 266 and test:postgres 266 on the laptop, 2026-12-04 |
+| Roadmap 17 | Meeting to tasks: a huddle, call or meeting notes drafted into tasks, follow-ups and patient record updates (phone, insurer, member id), each with its words; accepted or dropped one by one; a record update changes the record only on accept, audited. Pages `/meetings`, `/tasks`. Migration 025. Plan: `docs/plans/17-meeting-to-tasks.md`. Real model: Claude Opus 5.5, demo huddle x3, 2026-12-07, all 7 bars 0, $0.0809 (`eval/results/opus-5-5-meeting-2026-12-07.md`) | `tests/meetings.test.ts`, `tests/meetings.http.test.ts`; verify 266 and test:postgres 266 on the laptop, 2026-12-04 |
 | 58 | Blanks drawn as underscores in an uploaded Word file, named after the words before them; the admin can call each what they like. Migration 023 | `tests/underscores.test.ts` |
 | 59 | Optional blocks in a template, kept only when the note has a plan item of that typed kind; a block taken out takes its blanks with it. Found on the way: taking a block out could remove an identical paragraph elsewhere; fixed | `tests/clauses.test.ts` |
 | 60 | Medication and problem lists as real Word table rows, each cell with its own source words | `tests/rows.test.ts` |

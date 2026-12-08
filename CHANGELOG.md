@@ -18,6 +18,7 @@ When a release is made, its section says what a person upgrading must do, and ev
 
 ### Recent
 
+- Meeting to tasks has a measured check: `npm run eval:meeting` scores a model on the made-up demo huddle against bars written beforehand (`eval/README.md`, Task 5). Claude Opus 5.5 met all of them on 2026-12-07; see `METRICS.md`.
 - A spoken compound number such as "twenty five" no longer also counts as 20 and 5 in the source check.
 - The sign-in form refuses posts from other sites.
 - `.env.example` lists the database password, and the setup steps say to start from a fresh database volume.
