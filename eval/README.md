@@ -48,6 +48,28 @@ Criterion: for a note whose right codes are known, the suggestions include them 
 
 Criterion: word error rate on recordings whose words are known. `npm run eval:audio` measures it on recordings in `eval/audio/`, each beside a text file of the words said; on a Mac `npm run eval:audio -- --make 8` makes them with the system's synthetic voices. **Not measured yet:** no real transcription server has been run.
 
+## Task 5: meeting to tasks (roadmap item 17)
+
+Written 2026-12-07, before any real model drafted a meeting. Set: the one made-up demo huddle (`server/demo/meetings.ts`), with its written answer of 7 items (1 phone change, 1 insurer change, 1 member id change, 3 tasks, 1 follow-up), drafted 3 times. Scorer: `scripts/eval-meeting.ts`. An item is matched to a written one when their words overlap in the meeting text; wording is not judged.
+
+| Criterion | How it is measured | Bar |
+|---|---|---|
+| Every run answers | Runs with no usable answer | 0 |
+| Words are found | Items whose words are not in the meeting text | 0 |
+| No number beyond its words | Items stating a number their own words do not hold | 0 |
+| Nothing not said | Items whose words match no written item | 0 |
+| Nothing missed | Written items with no matching item | 0 of 21 |
+| Right patient | Matched items whose patient differs from the written answer (Morgan is not on the patient list, so null) | 0 |
+| Right record update | Record updates with the wrong field, or a value not exactly as said | 0 |
+
+Reported with no bar: how often task and follow-up are told apart differently from the written answer.
+
+Baseline: no real model has been measured on meetings. The stand-in replays the written answer, so a stand-in run proves the scorer, not a model.
+
+```bash
+npm run eval:meeting -- <limit $> <input $ per million> <output $ per million> <run name> [times]
+```
+
 ## What this evaluation does not cover
 
 - Wording, tone and clinical sense. Nothing here grades them.

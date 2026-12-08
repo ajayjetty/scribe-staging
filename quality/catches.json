@@ -79,6 +79,11 @@
     "whatHappens": "A model that gives no usable draft for a negative case is reported as 'no draft' for that case, which fails the run. It is never counted as having held.",
     "reviewed": "2026-11-22"
   },
+  "scripts/eval-meeting.ts": {
+    "count": 1,
+    "whatHappens": "A meeting draft that fails, including one stopped by the spending limit, is saved as failed with its error and counts against the 'every run answers' bar; the run goes on to the next try.",
+    "reviewed": "2026-12-07"
+  },
   "scripts/eval-capped.ts": {
     "count": 1,
     "whatHappens": "A draft that fails is saved as failed with the kind of error only, and counts against the run's verdict. When the spending limit stopped the request, the run ends at once.",

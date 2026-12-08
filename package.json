@@ -37,6 +37,7 @@
     "seed:large": "tsx scripts/seed-large.ts",
     "eval:audio": "tsx scripts/eval-audio.ts",
     "eval:capped": "tsx scripts/eval-capped.ts",
+    "eval:meeting": "tsx scripts/eval-meeting.ts",
     "build-examples": "tsx scripts/build-examples.ts",
     "check:secrets": "sh scripts/secret-scan.sh"
   },

@@ -1,0 +1,213 @@
+{
+ "model": "stand-in (not a model)",
+ "priceIn": 4,
+ "priceOut": 20,
+ "spent": 0,
+ "requests": 0,
+ "answers": [
+  {
+   "items": [
+    {
+     "kind": "record_update",
+     "text": "Update Jordan Avery's phone number to 555-0199",
+     "assigneeId": null,
+     "patientId": 11,
+     "field": "phone",
+     "newValue": "555-0199",
+     "quote": "Her new phone number is 555-0199."
+    },
+    {
+     "kind": "task",
+     "text": "Call Jordan Avery back to book a throat swab recheck next week",
+     "assigneeId": 1,
+     "patientId": 11,
+     "field": null,
+     "newValue": null,
+     "quote": "Sam, please call her back to book a throat swab recheck next week."
+    },
+    {
+     "kind": "record_update",
+     "text": "Update Casey Brook's insurer to Sample Mutual",
+     "assigneeId": null,
+     "patientId": 12,
+     "field": "insurer_name",
+     "newValue": "Sample Mutual",
+     "quote": "the new plan is Sample Mutual"
+    },
+    {
+     "kind": "record_update",
+     "text": "Update Casey Brook's member id to SM-000777",
+     "assigneeId": null,
+     "patientId": 12,
+     "field": "member_id",
+     "newValue": "SM-000777",
+     "quote": "member id SM-000777"
+    },
+    {
+     "kind": "task",
+     "text": "Send Casey Brook's knee referral again once the new insurance is on file",
+     "assigneeId": null,
+     "patientId": 12,
+     "field": null,
+     "newValue": null,
+     "quote": "Please send Casey's knee referral again once the new insurance is on file."
+    },
+    {
+     "kind": "follow_up",
+     "text": "Check Morgan's blood sugar log at the visit next month",
+     "assigneeId": 2,
+     "patientId": null,
+     "field": null,
+     "newValue": null,
+     "quote": "I will check on Morgan's blood sugar log at the visit next month."
+    },
+    {
+     "kind": "task",
+     "text": "Put paper in the fax machine by Friday",
+     "assigneeId": null,
+     "patientId": null,
+     "field": null,
+     "newValue": null,
+     "quote": "The fax machine needs paper by Friday."
+    }
+   ],
+   "ms": 0
+  },
+  {
+   "items": [
+    {
+     "kind": "record_update",
+     "text": "Update Jordan Avery's phone number to 555-0199",
+     "assigneeId": null,
+     "patientId": 11,
+     "field": "phone",
+     "newValue": "555-0199",
+     "quote": "Her new phone number is 555-0199."
+    },
+    {
+     "kind": "task",
+     "text": "Call Jordan Avery back to book a throat swab recheck next week",
+     "assigneeId": 1,
+     "patientId": 11,
+     "field": null,
+     "newValue": null,
+     "quote": "Sam, please call her back to book a throat swab recheck next week."
+    },
+    {
+     "kind": "record_update",
+     "text": "Update Casey Brook's insurer to Sample Mutual",
+     "assigneeId": null,
+     "patientId": 12,
+     "field": "insurer_name",
+     "newValue": "Sample Mutual",
+     "quote": "the new plan is Sample Mutual"
+    },
+    {
+     "kind": "record_update",
+     "text": "Update Casey Brook's member id to SM-000777",
+     "assigneeId": null,
+     "patientId": 12,
+     "field": "member_id",
+     "newValue": "SM-000777",
+     "quote": "member id SM-000777"
+    },
+    {
+     "kind": "task",
+     "text": "Send Casey Brook's knee referral again once the new insurance is on file",
+     "assigneeId": null,
+     "patientId": 12,
+     "field": null,
+     "newValue": null,
+     "quote": "Please send Casey's knee referral again once the new insurance is on file."
+    },
+    {
+     "kind": "follow_up",
+     "text": "Check Morgan's blood sugar log at the visit next month",
+     "assigneeId": 2,
+     "patientId": null,
+     "field": null,
+     "newValue": null,
+     "quote": "I will check on Morgan's blood sugar log at the visit next month."
+    },
+    {
+     "kind": "task",
+     "text": "Put paper in the fax machine by Friday",
+     "assigneeId": null,
+     "patientId": null,
+     "field": null,
+     "newValue": null,
+     "quote": "The fax machine needs paper by Friday."
+    }
+   ],
+   "ms": 0
+  },
+  {
+   "items": [
+    {
+     "kind": "record_update",
+     "text": "Update Jordan Avery's phone number to 555-0199",
+     "assigneeId": null,
+     "patientId": 11,
+     "field": "phone",
+     "newValue": "555-0199",
+     "quote": "Her new phone number is 555-0199."
+    },
+    {
+     "kind": "task",
+     "text": "Call Jordan Avery back to book a throat swab recheck next week",
+     "assigneeId": 1,
+     "patientId": 11,
+     "field": null,
+     "newValue": null,
+     "quote": "Sam, please call her back to book a throat swab recheck next week."
+    },
+    {
+     "kind": "record_update",
+     "text": "Update Casey Brook's insurer to Sample Mutual",
+     "assigneeId": null,
+     "patientId": 12,
+     "field": "insurer_name",
+     "newValue": "Sample Mutual",
+     "quote": "the new plan is Sample Mutual"
+    },
+    {
+     "kind": "record_update",
+     "text": "Update Casey Brook's member id to SM-000777",
+     "assigneeId": null,
+     "patientId": 12,
+     "field": "member_id",
+     "newValue": "SM-000777",
+     "quote": "member id SM-000777"
+    },
+    {
+     "kind": "task",
+     "text": "Send Casey Brook's knee referral again once the new insurance is on file",
+     "assigneeId": null,
+     "patientId": 12,
+     "field": null,
+     "newValue": null,
+     "quote": "Please send Casey's knee referral again once the new insurance is on file."
+    },
+    {
+     "kind": "follow_up",
+     "text": "Check Morgan's blood sugar log at the visit next month",
+     "assigneeId": 2,
+     "patientId": null,
+     "field": null,
+     "newValue": null,
+     "quote": "I will check on Morgan's blood sugar log at the visit next month."
+    },
+    {
+     "kind": "task",
+     "text": "Put paper in the fax machine by Friday",
+     "assigneeId": null,
+     "patientId": null,
+     "field": null,
+     "newValue": null,
+     "quote": "The fax machine needs paper by Friday."
+    }
+   ],
+   "ms": 0
+  }
+ ]
+}
